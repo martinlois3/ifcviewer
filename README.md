@@ -1,2 +1,119 @@
-# ifcviewer
-Native IFC Viewer for Nextcloud powered by WebIFC and Three.js
+# IFC Viewer
+
+Native IFC Viewer for Nextcloud.
+
+IFC Viewer is an open-source Nextcloud application that enables native visualization of Industry Foundation Classes (IFC) models directly within the Files application.
+
+The project aims to provide a modern, high-performance BIM viewer tightly integrated with the Nextcloud ecosystem while remaining fully open source and easy to extend.
+
+---
+
+## Project objectives
+
+The main goals of the project are:
+
+- Native integration with Nextcloud.
+- High-performance visualization of IFC models.
+- Selection and inspection of BIM elements.
+- Scalable architecture for future features.
+- Maintainable and well-documented codebase.
+- Fully open-source development.
+
+---
+
+## Project status
+
+**Current status:** Repository Foundation
+
+The repository infrastructure is currently being prepared before the implementation phase begins.
+
+Development is being carried out incrementally, with every architectural decision documented and tracked through GitHub Issues, Milestones and Project Boards.
+
+---
+
+## Planned features
+
+The first public versions are expected to include:
+
+- IFC model visualization.
+- Orbit, pan and zoom navigation.
+- BIM element selection.
+- Property inspection.
+- Visibility control.
+- Section planes.
+- Measurement tools.
+- Large model performance optimization.
+
+Additional functionality will be introduced progressively.
+
+---
+
+## Technology stack
+
+The current technological direction includes:
+
+- Nextcloud App Framework
+- JavaScript / TypeScript
+- WebIFC
+- Three.js
+- Open-source BIM technologies
+
+The final architecture may evolve as the project progresses.
+
+---
+
+## Repository structure
+
+```
+docs/
+├── ai/
+├── architecture/
+├── decisions/
+└── implementation/
+
+CHANGELOG.md
+LICENSE
+README.md
+VERSION
+```
+
+Project documentation will grow alongside the implementation.
+
+---
+
+## Documentation
+
+Technical documentation is organized inside the `docs/` directory.
+
+It includes:
+
+- Architecture documentation
+- Technical decisions (ADRs)
+- Implementation notes
+- AI collaboration guidelines
+
+---
+
+## Roadmap
+
+Current milestone:
+
+- **v0.1.0 — Repository Foundation**
+
+Future milestones will cover the implementation of the native IFC viewer and its progressive feature set.
+
+---
+
+## Contributing
+
+Contributions are welcome.
+
+Before submitting code, contributors are encouraged to review the project documentation and follow the established development workflow.
+
+---
+
+## License
+
+This project is licensed under the MIT License.
+
+See the `LICENSE` file for details.
