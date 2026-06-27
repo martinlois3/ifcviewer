@@ -85,12 +85,12 @@ Project documentation will grow alongside the implementation.
 
 Technical documentation is organized inside the `docs/` directory.
 
-It includes:
+- `docs/architecture/` – Project architecture and repository organization.
+- `docs/decisions/` – Architecture Decision Records (ADRs).
+- `docs/implementation/` – Implementation notes and development progress.
+- `docs/ai/` – AI collaboration documents.
 
-- Architecture documentation
-- Technical decisions (ADRs)
-- Implementation notes
-- AI collaboration guidelines
+Each directory has a single responsibility and serves as the official reference for its respective area.
 
 ---
 
