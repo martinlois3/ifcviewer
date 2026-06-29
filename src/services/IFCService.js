@@ -109,7 +109,19 @@ export default class IFCService {
                                 'Primera entidad:',
                                 entity,
                         )
+                        
+                        const geometry = this.webIfc.getGeometry(
+                                model.getID(),
+                                firstID,
+                        )
+
+                        console.log(
+                                'Primera geometría:',
+                                geometry,
+                        )
                 }
+
+// TODO: Extract IFC geometry and send meshes to ThreeService
 
                 return model
 

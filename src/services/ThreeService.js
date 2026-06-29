@@ -43,28 +43,14 @@ export default class ThreeService {
 
 	}
 
-	addObject(object) {
+	addMesh(mesh) {
 
-		this.scene.add(object)
+		this.scene.add(mesh)
 	}
 
-	addTestCube() {
+	removeMesh(mesh) {
 
-		const geometry = new THREE.BoxGeometry()
-
-		const material = new THREE.MeshNormalMaterial()
-
-		const cube = new THREE.Mesh(
-			geometry,
-			material,
-		)
-
-		this.addObject(cube)
-	}
-
-	removeObject(object) {
-
-		this.scene.remove(object)
+		this.scene.remove(mesh)
 	}
 
 	render() {
@@ -85,11 +71,7 @@ export default class ThreeService {
 	}
 
 	start() {
-
 		this.init()
-
-		this.addTestCube()
-
 		this.animate()
 	}
 

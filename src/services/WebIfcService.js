@@ -50,4 +50,16 @@ export default class WebIfcService {
 
                 return api
         }
+
+        getGeometry(
+	        modelID,
+	        expressID,
+        ) {
+
+	        return this.api.GetGeometry(
+		        modelID,
+		        expressID,
+	        )
+        }
+
 }
