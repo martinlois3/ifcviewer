@@ -1,0 +1,41 @@
+import ThreeService from './services/ThreeService'
+
+import WebIfcService from './services/WebIfcService'
+
+import IFCService from './services/IFCService'
+
+export default class ViewerController {
+
+        constructor(
+                container,
+        ) {
+
+                this.three = new ThreeService(
+                        container,
+                )
+
+                this.webIfc = new WebIfcService()
+
+                this.ifc = new IFCService(
+                        this.three,
+                        this.webIfc,
+                )
+                this.started = false
+        }
+
+        async open(
+                url,
+        ) {
+
+                if (!this.started) {
+
+                        this.three.start()
+
+                        this.started = true
+                }
+
+                return await this.ifc.open(
+                        url,
+                )
+        }
+}

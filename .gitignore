@@ -165,3 +165,15 @@ appinfo/signature.json
 
 # Local environment
 .env.local
+
+# Backup files
+*.save
+
+# Temporary debug files
+debugtest.js
+
+# Editor backups
+*.bak
+*.orig
+*.swp
+*.swo
