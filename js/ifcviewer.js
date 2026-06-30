@@ -122,10 +122,14 @@ class ViewerController {
     this.three = new _services_ThreeService__WEBPACK_IMPORTED_MODULE_0__["default"](container);
     this.webIfc = new _services_WebIfcService__WEBPACK_IMPORTED_MODULE_1__["default"]();
     this.ifc = new _services_IFCService__WEBPACK_IMPORTED_MODULE_2__["default"](this.three, this.webIfc);
+    this.started = false;
   }
   async open(url) {
-    this.three.start();
-    return await this.ifc.loadFromUrl(url);
+    if (!this.started) {
+      this.three.start();
+      this.started = true;
+    }
+    return await this.ifc.open(url);
   }
 }
 
@@ -204,6 +208,12 @@ class IFCService {
     this.webIfc = webIfcService;
     this.api = null;
   }
+  async open(source) {
+    if (source instanceof ArrayBuffer) {
+      return this.load(source);
+    }
+    return this.loadFromUrl(source);
+  }
   async loadFromUrl(url) {
     const response = await fetch(url);
     if (!response.ok) {
@@ -216,6 +226,7 @@ class IFCService {
   async load(buffer) {
     if (!this.api) {
       this.api = await this.webIfc.get();
+      this.webIfc.dumpAPI();
     }
     console.log('IFCService.load()');
     const data = new Uint8Array(buffer);
@@ -229,7 +240,39 @@ class IFCService {
       console.log('Primer ExpressID:', firstID);
       const entity = model.getLine(firstID);
       console.log('Primera entidad:', entity);
+      try {
+        const geometry = this.webIfc.getGeometry(model.getID(), firstID);
+        console.dir(geometry);
+        console.log(Object.getOwnPropertyNames(geometry));
+        console.log(Object.getPrototypeOf(geometry));
+        console.log('Geometry ExpressID:', geometry.expressID);
+        console.log('Geometry data:', geometry.GetVertexData());
+        console.log('Geometry index:', geometry.GetIndexData());
+      } catch (error) {
+        console.log('La primera entidad no tiene geometría');
+      }
     }
+
+    // TODO: Extract IFC geometry and send meshes to ThreeService
+
+    let firstMesh = true;
+    this.webIfc.streamAllMeshes(model.getID(), mesh => {
+      if (!firstMesh) {
+        return;
+      }
+      firstMesh = false;
+      console.log('FlatMesh:', mesh);
+      console.log('Placed geometries:', mesh.geometries.size());
+      const placedGeometry = mesh.geometries.get(0);
+      console.dir(placedGeometry);
+      const geometry = this.webIfc.getGeometry(model.getID(), placedGeometry.geometryExpressID);
+      const vertexArray = this.webIfc.getVertexArray(geometry.GetVertexData(), geometry.GetVertexDataSize());
+      const indexArray = this.webIfc.getIndexArray(geometry.GetIndexData(), geometry.GetIndexDataSize());
+      console.log('Vertex count:', vertexArray.length);
+      console.log('Index count:', indexArray.length);
+      console.dir(geometry);
+      console.dir(placedGeometry);
+    });
     return model;
   }
 }
@@ -269,17 +312,11 @@ class ThreeService {
     this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
     this.container.appendChild(this.renderer.domElement);
   }
-  addObject(object) {
-    this.scene.add(object);
+  addMesh(mesh) {
+    this.scene.add(mesh);
   }
-  addTestCube() {
-    const geometry = new three__WEBPACK_IMPORTED_MODULE_1__.BoxGeometry();
-    const material = new three__WEBPACK_IMPORTED_MODULE_1__.MeshNormalMaterial();
-    const cube = new three__WEBPACK_IMPORTED_MODULE_1__.Mesh(geometry, material);
-    this.addObject(cube);
-  }
-  removeObject(object) {
-    this.scene.remove(object);
+  removeMesh(mesh) {
+    this.scene.remove(mesh);
   }
   render() {
     this.renderer.render(this.scene, this.camera);
@@ -290,7 +327,6 @@ class ThreeService {
   }
   start() {
     this.init();
-    this.addTestCube();
     this.animate();
   }
   dispose() {
@@ -345,6 +381,21 @@ class WebIfcService {
     console.log('Web-IFC inicializado correctamente');
     this.api = api;
     return api;
+  }
+  getGeometry(modelID, expressID) {
+    return this.api.GetGeometry(modelID, expressID);
+  }
+  getVertexArray(pointer, size) {
+    return this.api.GetVertexArray(pointer, size);
+  }
+  getIndexArray(pointer, size) {
+    return this.api.GetIndexArray(pointer, size);
+  }
+  streamAllMeshes(modelID, callback) {
+    this.api.StreamAllMeshes(modelID, callback);
+  }
+  dumpAPI() {
+    console.log(Object.getOwnPropertyNames(Object.getPrototypeOf(this.api)));
   }
 }
 
