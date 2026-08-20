@@ -122,10 +122,14 @@ class ViewerController {
     this.three = new _services_ThreeService__WEBPACK_IMPORTED_MODULE_0__["default"](container);
     this.webIfc = new _services_WebIfcService__WEBPACK_IMPORTED_MODULE_1__["default"]();
     this.ifc = new _services_IFCService__WEBPACK_IMPORTED_MODULE_2__["default"](this.three, this.webIfc);
+    this.started = false;
   }
   async open(url) {
-    this.three.start();
-    return await this.ifc.loadFromUrl(url);
+    if (!this.started) {
+      this.three.start();
+      this.started = true;
+    }
+    return await this.ifc.open(url);
   }
 }
 
@@ -183,6 +187,37 @@ class IFCModel {
 
 /***/ },
 
+/***/ "./src/services/GeometryBuilder.js"
+/*!*****************************************!*\
+  !*** ./src/services/GeometryBuilder.js ***!
+  \*****************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (/* binding */ GeometryBuilder)
+/* harmony export */ });
+/* harmony import */ var three__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! three */ "./node_modules/three/build/three.core.js");
+
+class GeometryBuilder {
+  build(vertexArray, indexArray) {
+    const geometry = new three__WEBPACK_IMPORTED_MODULE_0__.BufferGeometry();
+    const positions = new Float32Array(vertexArray.length / 2);
+    for (let source = 0, target = 0; source < vertexArray.length; source += 6, target += 3) {
+      positions[target] = vertexArray[source];
+      positions[target + 1] = vertexArray[source + 1];
+      positions[target + 2] = vertexArray[source + 2];
+    }
+    geometry.setAttribute('position', new three__WEBPACK_IMPORTED_MODULE_0__.BufferAttribute(positions, 3));
+    geometry.setIndex(Array.from(indexArray));
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+}
+
+/***/ },
+
 /***/ "./src/services/IFCService.js"
 /*!************************************!*\
   !*** ./src/services/IFCService.js ***!
@@ -196,6 +231,10 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var web_ifc__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! web-ifc */ "./node_modules/web-ifc/web-ifc-api.js");
 /* harmony import */ var _models_IFCModel__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../models/IFCModel */ "./src/models/IFCModel.js");
+/* harmony import */ var _GeometryBuilder__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./GeometryBuilder */ "./src/services/GeometryBuilder.js");
+/* harmony import */ var three__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! three */ "./node_modules/three/build/three.core.js");
+
+
 
 
 class IFCService {
@@ -203,6 +242,13 @@ class IFCService {
     this.three = threeService;
     this.webIfc = webIfcService;
     this.api = null;
+    this.geometryBuilder = new _GeometryBuilder__WEBPACK_IMPORTED_MODULE_2__["default"]();
+  }
+  async open(source) {
+    if (source instanceof ArrayBuffer) {
+      return this.load(source);
+    }
+    return this.loadFromUrl(source);
   }
   async loadFromUrl(url) {
     const response = await fetch(url);
@@ -216,6 +262,7 @@ class IFCService {
   async load(buffer) {
     if (!this.api) {
       this.api = await this.webIfc.get();
+      this.webIfc.dumpAPI();
     }
     console.log('IFCService.load()');
     const data = new Uint8Array(buffer);
@@ -229,7 +276,48 @@ class IFCService {
       console.log('Primer ExpressID:', firstID);
       const entity = model.getLine(firstID);
       console.log('Primera entidad:', entity);
+      try {
+        const geometry = this.webIfc.getGeometry(model.getID(), firstID);
+        console.dir(geometry);
+        console.log(Object.getOwnPropertyNames(geometry));
+        console.log(Object.getPrototypeOf(geometry));
+        console.log('Geometry ExpressID:', geometry.expressID);
+        console.log('Geometry data:', geometry.GetVertexData());
+        console.log('Geometry index:', geometry.GetIndexData());
+      } catch (error) {
+        console.log('La primera entidad no tiene geometría');
+      }
     }
+
+    // TODO: Extract IFC geometry and send meshes to ThreeService
+
+    this.webIfc.streamAllMeshes(model.getID(), mesh => {
+      console.log('FlatMesh:', mesh);
+      console.log('Placed geometries:', mesh.geometries.size());
+      for (let i = 0; i < mesh.geometries.size(); i++) {
+        const placedGeometry = mesh.geometries.get(i);
+        console.dir(placedGeometry);
+        const geometry = this.webIfc.getGeometry(model.getID(), placedGeometry.geometryExpressID);
+        const vertexArray = this.webIfc.getVertexArray(geometry.GetVertexData(), geometry.GetVertexDataSize());
+        const indexArray = this.webIfc.getIndexArray(geometry.GetIndexData(), geometry.GetIndexDataSize());
+        const bufferGeometry = this.geometryBuilder.build(vertexArray, indexArray);
+        const material = new three__WEBPACK_IMPORTED_MODULE_3__.MeshNormalMaterial();
+        const threeMesh = new three__WEBPACK_IMPORTED_MODULE_3__.Mesh(bufferGeometry, material);
+        const matrix = new three__WEBPACK_IMPORTED_MODULE_3__.Matrix4();
+        matrix.fromArray(placedGeometry.flatTransformation);
+        threeMesh.matrixAutoUpdate = false;
+        threeMesh.applyMatrix4(matrix);
+        bufferGeometry.computeBoundingBox();
+        console.log('BoundingBox local:', bufferGeometry.boundingBox);
+        const worldBox = new three__WEBPACK_IMPORTED_MODULE_3__.Box3();
+        worldBox.setFromObject(threeMesh);
+        console.log('BoundingBox world:', worldBox);
+        this.three.addMesh(threeMesh);
+        console.log('Vertex count:', vertexArray.length);
+        console.log('Index count:', indexArray.length);
+        console.log('THREE.BufferGeometry:', bufferGeometry);
+      }
+    });
     return model;
   }
 }
@@ -269,17 +357,12 @@ class ThreeService {
     this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
     this.container.appendChild(this.renderer.domElement);
   }
-  addObject(object) {
-    this.scene.add(object);
+  addMesh(mesh) {
+    this.scene.add(mesh);
+    this.fitCamera();
   }
-  addTestCube() {
-    const geometry = new three__WEBPACK_IMPORTED_MODULE_1__.BoxGeometry();
-    const material = new three__WEBPACK_IMPORTED_MODULE_1__.MeshNormalMaterial();
-    const cube = new three__WEBPACK_IMPORTED_MODULE_1__.Mesh(geometry, material);
-    this.addObject(cube);
-  }
-  removeObject(object) {
-    this.scene.remove(object);
+  removeMesh(mesh) {
+    this.scene.remove(mesh);
   }
   render() {
     this.renderer.render(this.scene, this.camera);
@@ -290,8 +373,20 @@ class ThreeService {
   }
   start() {
     this.init();
-    this.addTestCube();
     this.animate();
+  }
+  fitCamera() {
+    const box = new three__WEBPACK_IMPORTED_MODULE_1__.Box3().setFromObject(this.scene);
+    if (box.isEmpty()) {
+      return;
+    }
+    const center = new three__WEBPACK_IMPORTED_MODULE_1__.Vector3();
+    const size = new three__WEBPACK_IMPORTED_MODULE_1__.Vector3();
+    box.getCenter(center);
+    box.getSize(size);
+    const maxSize = Math.max(size.x, size.y, size.z);
+    this.camera.position.set(center.x, center.y, center.z + maxSize * 2);
+    this.camera.lookAt(center);
   }
   dispose() {
     if (this.animationId) {
@@ -345,6 +440,21 @@ class WebIfcService {
     console.log('Web-IFC inicializado correctamente');
     this.api = api;
     return api;
+  }
+  getGeometry(modelID, expressID) {
+    return this.api.GetGeometry(modelID, expressID);
+  }
+  getVertexArray(pointer, size) {
+    return this.api.GetVertexArray(pointer, size);
+  }
+  getIndexArray(pointer, size) {
+    return this.api.GetIndexArray(pointer, size);
+  }
+  streamAllMeshes(modelID, callback) {
+    this.api.StreamAllMeshes(modelID, callback);
+  }
+  dumpAPI() {
+    console.log(Object.getOwnPropertyNames(Object.getPrototypeOf(this.api)));
   }
 }
 

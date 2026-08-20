@@ -62,4 +62,52 @@ export default class WebIfcService {
 	        )
         }
 
+        getVertexArray(
+                pointer,
+                size,
+        ) {
+
+                return this.api.GetVertexArray(
+                        pointer,
+                        size,
+                )
+
+        }
+
+        getIndexArray(
+                pointer,
+                size,
+        ) {
+
+                return this.api.GetIndexArray(
+                        pointer,
+                        size,
+                )
+
+        }
+
+        streamAllMeshes(
+                modelID,
+                callback,
+        ) {
+
+                this.api.StreamAllMeshes(
+                        modelID,
+                        callback,
+                )
+
+        }
+
+        dumpAPI() {
+
+                console.log(
+                        Object.getOwnPropertyNames(
+                                Object.getPrototypeOf(
+                                        this.api,
+                                ),
+                        ),
+                )
+
+        }
+
 }

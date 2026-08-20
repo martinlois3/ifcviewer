@@ -45,7 +45,11 @@ export default class ThreeService {
 
 	addMesh(mesh) {
 
-		this.scene.add(mesh)
+		this.scene.add(
+			mesh,
+		)
+
+		this.fitCamera()
 	}
 
 	removeMesh(mesh) {
@@ -73,6 +77,44 @@ export default class ThreeService {
 	start() {
 		this.init()
 		this.animate()
+	}
+
+	fitCamera() {
+
+		const box = new THREE.Box3().setFromObject(
+			this.scene,
+		)
+
+		if (box.isEmpty()) {
+			return
+		}
+
+		const center = new THREE.Vector3()
+		const size = new THREE.Vector3()
+
+		box.getCenter(
+			center,
+		)
+
+		box.getSize(
+			size,
+		)
+
+		const maxSize = Math.max(
+			size.x,
+			size.y,
+			size.z,
+		)
+
+		this.camera.position.set(
+			center.x,
+			center.y,
+			center.z + maxSize * 2,
+		)
+
+		this.camera.lookAt(
+			center,
+		)
 	}
 
 	dispose() {
