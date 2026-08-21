@@ -152,20 +152,30 @@ export default class IFCService {
                 }
 
 // TODO: Extract IFC geometry and send meshes to ThreeService
+		let totalFlatMeshes = 0
 
                 this.webIfc.streamAllMeshes(
                         model.getID(),
                         (mesh) => {
+				totalFlatMeshes++
 
-                                console.log(
-                                        'FlatMesh:',
-                                        mesh,
-                                )
+				if (totalFlatMeshes % 100 === 0) {
 
+				        console.log(
+				                'FlatMeshes procesados:',
+				                totalFlatMeshes,
+				        )
+
+				}
                                 console.log(
-                                        'Placed geometries:',
-                                        mesh.geometries.size(),
-                                )
+				        'FlatMesh expressID:',
+				        mesh.expressID,
+				)
+
+				console.log(
+				        'Placed geometries count:',
+				        mesh.geometries.size(),
+				)
 
                                 for (
                                         let i = 0;
@@ -176,7 +186,17 @@ export default class IFCService {
                                         const placedGeometry = mesh.geometries.get(
                                                 i,
                                         )
+				console.log(
+				    'Geometry ExpressID:',
+				    placedGeometry.geometryExpressID
+				)
 
+				console.log(
+				    'Transformation:',
+				    Array.from(
+				        placedGeometry.flatTransformation
+				    )
+				)
                                 console.dir(
                                         placedGeometry,
                                 )
@@ -186,15 +206,55 @@ export default class IFCService {
                                         placedGeometry.geometryExpressID,
                                 )
 
+				console.log(
+				    'Geometry vertex size:',
+				    geometry.GetVertexDataSize(),
+				)
+
+				console.log(
+				    'Geometry index size:',
+				    geometry.GetIndexDataSize(),
+				)
+
                                 const vertexArray = this.webIfc.getVertexArray(
                                         geometry.GetVertexData(),
                                         geometry.GetVertexDataSize(),
                                 )
 
+				console.log(
+				    'Vertex count theoretical:',
+				    geometry.GetVertexDataSize() / 4,
+				)
+
+				console.log(
+ 				       'VertexArray length:',
+				        vertexArray.length,
+				)
+
+				console.log(
+				        'VertexArray first 48:',
+				        Array.from(
+				                vertexArray.slice(
+				                        0,
+				                        48,
+				                ),
+				        ),
+				)
+
                                 const indexArray = this.webIfc.getIndexArray(
                                         geometry.GetIndexData(),
                                         geometry.GetIndexDataSize(),
                                 )
+
+				console.log(
+				        'IndexArray first 24:',
+				        Array.from(
+				                indexArray.slice(
+				                        0,
+				                        24,
+				                ),
+				        ),
+				)
 
                                 const bufferGeometry = this.geometryBuilder.build(
                                         vertexArray,
@@ -210,15 +270,57 @@ export default class IFCService {
 
                                 const matrix = new THREE.Matrix4()
 
-                                matrix.fromArray(
-                                        placedGeometry.flatTransformation,
-                                )
+				matrix.fromArray(
+				        placedGeometry.flatTransformation,
+				)
 
-                                threeMesh.matrixAutoUpdate = false
+				console.log(
+				        'IFC Matrix:',
+				        matrix.elements,
+				)
 
-                                threeMesh.applyMatrix4(
-                                        matrix,
-                                )
+				console.log(
+				        'IFC Translation:',
+				        {
+				                x: matrix.elements[12],
+				                y: matrix.elements[13],
+				                z: matrix.elements[14],
+				        },
+				)
+
+				threeMesh.matrixAutoUpdate = false
+
+				threeMesh.matrix.copy(
+				        matrix,
+				)
+
+				threeMesh.updateMatrixWorld(
+				        true,
+				)
+
+				console.log(
+ 				       'Three matrix:',
+				        threeMesh.matrix.elements,
+				)
+
+				console.log(
+				        'Three matrixWorld:',
+				        threeMesh.matrixWorld.elements,
+				)
+				console.log(
+				        'Mesh world position:',
+				        threeMesh.position,
+				)
+
+				console.log(
+				        'Mesh quaternion:',
+				        threeMesh.quaternion,
+				)
+
+				console.log(
+				        'Mesh scale:',
+				        threeMesh.scale,
+				)
 
                                 bufferGeometry.computeBoundingBox()
 
@@ -233,13 +335,26 @@ export default class IFCService {
                                         threeMesh,
                                 )
 
-                                console.log(
-                                        'BoundingBox world:',
-                                        worldBox,
-                                )
+				console.log(
+				        'BoundingBox world:',
+				        {
+				                minX: worldBox.min.x,
+				                minY: worldBox.min.y,
+				                minZ: worldBox.min.z,
+
+				                maxX: worldBox.max.x,
+				                maxY: worldBox.max.y,
+				                maxZ: worldBox.max.z,
+				        },
+				)
 
 				this.three.addMesh(
 				       threeMesh,
+				)
+
+				console.log(
+				    'Mesh added:',
+				    placedGeometry.geometryExpressID
 				)
 
                                 console.log(
@@ -259,6 +374,11 @@ export default class IFCService {
 				}
                         },
                 )
+
+		console.log(
+		        'TOTAL FLATMESHES:',
+		        totalFlatMeshes,
+		)
 
                 return model
 
