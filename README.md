@@ -23,42 +23,53 @@ The main goals of the project are:
 
 ## Project status
 
-**Current status:** Repository Foundation
+**Current status:** Functional IFC Geometry Viewer
 
-The repository infrastructure is currently being prepared before the implementation phase begins.
+The application can currently:
 
-Development is being carried out incrementally, with every architectural decision documented and tracked through GitHub Issues, Milestones and Project Boards.
+- Open IFC files from Nextcloud Files.
+- Load IFC geometry using WebIFC.
+- Generate Three.js geometries from IFC data.
+- Render IFC models inside the Nextcloud Viewer.
+- Automatically fit the camera to loaded models.
+- Navigate the model using orbit, pan and zoom controls.
+
+The viewer is now capable of displaying real IFC models end-to-end.
+
+Current development focuses on improving rendering quality, model interaction and BIM-specific functionality.
 
 ---
 
 ## Planned features
 
-The first public versions are expected to include:
+Implemented:
 
 - IFC model visualization.
 - Orbit, pan and zoom navigation.
+- Automatic camera fitting.
+
+Planned:
+
 - BIM element selection.
 - Property inspection.
 - Visibility control.
 - Section planes.
 - Measurement tools.
-- Large model performance optimization.
-
-Additional functionality will be introduced progressively.
+- Performance optimization for large models.
+- Support for multiple IFC entities and materials.
 
 ---
 
 ## Technology stack
 
-The current technological direction includes:
-
 - Nextcloud App Framework
-- JavaScript / TypeScript
-- WebIFC
+- Vue.js
 - Three.js
-- Open-source BIM technologies
+- WebIFC
+- Webpack
+- JavaScript (ES6)
 
-The final architecture may evolve as the project progresses.
+The project follows an open-source and modular architecture designed for future BIM extensions.
 
 ---
 
