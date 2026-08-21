@@ -107,11 +107,16 @@ Each directory has a single responsibility and serves as the official reference 
 
 ## Roadmap
 
-Current milestone:
+Completed milestones:
 
 - **v0.1.0 — Repository Foundation**
+- **v0.2.0 — Core Architecture**
+- **v0.3.0 — Application Skeleton**
+- **v0.4.0 — First IFC Rendering**
 
-Future milestones will cover the implementation of the native IFC viewer and its progressive feature set.
+Current milestone:
+
+- **v0.5.0 — BIM Interaction**
 
 ---
 

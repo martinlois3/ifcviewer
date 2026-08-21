@@ -4,17 +4,17 @@
 
 **Status:** Active Development
 
-**Last updated:** 2026-06-30
+**Last updated:** 2026-08-21
 
 ---
 
 # Overview
 
-The project is currently focused on implementing the core rendering pipeline of the IFC viewer.
+The first end-to-end IFC rendering pipeline has been successfully implemented and validated.
 
-The architectural foundation has been established and documented through the Architecture Decision Records (ADR). The repository structure, development workflow and geometry extraction strategy are considered stable.
+The project can load IFC files, extract geometry through WebIFC and render real IFC models inside the Nextcloud Viewer using Three.js.
 
-The current objective is to complete the first end-to-end rendering of IFC geometry using Web-IFC and Three.js.
+The current objective is to evolve the viewer from a geometry renderer into a BIM interaction platform by introducing element selection, property inspection and visibility management features.
 
 ---
 
@@ -30,8 +30,10 @@ Current main components:
 - ThreeService
 - IFCModel
 - Vue presentation layer
+- GeometryBuilder
+- OrbitControls integration
 
-A dedicated GeometryBuilder component has been proposed and will become responsible for converting Web-IFC geometry into Three.js objects.
+GeometryBuilder is responsible for converting WebIFC geometry data into Three.js BufferGeometry objects and acts as the bridge between the IFC engine and the rendering engine.
 
 ---
 
@@ -47,9 +49,9 @@ npm run build:dev
 ```
 
 3. Validate changes immediately in Nextcloud.
-4. Synchronize the validated code to the local Windows workspace.
-5. Commit changes using GitHub Desktop.
-6. Publish stable revisions to GitHub.
+4. Commit validated changes using Git.
+5. Push stable revisiones to GitHub.
+6. Track development progress through Github Issues, Milestones and Projects.
 
 The `node_modules` directory is never synchronized between operating systems.
 
@@ -124,6 +126,24 @@ Pipeline validated.
 
 ---
 
+## IFC Rendering
+
+Implemented:
+
+- GeometryBuilder service.
+- THREE.BufferGeometry generation.
+- THREE.Mesh generation.
+- IFC transformation matrix application.
+- Scene insertion.
+- Automatic camera fitting.
+- OrbitControls integration.
+
+Status:
+
+Validated with real IFC models.
+
+---
+
 # Validated Geometry Pipeline
 
 ```
@@ -157,16 +177,7 @@ The complete extraction pipeline has been successfully validated.
 
 High priority:
 
-- GeometryBuilder service.
-- THREE.BufferGeometry generation.
-- THREE.Mesh creation.
-- Transformation matrix application.
-- Scene insertion.
-
-Medium priority:
-
 - Materials.
-- Camera controls.
 - Object selection.
 - Visibility management.
 - Properties inspection.
@@ -186,9 +197,9 @@ Low priority:
 
 None considered critical.
 
-Temporary debugging code remains inside IFCService and WebIfcService.
+Temporary debugging and diagnostic logging remains inside IFCService, WebIfcService and ThreeService.
 
-Once GeometryBuilder is implemented, the temporary inspection code should be removed.
+These logs should be reduced or removed before the first public release.
 
 ---
 
@@ -201,27 +212,30 @@ Once GeometryBuilder is implemented, the temporary inspection code should be rem
 
 # Open Decisions
 
-Proposed:
+None currently considered critical.
 
-- Introduce GeometryBuilder as the dedicated conversion layer between Web-IFC and Three.js.
+Future architectural decisions will focus on:
 
-Not yet implemented.
+- BIM element interaction.
+- Property management strategy.
+- Large model optimization.
+- Material handling.
 
 ---
 
 # Next Milestone
 
-**Milestone: First IFC Rendering**
+**Milestone: BIM Interaction**
 
 Objectives:
 
-- Implement GeometryBuilder.
-- Convert Web-IFC buffers into THREE.BufferGeometry.
-- Generate the first THREE.Mesh.
-- Apply placement transformations.
-- Render the first IFC element inside the viewer.
+- Element selection.
+- Object highlighting.
+- IFC property inspection.
+- Visibility management.
+- IFC hierarchy exploration.
 
-Completion of this milestone will validate the complete rendering pipeline and establish the graphical foundation of the application.
+Completion of this milestone will transform the viewer from a geometry renderer into a BIM model exploration tool.
 
 ---
 
