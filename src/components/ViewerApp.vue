@@ -82,6 +82,8 @@ export default {
 		                'Modelo cargado:',
 		                model,
 		        )
+
+                        window.ifcModel = model
 		})
 		.catch((error) => {
 

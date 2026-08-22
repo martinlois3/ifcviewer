@@ -32,6 +32,17 @@ export default class IFCModel {
                 )
         }
 
+        getProperties(
+                        expressID,
+                ) {
+
+                        return this.api.GetLine(
+                                this.modelID,
+                                expressID,
+                                true,
+        )
+}
+
         close() {
 
                 this.api.CloseModel(

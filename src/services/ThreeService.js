@@ -22,6 +22,7 @@ export default class ThreeService {
 
 		this.meshesByExpressID = new Map()
 		this.selectedExpressID = null
+		this.onElementSelected = null
 	}
 
 	init() {
@@ -333,12 +334,7 @@ export default class ThreeService {
                 	expressID,
         	)
 
-		if (mesh === this.selectedMesh) {
- 	       return
-		}
-
 		if (this.selectedMesh) {
-
 		        for (
         		        const previousMesh
 		                of this.selectedMesh
@@ -382,6 +378,13 @@ export default class ThreeService {
                     	    mesh.userData.geometryExpressID,
         	},
 		)
+
+		if (this.onElementSelected) {
+	    	    this.onElementSelected(
+    	    	        expressID,
+        		)
+		}
+
 	}
 
 	dispose() {

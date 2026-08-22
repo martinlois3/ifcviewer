@@ -62,6 +62,7 @@ __webpack_require__.r(__webpack_exports__);
     console.log('URL:', p.source);
     this.viewer.open(p.source).then(model => {
       console.log('Modelo cargado:', model);
+      window.ifcModel = model;
     }).catch(error => {
       console.error('Error cargando IFC');
       console.error(error);
@@ -180,6 +181,9 @@ class IFCModel {
   getLine(expressID) {
     return this.api.GetLine(this.modelID, expressID);
   }
+  getProperties(expressID) {
+    return this.api.GetLine(this.modelID, expressID, true);
+  }
   close() {
     this.api.CloseModel(this.modelID);
   }
@@ -293,6 +297,10 @@ class IFCService {
     let totalFlatMeshes = 0;
     this.webIfc.streamAllMeshes(model.getID(), mesh => {
       totalFlatMeshes++;
+      if (totalFlatMeshes < 5) {
+        console.log('FLATMESH COMPLETO:', mesh);
+        console.log('FLATMESH KEYS:', Object.keys(mesh));
+      }
       if (totalFlatMeshes % 100 === 0) {
         console.log('FlatMeshes procesados:', totalFlatMeshes);
       }
@@ -400,6 +408,7 @@ class ThreeService {
     this.highlightMaterial = null;
     this.meshesByExpressID = new Map();
     this.selectedExpressID = null;
+    this.onElementSelected = null;
   }
   init() {
     this.scene = new three__WEBPACK_IMPORTED_MODULE_1__.Scene();
@@ -536,9 +545,6 @@ class ThreeService {
       return;
     }
     const meshes = this.meshesByExpressID.get(expressID);
-    if (mesh === this.selectedMesh) {
-      return;
-    }
     if (this.selectedMesh) {
       for (const previousMesh of this.selectedMesh) {
         previousMesh.material = previousMesh.userData.originalMaterial;
@@ -551,11 +557,15 @@ class ThreeService {
       currentMesh.material = this.highlightMaterial;
     }
     console.log('Selected IFC element:', mesh.userData.expressID);
+    console.log(window.ifcModel.getLine(mesh.userData.expressID));
     console.log('Selected mesh UUID:', mesh.uuid);
     console.log('Selected metadata:', {
       expressID: mesh.userData.expressID,
       geometryExpressID: mesh.userData.geometryExpressID
     });
+    if (this.onElementSelected) {
+      this.onElementSelected(expressID);
+    }
   }
   dispose() {
     if (this.animationId) {
@@ -685,7 +695,7 @@ ___CSS_LOADER_EXPORT___.push([module.id, `
         justify-content: center;
         font-size: 24px;
 }
-`, "",{"version":3,"sources":["webpack://./src/components/ViewerApp.vue"],"names":[],"mappings":";AAwGA;QACA,WAAA;QACA,YAAA;QACA,aAAA;QACA,mBAAA;QACA,uBAAA;QACA,eAAA;AACA","sourcesContent":["<template>\n    <div ref=\"viewerContainer\" class=\"ifcviewer-root\"></div>\n</template>\n\n<script>\n\nimport ViewerController from '../ViewerController'\n\nexport default {\n        name: 'ViewerApp',\n\t\n        data() {\n                return {\n                        viewer: null,                        \n                }\n        },\n\n        props: {\n                fileInfo: {\n                        type: Object,\n                        default: null,\n                },\n                file: {\n                        type: Object,\n                        default: null,\n                },\n                files: {\n                        type: Array,\n                        default: () => [],\n                },\n        },\n\n        mounted() {\n\t\t\n\t\tthis.viewer = new ViewerController(\n\t\t        this.$refs.viewerContainer,\n\t\t)\n\n                console.log('ViewerApp mounted')\n\n                const p = this.$props\n\n                console.log('active:', p.active)\n                console.log('basename:', p.basename)\n                console.log('filename:', p.filename)\n                console.log('mime:', p.mime)\n                console.log('fileid:', p.fileid)\n\n                console.log('source:', p.source)\n\n                console.log('file:')\n                console.dir(p.file)\n\n                console.log('fileInfo:')\n                console.dir(p.fileInfo)\n\n                console.log('files:')\n                console.dir(p.files)\n\n                console.log('fileList:')\n                console.dir(p.fileList)\n\n                console.log('==============================')\n                console.log('Antes del fetch')\n\n                if (!p.source) {\n                        console.error('No hay source')\n                        return\n                }\n\n                                console.log(\n                        'URL:',\n                        p.source,\n                )\n\n                this.viewer.open(\n\t\t      p.source,\n\t\t)\n\t\t.then((model) => {\n\n\t\t        console.log(\n\t\t                'Modelo cargado:',\n\t\t                model,\n\t\t        )\n\t\t})\n\t\t.catch((error) => {\n\n\t\t        console.error(\n\t\t                'Error cargando IFC',\n\t\t        )\n\n\t\t        console.error(\n\t\t                error,\n\t\t        )\n\t\t})\n\n                console.log('Después del fetch')\n                console.log('==============================')\n\t\tthis.$emit('update:loaded', true)\n        },\n}\n</script>\n\n<style scoped>\n.ifcviewer-root {\n        width: 100%;\n        height: 100%;\n        display: flex;\n        align-items: center;\n        justify-content: center;\n        font-size: 24px;\n}\n</style>\n"],"sourceRoot":""}]);
+`, "",{"version":3,"sources":["webpack://./src/components/ViewerApp.vue"],"names":[],"mappings":";AA0GA;QACA,WAAA;QACA,YAAA;QACA,aAAA;QACA,mBAAA;QACA,uBAAA;QACA,eAAA;AACA","sourcesContent":["<template>\n    <div ref=\"viewerContainer\" class=\"ifcviewer-root\"></div>\n</template>\n\n<script>\n\nimport ViewerController from '../ViewerController'\n\nexport default {\n        name: 'ViewerApp',\n\t\n        data() {\n                return {\n                        viewer: null,                        \n                }\n        },\n\n        props: {\n                fileInfo: {\n                        type: Object,\n                        default: null,\n                },\n                file: {\n                        type: Object,\n                        default: null,\n                },\n                files: {\n                        type: Array,\n                        default: () => [],\n                },\n        },\n\n        mounted() {\n\t\t\n\t\tthis.viewer = new ViewerController(\n\t\t        this.$refs.viewerContainer,\n\t\t)\n\n                console.log('ViewerApp mounted')\n\n                const p = this.$props\n\n                console.log('active:', p.active)\n                console.log('basename:', p.basename)\n                console.log('filename:', p.filename)\n                console.log('mime:', p.mime)\n                console.log('fileid:', p.fileid)\n\n                console.log('source:', p.source)\n\n                console.log('file:')\n                console.dir(p.file)\n\n                console.log('fileInfo:')\n                console.dir(p.fileInfo)\n\n                console.log('files:')\n                console.dir(p.files)\n\n                console.log('fileList:')\n                console.dir(p.fileList)\n\n                console.log('==============================')\n                console.log('Antes del fetch')\n\n                if (!p.source) {\n                        console.error('No hay source')\n                        return\n                }\n\n                                console.log(\n                        'URL:',\n                        p.source,\n                )\n\n                this.viewer.open(\n\t\t      p.source,\n\t\t)\n\t\t.then((model) => {\n\n\t\t        console.log(\n\t\t                'Modelo cargado:',\n\t\t                model,\n\t\t        )\n\n                        window.ifcModel = model\n\t\t})\n\t\t.catch((error) => {\n\n\t\t        console.error(\n\t\t                'Error cargando IFC',\n\t\t        )\n\n\t\t        console.error(\n\t\t                error,\n\t\t        )\n\t\t})\n\n                console.log('Después del fetch')\n                console.log('==============================')\n\t\tthis.$emit('update:loaded', true)\n        },\n}\n</script>\n\n<style scoped>\n.ifcviewer-root {\n        width: 100%;\n        height: 100%;\n        display: flex;\n        align-items: center;\n        justify-content: center;\n        font-size: 24px;\n}\n</style>\n"],"sourceRoot":""}]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 
