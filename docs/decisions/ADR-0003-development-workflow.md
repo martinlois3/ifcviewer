@@ -27,7 +27,7 @@ A consistent workflow was required to maximize development speed while ensuring 
 
 During active development, the Linux server shall be the primary development environment.
 
-Source code shall be modified directly on the server.
+Source code shall be modified, built and validated directly on the Linux server hosting the Nextcloud instance.
 
 Application builds shall be performed on the Linux server using the project's build system.
 
@@ -35,9 +35,9 @@ Node.js dependencies shall always be installed on the target Linux environment a
 
 Once a development milestone has been validated:
 
-- The project shall be synchronized to the local Windows workspace.
 - Changes shall be committed using Git.
-- Stable revisions shall be published to the remote repository.
+- Stable revisions shall be published directly to GitHub.
+- Development progress shall be tracked through GitHub Issues, Milestones and Project Boards.
 
 Generated artifacts and platform-specific dependencies shall not be versioned unless explicitly required.
 
@@ -48,15 +48,16 @@ Generated artifacts and platform-specific dependencies shall not be versioned un
 Benefits:
 
 - Faster development cycle.
+- Immediate validation inside the target environment.
 - Consistent Linux builds.
 - Elimination of cross-platform permission issues.
 - Cleaner repository history.
-- Reduced deployment errors.
+- Full traceability through GitHub Issues and Milestones.
 
 Trade-offs:
 
-- The server becomes the primary development environment.
-- Synchronization with the local repository becomes an additional development step.
+- The Linux server becomes the primary development environment.
+- Development depends on server availability.
 
 ---
 

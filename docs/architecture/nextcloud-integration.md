@@ -137,6 +137,24 @@ The following rules must always be respected:
 
 ---
 
+## Current implementation
+
+The viewer is currently integrated through the official Nextcloud Viewer API.
+
+IFC files can be opened directly from the Files application and rendered inside the native Nextcloud Viewer.
+
+The frontend entry point is ViewerApp, which coordinates IFC loading and rendering through the service layer.
+
+The current implementation has been validated using real IFC models and supports:
+
+- IFC loading.
+- Geometry extraction through WebIFC.
+- Three.js rendering.
+- Automatic camera fitting.
+- Orbit, pan and zoom navigation.
+
+---
+
 ## Related documents
 
 - `application.md`

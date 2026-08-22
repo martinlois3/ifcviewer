@@ -26,16 +26,28 @@ IFC File
 WebIFC
     │
     ▼
-Geometry Extraction
+StreamAllMeshes
     │
     ▼
-Three.js Scene
+IfcPlacedGeometry
     │
     ▼
-Materials
+GeometryBuilder
     │
     ▼
-Camera
+THREE.BufferGeometry
+    │
+    ▼
+THREE.Mesh
+    │
+    ▼
+ThreeService Scene
+    │
+    ▼
+Automatic Camera Fit
+    │
+    ▼
+OrbitControls
     │
     ▼
 Renderer
@@ -49,15 +61,18 @@ Screen
 ## Rendering stages
 
 1. Load IFC file.
-2. Parse IFC entities.
-3. Generate geometry.
-4. Create Three.js meshes.
-5. Insert meshes into the scene.
-6. Configure materials.
-7. Configure lights.
-8. Configure camera.
-9. Start render loop.
-10. Enable interaction.
+2. Open IFC model using WebIFC.
+3. Stream renderable meshes through StreamAllMeshes().
+4. Extract IfcPlacedGeometry objects.
+5. Retrieve vertex and index buffers.
+6. Convert geometry using GeometryBuilder.
+7. Create THREE.BufferGeometry instances.
+8. Create THREE.Mesh objects.
+9. Apply IFC placement transformations.
+10. Insert meshes into the Three.js scene.
+11. Automatically fit the camera to the model.
+12. Enable OrbitControls.
+13. Start render loop.
 
 ---
 

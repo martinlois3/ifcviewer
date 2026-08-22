@@ -53,20 +53,23 @@ Each layer has a single responsibility and communicates only with adjacent layer
 
 ## Main components
 
-The application is composed of the following logical components:
+| Component | Responsibility |
+|-----------|----------------|
+| ViewerApp | Entry point integrated with Nextcloud Viewer. |
+| IFCService | Coordinates IFC loading workflow. |
+| WebIfcService | Encapsulates WebIFC access and model operations. |
+| GeometryBuilder | Converts WebIFC geometry buffers into Three.js geometry. |
+| ThreeService | Manages scene, camera, renderer and controls. |
+| IFCModel | Represents loaded IFC model data. |
+
+Future components:
 
 | Component | Responsibility |
 |-----------|----------------|
-| Viewer Integration | Integrates the application into the Nextcloud Files interface. |
-| Application Core | Coordinates all application modules and lifecycle. |
-| IFC Engine | Loads, parses and manages IFC models. |
-| Rendering Engine | Manages the Three.js scene, camera and rendering loop. |
-| Interaction Manager | Handles user interaction and object selection. |
-| Property Manager | Retrieves and displays IFC properties. |
-| UI Components | Implements toolbars, panels and dialogs. |
-| Configuration Manager | Stores application settings and user preferences. |
-
-Each component must expose a clear public interface while minimizing dependencies with other modules.
+| Interaction Manager | Object selection and interaction. |
+| Property Manager | IFC property retrieval and presentation. |
+| Visibility Manager | Visibility and filtering controls. |
+| Configuration Manager | User preferences and settings. |
 
 ---
 
