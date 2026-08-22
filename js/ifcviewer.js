@@ -313,8 +313,21 @@ class IFCService {
         const indexArray = this.webIfc.getIndexArray(geometry.GetIndexData(), geometry.GetIndexDataSize());
         console.log('IndexArray first 24:', Array.from(indexArray.slice(0, 24)));
         const bufferGeometry = this.geometryBuilder.build(vertexArray, indexArray);
-        const material = new three__WEBPACK_IMPORTED_MODULE_3__.MeshNormalMaterial();
+        const color = placedGeometry.color;
+        const material = new three__WEBPACK_IMPORTED_MODULE_3__.MeshStandardMaterial({
+          color: new three__WEBPACK_IMPORTED_MODULE_3__.Color(color.x, color.y, color.z),
+          transparent: color.w < 1,
+          opacity: color.w
+        });
         const threeMesh = new three__WEBPACK_IMPORTED_MODULE_3__.Mesh(bufferGeometry, material);
+        threeMesh.userData.expressID = mesh.expressID;
+        threeMesh.userData.geometryExpressID = placedGeometry.geometryExpressID;
+        const expressID = mesh.expressID;
+        if (!this.three.meshesByExpressID.has(expressID)) {
+          this.three.meshesByExpressID.set(expressID, []);
+        }
+        this.three.meshesByExpressID.get(expressID).push(threeMesh);
+        console.log('IFC metadata', threeMesh.userData);
         const matrix = new three__WEBPACK_IMPORTED_MODULE_3__.Matrix4();
         matrix.fromArray(placedGeometry.flatTransformation);
         console.log('IFC Matrix:', matrix.elements);
@@ -380,11 +393,21 @@ class ThreeService {
     this.camera = null;
     this.renderer = null;
     this.controls = null;
+    this.raycaster = null;
+    this.mouse = null;
     this.animationId = null;
+    this.selectedMesh = null;
+    this.highlightMaterial = null;
+    this.meshesByExpressID = new Map();
   }
   init() {
     this.scene = new three__WEBPACK_IMPORTED_MODULE_1__.Scene();
     this.scene.background = new three__WEBPACK_IMPORTED_MODULE_1__.Color(0x202020);
+    const ambientLight = new three__WEBPACK_IMPORTED_MODULE_1__.AmbientLight(0xffffff, 1.0);
+    this.scene.add(ambientLight);
+    const directionalLight = new three__WEBPACK_IMPORTED_MODULE_1__.DirectionalLight(0xffffff, 1.0);
+    directionalLight.position.set(10, 20, 10);
+    this.scene.add(directionalLight);
     this.camera = new three__WEBPACK_IMPORTED_MODULE_1__.PerspectiveCamera(75, this.container.clientWidth / this.container.clientHeight, 0.1, 1000);
     this.camera.position.z = 5;
     this.renderer = new three__WEBPACK_IMPORTED_MODULE_0__.WebGLRenderer({
@@ -400,8 +423,15 @@ class ThreeService {
     });
     this.container.appendChild(this.renderer.domElement);
     this.controls = new three_examples_jsm_controls_OrbitControls_js__WEBPACK_IMPORTED_MODULE_2__.OrbitControls(this.camera, this.renderer.domElement);
+    this.raycaster = new three__WEBPACK_IMPORTED_MODULE_1__.Raycaster();
+    this.mouse = new three__WEBPACK_IMPORTED_MODULE_1__.Vector2();
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.05;
+    this.highlightMaterial = new three__WEBPACK_IMPORTED_MODULE_1__.MeshStandardMaterial({
+      color: 0xffff00,
+      metalness: 0,
+      roughness: 1
+    });
     this.controls.screenSpacePanning = true;
     this.controls.minDistance = 0.1;
     this.controls.maxDistance = 10000;
@@ -412,6 +442,7 @@ class ThreeService {
       visibility: getComputedStyle(this.renderer.domElement).visibility,
       opacity: getComputedStyle(this.renderer.domElement).opacity
     });
+    this.renderer.domElement.addEventListener('click', event => this.onClick(event));
   }
   addMesh(mesh) {
     console.log('IFC Mesh diagnóstico:', {
@@ -487,6 +518,38 @@ class ThreeService {
       cameraX: this.camera.position.x,
       cameraY: this.camera.position.y,
       cameraZ: this.camera.position.z
+    });
+  }
+  onClick(event) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.mouse.x = (event.clientX - rect.left) / rect.width * 2 - 1;
+    this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.mouse, this.camera);
+    const intersections = this.raycaster.intersectObjects(this.scene.children, true);
+    if (intersections.length === 0) {
+      return;
+    }
+    const mesh = intersections[0].object;
+    const expressID = mesh.userData.expressID;
+    const meshes = this.meshesByExpressID.get(expressID);
+    if (mesh === this.selectedMesh) {
+      return;
+    }
+    if (this.selectedMesh) {
+      for (const previousMesh of this.selectedMesh) {
+        previousMesh.material = previousMesh.userData.originalMaterial;
+      }
+    }
+    this.selectedMesh = meshes;
+    for (const currentMesh of meshes) {
+      currentMesh.userData.originalMaterial = currentMesh.material;
+      currentMesh.material = this.highlightMaterial;
+    }
+    console.log('Selected IFC element:', mesh.userData.expressID);
+    console.log('Selected mesh UUID:', mesh.uuid);
+    console.log('Selected metadata:', {
+      expressID: mesh.userData.expressID,
+      geometryExpressID: mesh.userData.geometryExpressID
     });
   }
   dispose() {

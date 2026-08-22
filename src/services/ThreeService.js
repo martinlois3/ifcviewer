@@ -12,8 +12,15 @@ export default class ThreeService {
 		this.camera = null
 		this.renderer = null
 		this.controls = null
+		this.raycaster = null
+		this.mouse = null
 
 		this.animationId = null
+
+		this.selectedMesh = null
+		this.highlightMaterial = null
+
+		this.meshesByExpressID = new Map()
 	}
 
 	init() {
@@ -21,6 +28,32 @@ export default class ThreeService {
 		this.scene = new THREE.Scene()
 
 		this.scene.background = new THREE.Color(0x202020)
+		
+		const ambientLight =
+        new THREE.AmbientLight(
+                0xffffff,
+                1.0,
+        )
+
+		this.scene.add(
+		        ambientLight,
+		)
+
+		const directionalLight =
+		        new THREE.DirectionalLight(
+                		0xffffff,
+                		1.0,
+        		)
+
+		directionalLight.position.set(
+		        10,
+		        20,
+		        10,
+		)
+
+		this.scene.add(
+		        directionalLight,
+		)
 
 		this.camera = new THREE.PerspectiveCamera(
 			75,
@@ -60,8 +93,20 @@ export default class ThreeService {
 		        this.renderer.domElement,
 		)
 
+		this.raycaster = new THREE.Raycaster()
+		this.mouse = new THREE.Vector2()
+
 		this.controls.enableDamping = true
 		this.controls.dampingFactor = 0.05
+		
+		this.highlightMaterial =
+        	new THREE.MeshStandardMaterial(
+                	{
+                        	color: 0xffff00,
+                        	metalness: 0,
+                        	roughness: 1,
+                	},
+        	)
 
 		this.controls.screenSpacePanning = true
 
@@ -83,6 +128,10 @@ export default class ThreeService {
 		                        this.renderer.domElement,
 		                ).opacity,
 		        },
+		)
+		this.renderer.domElement.addEventListener(
+        'click',
+        (event) => this.onClick(event),
 		)
 	}
 
@@ -238,6 +287,90 @@ export default class ThreeService {
 		                cameraY: this.camera.position.y,
 		                cameraZ: this.camera.position.z,
 		        },
+		)
+	}
+
+	onClick(event) {
+
+        const rect = this.renderer.domElement.getBoundingClientRect()
+
+        this.mouse.x =
+                ((event.clientX - rect.left) / rect.width) * 2 - 1
+
+        this.mouse.y =
+                -((event.clientY - rect.top) / rect.height) * 2 + 1
+
+        this.raycaster.setFromCamera(
+                this.mouse,
+                this.camera,
+        )
+
+        const intersections =
+                this.raycaster.intersectObjects(
+                        this.scene.children,
+                        true,
+                )
+
+        if (intersections.length === 0) {
+                return
+        }
+
+        const mesh = intersections[0].object
+		
+		const expressID =
+        	mesh.userData.expressID
+
+		const meshes =
+        	this.meshesByExpressID.get(
+                	expressID,
+        	)
+
+		if (mesh === this.selectedMesh) {
+ 	       return
+		}
+
+		if (this.selectedMesh) {
+
+		        for (
+        		        const previousMesh
+		                of this.selectedMesh
+		        ) {
+                		previousMesh.material =
+		                        previousMesh.userData.originalMaterial
+		        }
+		}
+		
+		this.selectedMesh = meshes
+
+		for (
+		        const currentMesh
+		        of meshes
+		) {
+
+		        currentMesh.userData.originalMaterial =
+                		currentMesh.material
+        		currentMesh.material =
+		                this.highlightMaterial
+		}
+
+        console.log(
+                'Selected IFC element:',
+                mesh.userData.expressID,
+        )
+
+		console.log(
+ 		       'Selected mesh UUID:',
+        		mesh.uuid,
+		)
+
+        console.log(
+        	'Selected metadata:',
+        	{
+            	    expressID:
+                	        mesh.userData.expressID,
+                	geometryExpressID:
+                    	    mesh.userData.geometryExpressID,
+        	},
 		)
 	}
 

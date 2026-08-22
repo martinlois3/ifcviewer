@@ -1,0 +1,2131 @@
+
+==================================================
+README.md
+==================================================
+# IFC Viewer
+
+Native IFC Viewer for Nextcloud.
+
+IFC Viewer is an open-source Nextcloud application that enables native visualization of Industry Foundation Classes (IFC) models directly within the Files application.
+
+The project aims to provide a modern, high-performance BIM viewer tightly integrated with the Nextcloud ecosystem while remaining fully open source and easy to extend.
+
+---
+
+## Project objectives
+
+The main goals of the project are:
+
+- Native integration with Nextcloud.
+- High-performance visualization of IFC models.
+- Selection and inspection of BIM elements.
+- Scalable architecture for future features.
+- Maintainable and well-documented codebase.
+- Fully open-source development.
+
+---
+
+## Project status
+
+**Current status:** Functional IFC Geometry Viewer
+
+The application can currently:
+
+- Open IFC files from Nextcloud Files.
+- Load IFC geometry using WebIFC.
+- Generate Three.js geometries from IFC data.
+- Render IFC models inside the Nextcloud Viewer.
+- Automatically fit the camera to loaded models.
+- Navigate the model using orbit, pan and zoom controls.
+
+The viewer is now capable of displaying real IFC models end-to-end.
+
+Current development focuses on improving rendering quality, model interaction and BIM-specific functionality.
+
+---
+
+## Planned features
+
+Implemented:
+
+- IFC model visualization.
+- Orbit, pan and zoom navigation.
+- Automatic camera fitting.
+
+Planned:
+
+- BIM element selection.
+- Property inspection.
+- Visibility control.
+- Section planes.
+- Measurement tools.
+- Performance optimization for large models.
+- Support for multiple IFC entities and materials.
+
+---
+
+## Technology stack
+
+- Nextcloud App Framework
+- Vue.js
+- Three.js
+- WebIFC
+- Webpack
+- JavaScript (ES6)
+
+The project follows an open-source and modular architecture designed for future BIM extensions.
+
+---
+
+## Repository structure
+
+```
+docs/
+├── ai/
+├── architecture/
+├── decisions/
+└── implementation/
+
+CHANGELOG.md
+LICENSE
+README.md
+VERSION
+```
+
+Project documentation will grow alongside the implementation.
+
+---
+
+## Documentation
+
+Technical documentation is organized inside the `docs/` directory.
+
+- `docs/architecture/` – Project architecture and repository organization.
+- `docs/decisions/` – Architecture Decision Records (ADRs).
+- `docs/implementation/` – Implementation notes and development progress.
+- `docs/ai/` – AI collaboration documents.
+
+Each directory has a single responsibility and serves as the official reference for its respective area.
+
+---
+
+## Roadmap
+
+Completed milestones:
+
+- **v0.1.0 — Repository Foundation**
+- **v0.2.0 — Core Architecture**
+- **v0.3.0 — Application Skeleton**
+- **v0.4.0 — First IFC Rendering**
+
+Current milestone:
+
+- **v0.5.0 — BIM Interaction**
+
+---
+
+## Contributing
+
+Contributions are welcome.
+
+Before submitting code, contributors are encouraged to review the project documentation and follow the established development workflow.
+
+---
+
+## License
+
+This project is licensed under the MIT License.
+
+See the `LICENSE` file for details.
+
+==================================================
+docs/implementation/status.md
+==================================================
+# Project Status
+
+**Project:** IFC Viewer for Nextcloud
+
+**Status:** Active Development
+
+**Last updated:** 2026-08-21
+
+---
+
+# Overview
+
+The first end-to-end IFC rendering pipeline has been successfully implemented and validated.
+
+The project can load IFC files, extract geometry through WebIFC and render real IFC models inside the Nextcloud Viewer using Three.js.
+
+The current objective is to evolve the viewer from a geometry renderer into a BIM interaction platform by introducing element selection, property inspection and visibility management features.
+
+---
+
+# Current Architecture
+
+The application follows a modular, service-oriented architecture.
+
+Current main components:
+
+- ViewerController
+- IFCService
+- WebIfcService
+- ThreeService
+- IFCModel
+- Vue presentation layer
+- GeometryBuilder
+- OrbitControls integration
+
+GeometryBuilder is responsible for converting WebIFC geometry data into Three.js BufferGeometry objects and acts as the bridge between the IFC engine and the rendering engine.
+
+---
+
+# Development Workflow
+
+Current workflow:
+
+1. Modify source code directly on the Linux development server.
+2. Build using:
+
+```bash
+npm run build:dev
+```
+
+3. Validate changes immediately in Nextcloud.
+4. Commit validated changes using Git.
+5. Push stable revisiones to GitHub.
+6. Track development progress through Github Issues, Milestones and Projects.
+
+The `node_modules` directory is never synchronized between operating systems.
+
+Dependencies are always installed directly on Linux using:
+
+```bash
+npm install
+```
+
+---
+
+# Implemented Features
+
+## Project foundation
+
+- Repository structure established.
+- Modular architecture implemented.
+- Initial services created.
+- Vue application integrated with Nextcloud.
+
+---
+
+## Three.js
+
+Implemented:
+
+- Scene creation.
+- Perspective camera.
+- Renderer.
+- Render loop.
+- Mesh management.
+- Resource disposal.
+
+Status:
+
+Stable.
+
+---
+
+## Web-IFC
+
+Implemented:
+
+- WASM initialization.
+- Singleton service.
+- IFC model loading.
+- Geometry API encapsulation.
+
+Status:
+
+Stable.
+
+---
+
+## IFC loading
+
+Implemented:
+
+- Model loading from URL.
+- OpenModel().
+- IFCModel abstraction.
+- Entity inspection.
+- FlatMesh streaming.
+- PlacedGeometry extraction.
+- Geometry retrieval.
+- Vertex buffer retrieval.
+- Index buffer retrieval.
+
+Status:
+
+Pipeline validated.
+
+---
+
+## IFC Rendering
+
+Implemented:
+
+- GeometryBuilder service.
+- THREE.BufferGeometry generation.
+- THREE.Mesh generation.
+- IFC transformation matrix application.
+- Scene insertion.
+- Automatic camera fitting.
+- OrbitControls integration.
+
+Status:
+
+Validated with real IFC models.
+
+---
+
+# Validated Geometry Pipeline
+
+```
+OpenModel
+        │
+        ▼
+StreamAllMeshes
+        │
+        ▼
+FlatMesh
+        │
+        ▼
+IfcPlacedGeometry
+        │
+        ▼
+geometryExpressID
+        │
+        ▼
+GetGeometry
+        │
+        ▼
+GetVertexArray
+GetIndexArray
+```
+
+The complete extraction pipeline has been successfully validated.
+
+---
+
+# Pending Implementation
+
+High priority:
+
+- Materials.
+- Object selection.
+- Visibility management.
+- Properties inspection.
+
+Low priority:
+
+- Performance optimizations.
+- Geometry caching.
+- Progressive loading.
+- BCF integration.
+- Measurements.
+- Section planes.
+
+---
+
+# Current Technical Debt
+
+None considered critical.
+
+Temporary debugging and diagnostic logging remains inside IFCService, WebIfcService and ThreeService.
+
+These logs should be reduced or removed before the first public release.
+
+---
+
+# Known Issues
+
+- Push notifications (WebSocket) are unavailable in the local Nextcloud server.
+- This does not affect the IFC Viewer.
+
+---
+
+# Open Decisions
+
+None currently considered critical.
+
+Future architectural decisions will focus on:
+
+- BIM element interaction.
+- Property management strategy.
+- Large model optimization.
+- Material handling.
+
+---
+
+# Next Milestone
+
+**Milestone: BIM Interaction**
+
+Objectives:
+
+- Element selection.
+- Object highlighting.
+- IFC property inspection.
+- Visibility management.
+- IFC hierarchy exploration.
+
+Completion of this milestone will transform the viewer from a geometry renderer into a BIM model exploration tool.
+
+---
+
+# Related Documentation
+
+Architecture:
+
+- ADR-0001 — Architecture Principles
+- ADR-0002 — Application Architecture
+- ADR-0003 — Development Workflow
+- ADR-0004 — Geometry Extraction
+
+Technical documentation:
+
+- docs/architecture/
+- docs/implementation/
+
+Session history:
+
+- Technical diaries
+
+==================================================
+docs/architecture/application.md
+==================================================
+# Application Architecture
+
+## Purpose
+
+This document defines the overall architecture of the IFC Viewer application.
+
+Its objective is to establish the project's technical foundation before implementation begins.
+
+All architectural decisions must remain consistent with this document.
+
+---
+
+## Design principles
+
+- Native Nextcloud integration.
+- Modular architecture.
+- Low coupling between components.
+- High cohesion.
+- Open-source first.
+- Performance-oriented design.
+- Extensibility.
+- Maintainability.
+- Testability.
+- Technology-agnostic architecture.
+
+---
+
+## High-level architecture
+
+The application is organized into independent layers to maximize maintainability, extensibility and testability.
+
+```text
+Nextcloud Files
+       │
+       ▼
+Viewer Integration Layer
+       │
+       ▼
+Application Core
+       │
+ ┌─────┼───────────┐
+ ▼     ▼           ▼
+IFC   Rendering   UI
+Engine   Engine   Components
+       │
+       ▼
+Three.js + WebIFC
+```
+
+Each layer has a single responsibility and communicates only with adjacent layers whenever possible.
+
+---
+
+## Main components
+
+| Component | Responsibility |
+|-----------|----------------|
+| ViewerApp | Entry point integrated with Nextcloud Viewer. |
+| IFCService | Coordinates IFC loading workflow. |
+| WebIfcService | Encapsulates WebIFC access and model operations. |
+| GeometryBuilder | Converts WebIFC geometry buffers into Three.js geometry. |
+| ThreeService | Manages scene, camera, renderer and controls. |
+| IFCModel | Represents loaded IFC model data. |
+
+Future components:
+
+| Component | Responsibility |
+|-----------|----------------|
+| Interaction Manager | Object selection and interaction. |
+| Property Manager | IFC property retrieval and presentation. |
+| Visibility Manager | Visibility and filtering controls. |
+| Configuration Manager | User preferences and settings. |
+
+---
+
+## Rendering pipeline
+
+The rendering process follows these stages:
+
+1. Nextcloud opens an IFC file.
+2. The Viewer Integration initializes the application.
+3. The IFC Engine loads and parses the IFC model.
+4. The Rendering Engine builds the Three.js scene.
+5. UI Components become available.
+6. The user interacts with the model.
+7. Selection events are propagated to the Property Manager.
+8. IFC properties are displayed in the user interface.
+
+This pipeline separates data loading, rendering and interaction to simplify future maintenance and feature development.
+---
+
+## Nextcloud integration
+
+The application is designed as a native Nextcloud app.
+
+The integration follows the official Viewer architecture and relies exclusively on public APIs whenever possible.
+
+The viewer lifecycle is:
+
+1. The user opens an IFC file from the Files application.
+2. Nextcloud detects the associated MIME type.
+3. The Viewer selects the registered handler.
+4. The IFC Viewer application is initialized.
+5. The frontend retrieves the file information provided by the Viewer.
+6. The IFC model is processed and rendered.
+
+The application does not modify Nextcloud core or existing viewer applications. Instead, it integrates through the standard extension mechanisms provided by the platform.
+
+---
+
+## External dependencies
+
+The project minimizes external dependencies to reduce complexity and simplify long-term maintenance.
+
+The core technologies are:
+
+| Dependency | Purpose |
+|------------|---------|
+| Nextcloud App Framework | Native integration with Nextcloud. |
+| Vue 2 | User interface integrated with the Nextcloud Viewer. |
+| Three.js | 3D rendering engine. |
+| WebIFC | IFC parsing and data access. |
+
+That Open Components may be incorporated selectively when they provide a clear technical advantage without compromising the project's architecture.
+
+No dependency should be introduced unless its long-term maintenance cost is justified.
+
+---
+
+## Architecture Decision Records
+
+All major architectural decisions must be documented as ADRs under:
+
+```
+
+docs/decisions/
+
+```
+
+---
+
+## Architecture goals
+
+The architecture is designed to support the project's evolution without requiring major structural changes.
+
+The main objectives are:
+
+- Native integration with Nextcloud.
+- Clear separation of responsibilities.
+- Independent and reusable components.
+- Progressive feature implementation.
+- Long-term maintainability.
+- Performance with large IFC models.
+- Easy testing and debugging.
+- Minimal dependency on third-party frameworks.
+
+Future functionality should be added by extending existing modules rather than modifying the application's core architecture.
+
+---
+
+## Revision history
+
+| Version | Description |
+|----------|-------------|
+| 0.1 | Initial architecture document |
+
+==================================================
+docs/architecture/rendering.md
+==================================================
+# Rendering Pipeline
+
+## Purpose
+
+This document defines the rendering architecture of the IFC Viewer.
+
+It describes how IFC geometry is transformed into an interactive 3D scene.
+
+---
+
+## Objectives
+
+- High rendering performance.
+- Large model support.
+- Clear separation between rendering and IFC processing.
+- Extensible rendering architecture.
+
+---
+
+## Rendering pipeline
+
+```text
+IFC File
+    │
+    ▼
+WebIFC
+    │
+    ▼
+StreamAllMeshes
+    │
+    ▼
+IfcPlacedGeometry
+    │
+    ▼
+GeometryBuilder
+    │
+    ▼
+THREE.BufferGeometry
+    │
+    ▼
+THREE.Mesh
+    │
+    ▼
+ThreeService Scene
+    │
+    ▼
+Automatic Camera Fit
+    │
+    ▼
+OrbitControls
+    │
+    ▼
+Renderer
+    │
+    ▼
+Screen
+```
+
+---
+
+## Rendering stages
+
+1. Load IFC file.
+2. Open IFC model using WebIFC.
+3. Stream renderable meshes through StreamAllMeshes().
+4. Extract IfcPlacedGeometry objects.
+5. Retrieve vertex and index buffers.
+6. Convert geometry using GeometryBuilder.
+7. Create THREE.BufferGeometry instances.
+8. Create THREE.Mesh objects.
+9. Apply IFC placement transformations.
+10. Insert meshes into the Three.js scene.
+11. Automatically fit the camera to the model.
+12. Enable OrbitControls.
+13. Start render loop.
+
+---
+
+## Scene components
+
+The rendering engine is composed of:
+
+- Scene
+- Camera
+- Renderer
+- Lights
+- Grid
+- Axes
+- IFC meshes
+- Selection overlay
+- Clipping planes (future)
+- Post-processing (future)
+
+---
+
+## Design principles
+
+- Rendering must be independent from IFC parsing.
+- Rendering must be stateless whenever possible.
+- GPU resources must be managed efficiently.
+- Scene updates should be incremental.
+- Large models must remain interactive.
+
+---
+
+## Related documents
+
+- `application.md`
+- `nextcloud-integration.md`
+- `ADR-0001-architecture-principles.md`
+==================================================
+docs/architecture/nextcloud-integration.md
+==================================================
+# Nextcloud Integration
+
+## Purpose
+
+This document defines how the IFC Viewer integrates with the Nextcloud platform.
+
+It describes the interaction between the application and the Nextcloud Viewer, the file opening lifecycle and the responsibilities of each layer.
+
+---
+
+## Objectives
+
+- Native integration with Nextcloud.
+- Reuse the official Viewer infrastructure.
+- Avoid modifications to Nextcloud core.
+- Keep the integration compatible with future Nextcloud releases.
+
+---
+
+## Integration architecture
+
+The IFC Viewer integrates with Nextcloud using the official Viewer infrastructure.
+
+The integration follows this lifecycle:
+
+```text
+User opens an IFC file
+        │
+        ▼
+Nextcloud Files
+        │
+        ▼
+Viewer
+        │
+        ▼
+Registered IFC Handler
+        │
+        ▼
+ViewerApp (Vue)
+        │
+        ▼
+Application Core
+        │
+   ┌────┴────┐
+   ▼         ▼
+IFC Engine  Rendering Engine
+```
+
+Each layer has a clearly defined responsibility and communicates only through the official integration points provided by Nextcloud.
+
+---
+
+## Responsibilities
+
+### Nextcloud Files
+
+Responsible for:
+
+- File storage.
+- Access permissions.
+- File metadata.
+- Launching the Viewer.
+
+### Nextcloud Viewer
+
+Responsible for:
+
+- Selecting the appropriate handler.
+- Initializing the viewer.
+- Providing the frontend with the required file information.
+
+### IFC Viewer
+
+Responsible for:
+
+- Coordinating the application lifecycle.
+- Managing the IFC processing pipeline.
+- Coordinating rendering and user interaction.
+
+### IFC Engine
+
+Responsible for:
+
+- Reading IFC files.
+- Extracting geometry.
+- Accessing IFC properties.
+- Managing IFC entities.
+
+### Rendering Engine
+
+Responsible for:
+
+- Creating and updating the Three.js scene.
+- Camera management.
+- Rendering loop.
+- Object selection.
+
+### UI Components
+
+Responsible for:
+
+- Toolbar.
+- Property panel.
+- Dialogs.
+- User interaction.
+
+---
+
+## File opening lifecycle
+
+The complete lifecycle of an IFC file is:
+
+1. The user selects an IFC file in Nextcloud Files.
+2. Nextcloud identifies the associated MIME type.
+3. The Viewer selects the registered IFC handler.
+4. The frontend application is initialized.
+5. The file metadata is received.
+6. The IFC file is downloaded through the authenticated URL.
+7. The IFC Engine parses the model.
+8. The Rendering Engine creates the 3D scene.
+9. The user interacts with the model.
+10. Properties and geometry are synchronized through the Application Core.
+
+---
+
+## Design rules
+
+The following rules must always be respected:
+
+- Do not modify Nextcloud core.
+- Use public APIs whenever available.
+- Keep backend responsibilities to a minimum.
+- Isolate IFC processing from rendering.
+- Keep UI independent from business logic.
+- Each component must have a single responsibility.
+- Dependencies must be unidirectional.
+
+---
+
+## Current implementation
+
+The viewer is currently integrated through the official Nextcloud Viewer API.
+
+IFC files can be opened directly from the Files application and rendered inside the native Nextcloud Viewer.
+
+The frontend entry point is ViewerApp, which coordinates IFC loading and rendering through the service layer.
+
+The current implementation has been validated using real IFC models and supports:
+
+- IFC loading.
+- Geometry extraction through WebIFC.
+- Three.js rendering.
+- Automatic camera fitting.
+- Orbit, pan and zoom navigation.
+
+---
+
+## Related documents
+
+- `application.md`
+- `overview.md`
+- `repository.md`
+- `../decisions/ADR-0001-architecture-principles.md`
+==================================================
+docs/decisions/ADR-0001-architecture-principles.md
+==================================================
+## ADR-0001 — Architecture Principles
+
+- Status: Accepted
+- Date: 2026-06-27
+
+---
+
+## Context
+
+The IFC Viewer project requires a stable architectural foundation before implementation begins.
+
+Early architectural decisions should remain consistent throughout the project's lifetime to minimize technical debt and facilitate future evolution.
+
+---
+
+## Decision
+
+The application will follow these principles:
+
+- Native integration with Nextcloud.
+- Modular architecture.
+- Clear separation of responsibilities.
+- Low coupling between components.
+- High cohesion.
+- Performance-oriented design.
+- Open-source first.
+- Long-term maintainability.
+- Technology-agnostic architecture.
+
+---
+
+## Consequences
+
+Benefits:
+
+- Easier maintenance.
+- Better scalability.
+- Simpler testing.
+- Easier onboarding for contributors.
+- Reduced technical debt.
+
+Trade-offs:
+
+- Slightly higher initial design effort.
+- More architectural discipline required during development.
+
+---
+
+## Related documents
+
+- `docs/architecture/application.md`
+- `docs/architecture/repository.md`
+==================================================
+docs/decisions/ADR-0002-application-architecture.md
+==================================================
+# ADR-0002 — Application Architecture and Layered Design
+
+- Status: Accepted
+- Date: 2026-06-27
+
+---
+
+## Context
+
+The IFC Viewer project integrates several independent technologies, including Nextcloud, Vue.js, Three.js and Web-IFC.
+
+Without a clear architectural structure, responsibilities would quickly become mixed, making the application difficult to maintain, test and evolve.
+
+The project is expected to grow incrementally over time, adding new capabilities such as geometry generation, property inspection, selection, visibility control, measurements, BCF support and performance optimizations.
+
+---
+
+## Decision
+
+The application will adopt a layered, service-oriented architecture based on clear separation of responsibilities.
+
+Each component shall have a single, well-defined responsibility.
+
+The main architectural layers are:
+
+- Presentation layer (Vue components).
+- Application controller.
+- Domain services.
+- Domain models.
+- Infrastructure services.
+- External libraries.
+
+The application controller coordinates the workflow without containing business logic.
+
+Domain services encapsulate application behaviour.
+
+Domain models represent IFC entities and application state.
+
+Infrastructure services encapsulate access to external libraries and platform-specific APIs.
+
+Dependencies shall flow only from higher-level layers towards lower-level layers.
+
+Direct coupling between independent services shall be avoided.
+
+---
+
+## Consequences
+
+Benefits:
+
+- High cohesion.
+- Low coupling.
+- Easier testing.
+- Better maintainability.
+- Simpler replacement of external libraries.
+- Improved scalability as new features are introduced.
+
+Trade-offs:
+
+- Greater number of classes and files.
+- Higher initial design effort.
+- More coordination required between services.
+
+---
+
+## Related documents
+
+- `docs/architecture/application.md`
+- `docs/architecture/repository.md`
+==================================================
+docs/decisions/ADR-0003-development-workflow.md
+==================================================
+# ADR-0003 — Development Workflow
+
+- Status: Accepted
+- Date: 2026-06-30
+
+---
+
+## Context
+
+The IFC Viewer project is developed using multiple environments:
+
+- Linux server hosting the Nextcloud instance.
+- Local Windows development workspace.
+- Visual Studio Code.
+- GitHub Desktop.
+- GitHub repository.
+
+During the early implementation phase, several deployment strategies were evaluated.
+
+Synchronizing the complete project, including generated artifacts and Node.js dependencies, introduced inconsistencies between Windows and Linux environments, particularly regarding executable permissions and dependency management.
+
+A consistent workflow was required to maximize development speed while ensuring reproducible builds and a clean Git history.
+
+---
+
+## Decision
+
+During active development, the Linux server shall be the primary development environment.
+
+Source code shall be modified, built and validated directly on the Linux server hosting the Nextcloud instance.
+
+Application builds shall be performed on the Linux server using the project's build system.
+
+Node.js dependencies shall always be installed on the target Linux environment and shall never be copied from Windows.
+
+Once a development milestone has been validated:
+
+- Changes shall be committed using Git.
+- Stable revisions shall be published directly to GitHub.
+- Development progress shall be tracked through GitHub Issues, Milestones and Project Boards.
+
+Generated artifacts and platform-specific dependencies shall not be versioned unless explicitly required.
+
+---
+
+## Consequences
+
+Benefits:
+
+- Faster development cycle.
+- Immediate validation inside the target environment.
+- Consistent Linux builds.
+- Elimination of cross-platform permission issues.
+- Cleaner repository history.
+- Full traceability through GitHub Issues and Milestones.
+
+Trade-offs:
+
+- The Linux server becomes the primary development environment.
+- Development depends on server availability.
+
+---
+
+## Related documents
+
+- `docs/development/workflow.md`
+- `README.md`
+
+==================================================
+docs/decisions/ADR-0004-geometry-extraction.md
+==================================================
+# ADR-0004 — Geometry Extraction
+
+- Status: Accepted
+- Date: 2026-06-30
+
+---
+
+## Context
+
+The IFC Viewer application requires an efficient mechanism to extract renderable geometry from IFC models using the Web-IFC library.
+
+Several approaches were evaluated during the initial implementation phase.
+
+A direct traversal of IFC entities was considered by iterating over all ExpressIDs obtained from the model and attempting to retrieve geometry individually.
+
+However, IFC entities represent a wide variety of concepts, including geometry, metadata, properties, relationships, units and project structure. Most entities do not contain renderable geometry.
+
+An architecture based on manual entity traversal would introduce unnecessary complexity, reduce performance and duplicate functionality already provided by Web-IFC.
+
+---
+
+## Decision
+
+Geometry extraction shall rely exclusively on the geometry streaming facilities provided by Web-IFC.
+
+The application shall obtain renderable elements through the following pipeline:
+
+```text
+OpenModel
+        │
+        ▼
+StreamAllMeshes
+        │
+        ▼
+FlatMesh
+        │
+        ▼
+IfcPlacedGeometry
+        │
+        ▼
+geometryExpressID
+        │
+        ▼
+GetGeometry
+        │
+        ▼
+GetVertexArray
+GetIndexArray
+```
+
+The application shall not attempt to discover renderable entities by traversing all IFC objects manually.
+
+Geometry extraction shall be delegated entirely to the Web-IFC geometry pipeline.
+
+The resulting vertex and index buffers shall become the input for the rendering subsystem.
+
+---
+
+## Consequences
+
+Benefits:
+
+- Alignment with the intended Web-IFC architecture.
+- Improved performance.
+- Elimination of unnecessary entity traversal.
+- Simpler implementation.
+- Better scalability for large IFC models.
+- Direct compatibility with future rendering optimizations.
+
+Trade-offs:
+
+- Stronger dependency on the Web-IFC geometry pipeline.
+- Geometry extraction follows the abstractions defined by Web-IFC rather than the raw IFC schema.
+
+---
+
+## Related documents
+
+- `docs/implementation/rendering.md`
+- `docs/architecture/application.md`
+==================================================
+src/components/ViewerApp.vue
+==================================================
+<template>
+    <div ref="viewerContainer" class="ifcviewer-root"></div>
+</template>
+
+<script>
+
+import ViewerController from '../ViewerController'
+
+export default {
+        name: 'ViewerApp',
+	
+        data() {
+                return {
+                        viewer: null,                        
+                }
+        },
+
+        props: {
+                fileInfo: {
+                        type: Object,
+                        default: null,
+                },
+                file: {
+                        type: Object,
+                        default: null,
+                },
+                files: {
+                        type: Array,
+                        default: () => [],
+                },
+        },
+
+        mounted() {
+		
+		this.viewer = new ViewerController(
+		        this.$refs.viewerContainer,
+		)
+
+                console.log('ViewerApp mounted')
+
+                const p = this.$props
+
+                console.log('active:', p.active)
+                console.log('basename:', p.basename)
+                console.log('filename:', p.filename)
+                console.log('mime:', p.mime)
+                console.log('fileid:', p.fileid)
+
+                console.log('source:', p.source)
+
+                console.log('file:')
+                console.dir(p.file)
+
+                console.log('fileInfo:')
+                console.dir(p.fileInfo)
+
+                console.log('files:')
+                console.dir(p.files)
+
+                console.log('fileList:')
+                console.dir(p.fileList)
+
+                console.log('==============================')
+                console.log('Antes del fetch')
+
+                if (!p.source) {
+                        console.error('No hay source')
+                        return
+                }
+
+                                console.log(
+                        'URL:',
+                        p.source,
+                )
+
+                this.viewer.open(
+		      p.source,
+		)
+		.then((model) => {
+
+		        console.log(
+		                'Modelo cargado:',
+		                model,
+		        )
+		})
+		.catch((error) => {
+
+		        console.error(
+		                'Error cargando IFC',
+		        )
+
+		        console.error(
+		                error,
+		        )
+		})
+
+                console.log('Después del fetch')
+                console.log('==============================')
+		this.$emit('update:loaded', true)
+        },
+}
+</script>
+
+<style scoped>
+.ifcviewer-root {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+}
+</style>
+
+==================================================
+src/services/IFCService.js
+==================================================
+import { IfcAPI } from 'web-ifc'
+
+import IFCModel from '../models/IFCModel'
+
+import GeometryBuilder from './GeometryBuilder'
+
+import * as THREE from 'three'
+
+export default class IFCService {
+
+        constructor(
+                threeService,
+                webIfcService,
+        ) {
+                this.three = threeService
+                this.webIfc = webIfcService
+                this.api = null
+		this.geometryBuilder = new GeometryBuilder()
+        }
+
+        async open(
+                source,
+        ) {
+
+                if (source instanceof ArrayBuffer) {
+                        return this.load(
+                                source,
+                        )
+                }
+                return this.loadFromUrl(
+                        source,
+                )
+        }
+
+        async loadFromUrl(
+                url,
+        ) {
+                const response = await fetch(
+                        url,
+                )
+
+                if (!response.ok) {
+                        throw new Error(
+                                `HTTP ${response.status}`,
+                        )
+                }
+                const blob = await response.blob()
+                const buffer = await blob.arrayBuffer()
+                return this.load(
+                        buffer,
+                )
+        }
+
+        async load(buffer) {
+                if (!this.api) {
+                        this.api = await this.webIfc.get()
+	                this.webIfc.dumpAPI()
+                }
+
+                console.log('IFCService.load()')
+
+		const data = new Uint8Array(
+		        buffer,
+		)
+
+                const modelID = this.api.OpenModel(
+                        data,
+                )
+
+                const model = new IFCModel(
+                        this.api,
+                        modelID,
+                )
+
+                console.log(
+                        'Model ID:',
+                        model.getID(),
+                )
+
+                const lines = model.getAllLines()
+
+                console.log(
+                        'Número total de entidades:',
+                        lines.size(),
+                )
+
+                if (lines.size() > 0) {
+
+                        const firstID = lines.get(
+                                0,
+                        )
+
+                        console.log(
+                                'Primer ExpressID:',
+                                firstID,
+                        )
+
+                        const entity = model.getLine(
+                                firstID,
+                        )
+
+                        console.log(
+                                'Primera entidad:',
+                                entity,
+                        )
+
+                        try {
+
+                                const geometry = this.webIfc.getGeometry(
+                                        model.getID(),
+                                        firstID,
+                                )
+
+                                console.dir(
+                                        geometry,
+                                )
+
+                                console.log(
+                                        Object.getOwnPropertyNames(
+                                                geometry,
+                                        ),
+                                )
+
+                                console.log(
+                                        Object.getPrototypeOf(
+                                                geometry,
+                                        ),
+                                )
+
+                                console.log(
+                                        'Geometry ExpressID:',
+                                        geometry.expressID,
+                                )
+
+                                console.log(
+                                        'Geometry data:',
+                                        geometry.GetVertexData(),
+                                )
+
+                                console.log(
+                                        'Geometry index:',
+                                        geometry.GetIndexData(),
+                                )
+
+                        } catch (error) {
+
+                                console.log(
+                                        'La primera entidad no tiene geometría',
+                                )
+
+                        }
+                }
+
+// TODO: Extract IFC geometry and send meshes to ThreeService
+		let totalFlatMeshes = 0
+
+                this.webIfc.streamAllMeshes(
+                        model.getID(),
+                        (mesh) => {
+				totalFlatMeshes++
+
+				if (totalFlatMeshes % 100 === 0) {
+
+				        console.log(
+				                'FlatMeshes procesados:',
+				                totalFlatMeshes,
+				        )
+
+				}
+                                console.log(
+				        'FlatMesh expressID:',
+				        mesh.expressID,
+				)
+
+				console.log(
+				        'Placed geometries count:',
+				        mesh.geometries.size(),
+				)
+
+                                for (
+                                        let i = 0;
+                                        i < mesh.geometries.size();
+                                        i++
+                                ) {
+
+                                        const placedGeometry = mesh.geometries.get(
+                                                i,
+                                        )
+				console.log(
+				    'Geometry ExpressID:',
+				    placedGeometry.geometryExpressID
+				)
+
+				console.log(
+				    'Transformation:',
+				    Array.from(
+				        placedGeometry.flatTransformation
+				    )
+				)
+                                console.dir(
+                                        placedGeometry,
+                                )
+
+                                const geometry = this.webIfc.getGeometry(
+                                        model.getID(),
+                                        placedGeometry.geometryExpressID,
+                                )
+
+				console.log(
+				    'Geometry vertex size:',
+				    geometry.GetVertexDataSize(),
+				)
+
+				console.log(
+				    'Geometry index size:',
+				    geometry.GetIndexDataSize(),
+				)
+
+                                const vertexArray = this.webIfc.getVertexArray(
+                                        geometry.GetVertexData(),
+                                        geometry.GetVertexDataSize(),
+                                )
+
+				console.log(
+				    'Vertex count theoretical:',
+				    geometry.GetVertexDataSize() / 4,
+				)
+
+				console.log(
+ 				       'VertexArray length:',
+				        vertexArray.length,
+				)
+
+				console.log(
+				        'VertexArray first 48:',
+				        Array.from(
+				                vertexArray.slice(
+				                        0,
+				                        48,
+				                ),
+				        ),
+				)
+
+                                const indexArray = this.webIfc.getIndexArray(
+                                        geometry.GetIndexData(),
+                                        geometry.GetIndexDataSize(),
+                                )
+
+				console.log(
+				        'IndexArray first 24:',
+				        Array.from(
+				                indexArray.slice(
+				                        0,
+				                        24,
+				                ),
+				        ),
+				)
+
+                                const bufferGeometry = this.geometryBuilder.build(
+                                        vertexArray,
+                                        indexArray,
+                                )
+
+				const material = new THREE.MeshNormalMaterial()
+
+				const threeMesh = new THREE.Mesh(
+				        bufferGeometry,
+				        material,
+				)
+
+                                const matrix = new THREE.Matrix4()
+
+				matrix.fromArray(
+				        placedGeometry.flatTransformation,
+				)
+
+				console.log(
+				        'IFC Matrix:',
+				        matrix.elements,
+				)
+
+				console.log(
+				        'IFC Translation:',
+				        {
+				                x: matrix.elements[12],
+				                y: matrix.elements[13],
+				                z: matrix.elements[14],
+				        },
+				)
+
+				threeMesh.matrixAutoUpdate = false
+
+				threeMesh.matrix.copy(
+				        matrix,
+				)
+
+				threeMesh.updateMatrixWorld(
+				        true,
+				)
+
+				console.log(
+ 				       'Three matrix:',
+				        threeMesh.matrix.elements,
+				)
+
+				console.log(
+				        'Three matrixWorld:',
+				        threeMesh.matrixWorld.elements,
+				)
+				console.log(
+				        'Mesh world position:',
+				        threeMesh.position,
+				)
+
+				console.log(
+				        'Mesh quaternion:',
+				        threeMesh.quaternion,
+				)
+
+				console.log(
+				        'Mesh scale:',
+				        threeMesh.scale,
+				)
+
+                                bufferGeometry.computeBoundingBox()
+
+                                console.log(
+                                        'BoundingBox local:',
+                                        bufferGeometry.boundingBox,
+                                )
+
+                                const worldBox = new THREE.Box3()
+
+                                worldBox.setFromObject(
+                                        threeMesh,
+                                )
+
+				console.log(
+				        'BoundingBox world:',
+				        {
+				                minX: worldBox.min.x,
+				                minY: worldBox.min.y,
+				                minZ: worldBox.min.z,
+
+				                maxX: worldBox.max.x,
+				                maxY: worldBox.max.y,
+				                maxZ: worldBox.max.z,
+				        },
+				)
+
+				this.three.addMesh(
+				       threeMesh,
+				)
+
+				console.log(
+				    'Mesh added:',
+				    placedGeometry.geometryExpressID
+				)
+
+                                console.log(
+                                        'Vertex count:',
+                                        vertexArray.length,
+                                )
+
+                                console.log(
+                                        'Index count:',
+                                        indexArray.length,
+                                )
+
+                                console.log(
+                                        'THREE.BufferGeometry:',
+                                        bufferGeometry,
+                                )
+				}
+                        },
+                )
+
+		console.log(
+		        'TOTAL FLATMESHES:',
+		        totalFlatMeshes,
+		)
+
+                return model
+
+        }
+}
+
+==================================================
+src/services/WebIfcService.js
+==================================================
+import { IfcAPI } from 'web-ifc'
+
+let instance = null
+
+export default class WebIfcService {
+
+        constructor() {
+
+                if (instance) {
+                        return instance
+                }
+
+                this.api = null
+
+                this.initializing = null
+
+                instance = this
+        }
+
+        async get() {
+
+                if (this.api) {
+                        return this.api
+                }
+
+                if (this.initializing) {
+                        return this.initializing
+                }
+
+                this.initializing = this.create()
+
+                return this.initializing
+        }
+
+        async create() {
+
+                const api = new IfcAPI()
+
+                api.SetWasmPath(
+                        '/wasm/',
+                )
+
+                await api.Init()
+
+                console.log(
+                        'Web-IFC inicializado correctamente',
+                )
+
+                this.api = api
+
+                return api
+        }
+
+        getGeometry(
+	        modelID,
+	        expressID,
+        ) {
+
+	        return this.api.GetGeometry(
+		        modelID,
+		        expressID,
+	        )
+        }
+
+        getVertexArray(
+                pointer,
+                size,
+        ) {
+
+                return this.api.GetVertexArray(
+                        pointer,
+                        size,
+                )
+
+        }
+
+        getIndexArray(
+                pointer,
+                size,
+        ) {
+
+                return this.api.GetIndexArray(
+                        pointer,
+                        size,
+                )
+
+        }
+
+        streamAllMeshes(
+                modelID,
+                callback,
+        ) {
+
+                this.api.StreamAllMeshes(
+                        modelID,
+                        callback,
+                )
+
+        }
+
+        dumpAPI() {
+
+                console.log(
+                        Object.getOwnPropertyNames(
+                                Object.getPrototypeOf(
+                                        this.api,
+                                ),
+                        ),
+                )
+
+        }
+
+}
+
+==================================================
+src/services/ThreeService.js
+==================================================
+import * as THREE from 'three'
+
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+
+export default class ThreeService {
+
+	constructor(container) {
+
+		this.container = container
+
+		this.scene = null
+		this.camera = null
+		this.renderer = null
+		this.controls = null
+
+		this.animationId = null
+	}
+
+	init() {
+
+		this.scene = new THREE.Scene()
+
+		this.scene.background = new THREE.Color(0x202020)
+
+		this.camera = new THREE.PerspectiveCamera(
+			75,
+			this.container.clientWidth / this.container.clientHeight,
+			0.1,
+			1000,
+		)
+
+		this.camera.position.z = 5
+
+		this.renderer = new THREE.WebGLRenderer({
+			antialias: true,
+		})
+
+		this.renderer.setSize(
+			this.container.clientWidth,
+			this.container.clientHeight,
+		)
+
+		console.log(
+ 		       'ThreeService renderer:',
+		        {
+		                containerWidth: this.container.clientWidth,
+		                containerHeight: this.container.clientHeight,
+		                canvasWidth: this.renderer.domElement.width,
+		                canvasHeight: this.renderer.domElement.height,
+		                cameraAspect: this.camera.aspect,
+		        },
+		)
+
+		this.container.appendChild(
+			this.renderer.domElement,
+		)
+
+		this.controls = new OrbitControls(
+		        this.camera,
+		        this.renderer.domElement,
+		)
+
+		this.controls.enableDamping = true
+		this.controls.dampingFactor = 0.05
+
+		this.controls.screenSpacePanning = true
+
+		this.controls.minDistance = 0.1
+		this.controls.maxDistance = 10000
+
+		console.log(
+		        'ThreeService canvas:',
+		        {
+		                connected: this.renderer.domElement.isConnected,
+		                rect: this.renderer.domElement.getBoundingClientRect(),
+		                display: getComputedStyle(
+		                        this.renderer.domElement,
+		                ).display,
+		                visibility: getComputedStyle(
+		                        this.renderer.domElement,
+		                ).visibility,
+		                opacity: getComputedStyle(
+		                        this.renderer.domElement,
+		                ).opacity,
+		        },
+		)
+	}
+
+	addMesh(mesh) {
+
+		console.log(
+ 		       'IFC Mesh diagnóstico:',
+		        {
+		                visible: mesh.visible,
+		                position: mesh.position.clone(),
+		                scale: mesh.scale.clone(),
+		                quaternion: mesh.quaternion.clone(),
+		                geometry: mesh.geometry,
+		                boundingBox: mesh.geometry.boundingBox,
+		                boundingSphere: mesh.geometry.boundingSphere,
+		                indexCount: mesh.geometry.index
+		                        ? mesh.geometry.index.count
+		                        : null,
+		                positionCount: mesh.geometry.attributes.position
+		                        ? mesh.geometry.attributes.position.count
+		                        : null,
+		        },
+		)
+
+        this.scene.add(
+                mesh,
+        )
+
+        console.log(
+                'ThreeService scene:',
+                this.scene,
+                'children:',
+                this.scene.children.length,
+        )
+
+	this.scene.updateMatrixWorld(true)
+
+	const worldBox = new THREE.Box3()
+	        .setFromObject(this.scene)
+
+	console.log(
+	        'SCENE WORLD BOX:',
+	        {
+	                minX: worldBox.min.x,
+	                minY: worldBox.min.y,
+	                minZ: worldBox.min.z,
+	                maxX: worldBox.max.x,
+	                maxY: worldBox.max.y,
+	                maxZ: worldBox.max.z,
+	        },
+	)
+
+        this.fitCamera()
+	}
+
+	removeMesh(mesh) {
+
+		this.scene.remove(mesh)
+	}
+
+	render() {
+
+		this.renderer.render(
+			this.scene,
+			this.camera,
+		)
+	}
+
+	animate() {
+
+		this.animationId = requestAnimationFrame(
+			() => this.animate(),
+		)
+
+		if (this.controls) {
+		        this.controls.update()
+		}
+
+		this.render()
+	}
+
+	start() {
+		this.init()
+		this.animate()
+	}
+
+	fitCamera() {
+
+		const box = new THREE.Box3().setFromObject(
+			this.scene,
+		)
+
+		if (box.isEmpty()) {
+			return
+		}
+
+		const center = new THREE.Vector3()
+		const size = new THREE.Vector3()
+
+		box.getCenter(
+			center,
+		)
+
+		box.getSize(
+			size,
+		)
+		console.log(
+		        'Camera fit BEFORE:',
+		        {
+		                center,
+		                size,
+		                cameraPosition: this.camera.position.clone(),
+		        },
+		)
+
+		const maxSize = Math.max(
+		        size.x,
+		        size.y,
+		        size.z,
+		)
+
+		this.camera.position.set(
+		        center.x,
+		        center.y + maxSize * 2,
+		        center.z,
+		)
+
+		this.camera.lookAt(
+		        center,
+		)
+
+		if (this.controls) {
+
+		        this.controls.target.copy(
+		                center,
+		        )
+
+		        this.controls.update()
+		}
+
+		console.log(
+		        'Camera fit AFTER:',
+		        {
+		                centerX: center.x,
+		                centerY: center.y,
+		                centerZ: center.z,
+
+		                sizeX: size.x,
+		                sizeY: size.y,
+		                sizeZ: size.z,
+
+		                cameraX: this.camera.position.x,
+		                cameraY: this.camera.position.y,
+		                cameraZ: this.camera.position.z,
+		        },
+		)
+	}
+
+	dispose() {
+
+		if (this.animationId) {
+			cancelAnimationFrame(
+				this.animationId,
+			)
+		}
+
+		if (this.renderer) {
+			this.renderer.dispose()
+		}
+	}
+}
+
+==================================================
+src/services/GeometryBuilder.js
+==================================================
+import * as THREE from 'three'
+
+export default class GeometryBuilder {
+
+	build(
+		vertexArray,
+		indexArray,
+	) {
+
+		const geometry = new THREE.BufferGeometry()
+
+		const positions = new Float32Array(
+			vertexArray.length / 2,
+		)
+
+		for (
+			let source = 0, target = 0;
+			source < vertexArray.length;
+			source += 6, target += 3
+		) {
+
+			positions[target] = vertexArray[source]
+			positions[target + 1] = vertexArray[source + 1]
+			positions[target + 2] = vertexArray[source + 2]
+
+		}
+
+		geometry.setAttribute(
+			'position',
+			new THREE.BufferAttribute(
+				positions,
+				3,
+			),
+		)
+
+		geometry.setIndex(
+			Array.from(indexArray),
+		)
+
+		geometry.computeVertexNormals()
+
+		return geometry
+
+	}
+
+}
+
+==================================================
+src/models/IFCModel.js
+==================================================
+export default class IFCModel {
+
+        constructor(
+                api,
+                modelID,
+        ) {
+
+                this.api = api
+
+                this.modelID = modelID
+        }
+
+        getID() {
+
+                return this.modelID
+        }
+
+        getAllLines() {
+
+                return this.api.GetAllLines(
+                        this.modelID,
+                )
+        }
+
+        getLine(
+                expressID,
+        ) {
+
+                return this.api.GetLine(
+                        this.modelID,
+                        expressID,
+                )
+        }
+
+        close() {
+
+                this.api.CloseModel(
+                        this.modelID,
+                )
+        }
+}
+
+==================================================
+src/viewer/registerViewer.js
+==================================================
+import ViewerApp from '../components/ViewerApp.vue'
+
+export function registerViewer() {
+
+	const handler = {
+		id: 'ifcviewer',
+		group: '3d',
+		mimes: [
+			'application/x-step',
+		],
+		component: ViewerApp,
+	}
+
+	window._oca_viewer_handlers = window._oca_viewer_handlers || []
+	window._oca_viewer_handlers.push(handler)
+
+	console.log('IFC Viewer handler queued')
+}

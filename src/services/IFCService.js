@@ -200,7 +200,7 @@ export default class IFCService {
                                 console.dir(
                                         placedGeometry,
                                 )
-
+                                
                                 const geometry = this.webIfc.getGeometry(
                                         model.getID(),
                                         placedGeometry.geometryExpressID,
@@ -261,13 +261,55 @@ export default class IFCService {
                                         indexArray,
                                 )
 
-				const material = new THREE.MeshNormalMaterial()
+				const color = placedGeometry.color
 
-				const threeMesh = new THREE.Mesh(
-				        bufferGeometry,
-				        material,
-				)
+                                const material =
+                                        new THREE.MeshStandardMaterial(
+                                                {
+                                                        color: new THREE.Color(
+                                                                color.x,
+                                                                color.y,
+                                                                color.z,
+                                                        ),
+                                                        transparent: color.w < 1,
+                                                        opacity: color.w,
+                                                },
+                                        )
 
+                                const threeMesh = new THREE.Mesh(
+                                        bufferGeometry,
+                                        material,
+                                )
+                                
+                                threeMesh.userData.expressID = mesh.expressID
+
+                                threeMesh.userData.geometryExpressID = placedGeometry.geometryExpressID
+                                
+                                const expressID =
+                                        mesh.expressID
+
+                                if (
+                                        !this.three.meshesByExpressID.has(
+                                                expressID,
+                                        )
+                                ) {
+
+                                        this.three.meshesByExpressID.set(
+                                                expressID,
+                                                [],
+                                        )
+                                }
+
+                                this.three.meshesByExpressID
+                                        .get(expressID)
+                                        .push(
+                                                threeMesh,
+                                        )
+
+                                console.log(
+                                        'IFC metadata',
+                                        threeMesh.userData,
+                                )
                                 const matrix = new THREE.Matrix4()
 
 				matrix.fromArray(
