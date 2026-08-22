@@ -399,6 +399,7 @@ class ThreeService {
     this.selectedMesh = null;
     this.highlightMaterial = null;
     this.meshesByExpressID = new Map();
+    this.selectedExpressID = null;
   }
   init() {
     this.scene = new three__WEBPACK_IMPORTED_MODULE_1__.Scene();
@@ -531,6 +532,9 @@ class ThreeService {
     }
     const mesh = intersections[0].object;
     const expressID = mesh.userData.expressID;
+    if (expressID === this.selectedExpressID) {
+      return;
+    }
     const meshes = this.meshesByExpressID.get(expressID);
     if (mesh === this.selectedMesh) {
       return;
@@ -541,6 +545,7 @@ class ThreeService {
       }
     }
     this.selectedMesh = meshes;
+    this.selectedExpressID = expressID;
     for (const currentMesh of meshes) {
       currentMesh.userData.originalMaterial = currentMesh.material;
       currentMesh.material = this.highlightMaterial;
