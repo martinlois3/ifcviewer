@@ -21,6 +21,7 @@ export default class ThreeService {
 		this.highlightMaterial = null
 
 		this.meshesByExpressID = new Map()
+		this.selectedExpressID = null
 	}
 
 	init() {
@@ -319,6 +320,13 @@ export default class ThreeService {
 		
 		const expressID =
         	mesh.userData.expressID
+		
+		if (
+        		expressID ===
+        		this.selectedExpressID
+		) {
+		        return
+		}
 
 		const meshes =
         	this.meshesByExpressID.get(
@@ -341,6 +349,8 @@ export default class ThreeService {
 		}
 		
 		this.selectedMesh = meshes
+
+		this.selectedExpressID = expressID
 
 		for (
 		        const currentMesh
