@@ -4,7 +4,7 @@
 
 **Status:** Active Development
 
-**Last updated:** 2026-08-21
+**Last updated:** 2026-08-22
 
 ---
 
@@ -142,6 +142,19 @@ Status:
 
 Validated with real IFC models.
 
+## BIM Interaction
+
+Implemented:
+
+- Raycasting-based element picking.
+- IFC metadata propagation.
+- ExpressID identification.
+- Temporary element highlighting.
+
+Status:
+
+Validated.
+
 ---
 
 # Validated Geometry Pipeline
@@ -177,10 +190,9 @@ The complete extraction pipeline has been successfully validated.
 
 High priority:
 
-- Materials.
-- Object selection.
+- IFC property inspection.
 - Visibility management.
-- Properties inspection.
+- Material extraction from IFC styles.
 
 Low priority:
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.0] - 2026-08-22
+
+### Added
+
+- IFC element selection using raycasting.
+- Temporary highlight of selected IFC elements.
+- IFC metadata propagation from WebIFC to Three.js meshes.
+- ExpressID-based element identification.
+
+### Improved
+
+- Selection workflow optimization.
+- Highlight material reuse.
+- Selection state management.
+
 ## [0.2.0] - 2026-08-21
 
 ### Added
