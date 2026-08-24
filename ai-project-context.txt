@@ -1,7 +1,12 @@
+# IFCVIEWER PROJECT CONTEXT
 
-==================================================
-README.md
-==================================================
+Generated: sáb 22 ago 2026 16:49:57 UTC
+
+
+============================================================
+FILE: README.md
+============================================================
+
 # IFC Viewer
 
 Native IFC Viewer for Nextcloud.
@@ -138,16 +143,72 @@ This project is licensed under the MIT License.
 
 See the `LICENSE` file for details.
 
-==================================================
-docs/implementation/status.md
-==================================================
+
+============================================================
+FILE: CHANGELOG.md
+============================================================
+
+# Changelog
+
+## [0.2.0] - 2026-08-22
+
+### Added
+
+- IFC element selection using raycasting.
+- Temporary highlight of selected IFC elements.
+- IFC metadata propagation from WebIFC to Three.js meshes.
+- ExpressID-based element identification.
+
+### Improved
+
+- Selection workflow optimization.
+- Highlight material reuse.
+- Selection state management.
+
+## [0.2.0] - 2026-08-21
+
+### Added
+
+- Native integration with Nextcloud Viewer.
+- IFC file loading pipeline.
+- WebIFC initialization and model parsing.
+- IFC geometry extraction.
+- Three.js rendering engine integration.
+- BufferGeometry generation from IFC geometry data.
+- Geometry placement using IFC transformation matrices.
+- Automatic camera fitting to loaded models.
+- OrbitControls support.
+- Zoom, pan and orbit navigation.
+- Scene diagnostics and debugging logs.
+
+### Fixed
+
+- IFC geometry positioning issues.
+- Camera framing and visibility issues.
+- Scene bounding box calculation.
+- Geometry transformation handling.
+
+## [0.1.0]
+
+### Added
+
+- Initial repository infrastructure.
+- Project documentation structure.
+- Build system configuration.
+- Nextcloud application skeleton.
+
+
+============================================================
+FILE: docs/implementation/status.md
+============================================================
+
 # Project Status
 
 **Project:** IFC Viewer for Nextcloud
 
 **Status:** Active Development
 
-**Last updated:** 2026-08-21
+**Last updated:** 2026-08-22
 
 ---
 
@@ -285,6 +346,19 @@ Status:
 
 Validated with real IFC models.
 
+## BIM Interaction
+
+Implemented:
+
+- Raycasting-based element picking.
+- IFC metadata propagation.
+- ExpressID identification.
+- Temporary element highlighting.
+
+Status:
+
+Validated.
+
 ---
 
 # Validated Geometry Pipeline
@@ -320,10 +394,9 @@ The complete extraction pipeline has been successfully validated.
 
 High priority:
 
-- Materials.
-- Object selection.
+- IFC property inspection.
 - Visibility management.
-- Properties inspection.
+- Material extraction from IFC styles.
 
 Low priority:
 
@@ -400,9 +473,11 @@ Session history:
 
 - Technical diaries
 
-==================================================
-docs/architecture/application.md
-==================================================
+
+============================================================
+FILE: docs/architecture/application.md
+============================================================
+
 # Application Architecture
 
 ## Purpose
@@ -569,9 +644,11 @@ Future functionality should be added by extending existing modules rather than m
 |----------|-------------|
 | 0.1 | Initial architecture document |
 
-==================================================
-docs/architecture/rendering.md
-==================================================
+
+============================================================
+FILE: docs/architecture/rendering.md
+============================================================
+
 # Rendering Pipeline
 
 ## Purpose
@@ -682,9 +759,11 @@ The rendering engine is composed of:
 - `application.md`
 - `nextcloud-integration.md`
 - `ADR-0001-architecture-principles.md`
-==================================================
-docs/architecture/nextcloud-integration.md
-==================================================
+
+============================================================
+FILE: docs/architecture/nextcloud-integration.md
+============================================================
+
 # Nextcloud Integration
 
 ## Purpose
@@ -848,9 +927,11 @@ The current implementation has been validated using real IFC models and supports
 - `overview.md`
 - `repository.md`
 - `../decisions/ADR-0001-architecture-principles.md`
-==================================================
-docs/decisions/ADR-0001-architecture-principles.md
-==================================================
+
+============================================================
+FILE: docs/decisions/ADR-0001-architecture-principles.md
+============================================================
+
 ## ADR-0001 — Architecture Principles
 
 - Status: Accepted
@@ -903,9 +984,11 @@ Trade-offs:
 
 - `docs/architecture/application.md`
 - `docs/architecture/repository.md`
-==================================================
-docs/decisions/ADR-0002-application-architecture.md
-==================================================
+
+============================================================
+FILE: docs/decisions/ADR-0002-application-architecture.md
+============================================================
+
 # ADR-0002 — Application Architecture and Layered Design
 
 - Status: Accepted
@@ -975,9 +1058,11 @@ Trade-offs:
 
 - `docs/architecture/application.md`
 - `docs/architecture/repository.md`
-==================================================
-docs/decisions/ADR-0003-development-workflow.md
-==================================================
+
+============================================================
+FILE: docs/decisions/ADR-0003-development-workflow.md
+============================================================
+
 # ADR-0003 — Development Workflow
 
 - Status: Accepted
@@ -1046,9 +1131,11 @@ Trade-offs:
 - `docs/development/workflow.md`
 - `README.md`
 
-==================================================
-docs/decisions/ADR-0004-geometry-extraction.md
-==================================================
+
+============================================================
+FILE: docs/decisions/ADR-0004-geometry-extraction.md
+============================================================
+
 # ADR-0004 — Geometry Extraction
 
 - Status: Accepted
@@ -1129,9 +1216,129 @@ Trade-offs:
 
 - `docs/implementation/rendering.md`
 - `docs/architecture/application.md`
-==================================================
-src/components/ViewerApp.vue
-==================================================
+
+============================================================
+FILE: docs/decisions/ADR-0005-ifc-selection-model.md
+============================================================
+
+# ADR-0005 — IFC Selection Model
+
+- Status: Accepted
+- Date: 2026-08-22
+
+---
+
+## Context
+
+The IFC Viewer project is evolving from a geometry renderer into a BIM interaction tool.
+
+Future functionality such as property inspection, visibility management, hierarchy exploration and BIM navigation requires a mechanism to identify IFC entities after they have been converted into Three.js meshes.
+
+The rendering pipeline generates one or more Three.js meshes from IFC geometry extracted through Web-IFC.
+
+A reliable link between rendered geometry and the original IFC entity is therefore required.
+
+---
+
+## Decision
+
+Each generated Three.js mesh shall store IFC identification data inside the native Three.js `userData` object.
+
+The following metadata shall be propagated from Web-IFC:
+
+```js
+mesh.userData = {
+        expressID,
+        geometryExpressID,
+}
+```
+
+Element selection shall be implemented using `THREE.Raycaster`.
+
+The selected IFC entity shall be identified through its `expressID`.
+
+A temporary visual highlight shall be applied to the selected mesh using a reusable highlight material.
+
+The viewer shall maintain the current selection state to avoid unnecessary updates when the user repeatedly selects the same element.
+
+---
+
+## Consequences
+
+Benefits:
+
+- Simple integration with Three.js.
+- Direct association between rendered geometry and IFC entities.
+- Foundation for future BIM interaction features.
+- Low implementation complexity.
+- Efficient selection workflow.
+- Reusable highlighting mechanism.
+
+Trade-offs:
+
+- IFC entities composed of multiple meshes may require grouping mechanisms in future iterations.
+- Additional indexing structures may be necessary for large-model optimization.
+
+---
+
+## Related documents
+
+- `docs/architecture/rendering.md`
+- `docs/implementation/status.md`
+- `ADR-0004-geometry-extraction.md`
+
+
+============================================================
+FILE: src/ViewerController.js
+============================================================
+
+import ThreeService from './services/ThreeService'
+
+import WebIfcService from './services/WebIfcService'
+
+import IFCService from './services/IFCService'
+
+export default class ViewerController {
+
+        constructor(
+                container,
+        ) {
+
+                this.three = new ThreeService(
+                        container,
+                )
+
+                this.webIfc = new WebIfcService()
+
+                this.ifc = new IFCService(
+                        this.three,
+                        this.webIfc,
+                )
+                this.started = false
+        }
+
+        async open(
+                url,
+        ) {
+
+                if (!this.started) {
+
+                        this.three.start()
+
+                        this.started = true
+                }
+
+                return await this.ifc.open(
+                        url,
+                )
+        }
+}
+
+
+============================================================
+FILE: src/components/ViewerApp.vue
+============================================================
+
 <template>
     <div ref="viewerContainer" class="ifcviewer-root"></div>
 </template>
@@ -1216,6 +1423,8 @@ export default {
 		                'Modelo cargado:',
 		                model,
 		        )
+
+                        window.ifcModel = model
 		})
 		.catch((error) => {
 
@@ -1246,9 +1455,69 @@ export default {
 }
 </style>
 
-==================================================
-src/services/IFCService.js
-==================================================
+
+============================================================
+FILE: src/models/IFCModel.js
+============================================================
+
+export default class IFCModel {
+
+        constructor(
+                api,
+                modelID,
+        ) {
+
+                this.api = api
+
+                this.modelID = modelID
+        }
+
+        getID() {
+
+                return this.modelID
+        }
+
+        getAllLines() {
+
+                return this.api.GetAllLines(
+                        this.modelID,
+                )
+        }
+
+        getLine(
+                expressID,
+        ) {
+
+                return this.api.GetLine(
+                        this.modelID,
+                        expressID,
+                )
+        }
+
+        getProperties(
+                        expressID,
+                ) {
+
+                        return this.api.GetLine(
+                                this.modelID,
+                                expressID,
+                                true,
+        )
+}
+
+        close() {
+
+                this.api.CloseModel(
+                        this.modelID,
+                )
+        }
+}
+
+
+============================================================
+FILE: src/services/IFCService.js
+============================================================
+
 import { IfcAPI } from 'web-ifc'
 
 import IFCModel from '../models/IFCModel'
@@ -1409,7 +1678,18 @@ export default class IFCService {
                         model.getID(),
                         (mesh) => {
 				totalFlatMeshes++
+                                if (totalFlatMeshes < 5) {
 
+                                       console.log(
+                                                'FLATMESH COMPLETO:',
+                                                mesh,
+                                        )
+
+                                        console.log(
+                                                'FLATMESH KEYS:',
+                                                Object.keys(mesh),
+                                        )
+                                }
 				if (totalFlatMeshes % 100 === 0) {
 
 				        console.log(
@@ -1451,7 +1731,7 @@ export default class IFCService {
                                 console.dir(
                                         placedGeometry,
                                 )
-
+                                
                                 const geometry = this.webIfc.getGeometry(
                                         model.getID(),
                                         placedGeometry.geometryExpressID,
@@ -1512,13 +1792,55 @@ export default class IFCService {
                                         indexArray,
                                 )
 
-				const material = new THREE.MeshNormalMaterial()
+				const color = placedGeometry.color
 
-				const threeMesh = new THREE.Mesh(
-				        bufferGeometry,
-				        material,
-				)
+                                const material =
+                                        new THREE.MeshStandardMaterial(
+                                                {
+                                                        color: new THREE.Color(
+                                                                color.x,
+                                                                color.y,
+                                                                color.z,
+                                                        ),
+                                                        transparent: color.w < 1,
+                                                        opacity: color.w,
+                                                },
+                                        )
 
+                                const threeMesh = new THREE.Mesh(
+                                        bufferGeometry,
+                                        material,
+                                )
+                                
+                                threeMesh.userData.expressID = mesh.expressID
+
+                                threeMesh.userData.geometryExpressID = placedGeometry.geometryExpressID
+                                
+                                const expressID =
+                                        mesh.expressID
+
+                                if (
+                                        !this.three.meshesByExpressID.has(
+                                                expressID,
+                                        )
+                                ) {
+
+                                        this.three.meshesByExpressID.set(
+                                                expressID,
+                                                [],
+                                        )
+                                }
+
+                                this.three.meshesByExpressID
+                                        .get(expressID)
+                                        .push(
+                                                threeMesh,
+                                        )
+
+                                console.log(
+                                        'IFC metadata',
+                                        threeMesh.userData,
+                                )
                                 const matrix = new THREE.Matrix4()
 
 				matrix.fromArray(
@@ -1636,126 +1958,11 @@ export default class IFCService {
         }
 }
 
-==================================================
-src/services/WebIfcService.js
-==================================================
-import { IfcAPI } from 'web-ifc'
 
-let instance = null
+============================================================
+FILE: src/services/ThreeService.js
+============================================================
 
-export default class WebIfcService {
-
-        constructor() {
-
-                if (instance) {
-                        return instance
-                }
-
-                this.api = null
-
-                this.initializing = null
-
-                instance = this
-        }
-
-        async get() {
-
-                if (this.api) {
-                        return this.api
-                }
-
-                if (this.initializing) {
-                        return this.initializing
-                }
-
-                this.initializing = this.create()
-
-                return this.initializing
-        }
-
-        async create() {
-
-                const api = new IfcAPI()
-
-                api.SetWasmPath(
-                        '/wasm/',
-                )
-
-                await api.Init()
-
-                console.log(
-                        'Web-IFC inicializado correctamente',
-                )
-
-                this.api = api
-
-                return api
-        }
-
-        getGeometry(
-	        modelID,
-	        expressID,
-        ) {
-
-	        return this.api.GetGeometry(
-		        modelID,
-		        expressID,
-	        )
-        }
-
-        getVertexArray(
-                pointer,
-                size,
-        ) {
-
-                return this.api.GetVertexArray(
-                        pointer,
-                        size,
-                )
-
-        }
-
-        getIndexArray(
-                pointer,
-                size,
-        ) {
-
-                return this.api.GetIndexArray(
-                        pointer,
-                        size,
-                )
-
-        }
-
-        streamAllMeshes(
-                modelID,
-                callback,
-        ) {
-
-                this.api.StreamAllMeshes(
-                        modelID,
-                        callback,
-                )
-
-        }
-
-        dumpAPI() {
-
-                console.log(
-                        Object.getOwnPropertyNames(
-                                Object.getPrototypeOf(
-                                        this.api,
-                                ),
-                        ),
-                )
-
-        }
-
-}
-
-==================================================
-src/services/ThreeService.js
-==================================================
 import * as THREE from 'three'
 
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -1770,8 +1977,17 @@ export default class ThreeService {
 		this.camera = null
 		this.renderer = null
 		this.controls = null
+		this.raycaster = null
+		this.mouse = null
 
 		this.animationId = null
+
+		this.selectedMesh = null
+		this.highlightMaterial = null
+
+		this.meshesByExpressID = new Map()
+		this.selectedExpressID = null
+		this.onElementSelected = null
 	}
 
 	init() {
@@ -1779,6 +1995,32 @@ export default class ThreeService {
 		this.scene = new THREE.Scene()
 
 		this.scene.background = new THREE.Color(0x202020)
+		
+		const ambientLight =
+        new THREE.AmbientLight(
+                0xffffff,
+                1.0,
+        )
+
+		this.scene.add(
+		        ambientLight,
+		)
+
+		const directionalLight =
+		        new THREE.DirectionalLight(
+                		0xffffff,
+                		1.0,
+        		)
+
+		directionalLight.position.set(
+		        10,
+		        20,
+		        10,
+		)
+
+		this.scene.add(
+		        directionalLight,
+		)
 
 		this.camera = new THREE.PerspectiveCamera(
 			75,
@@ -1818,8 +2060,20 @@ export default class ThreeService {
 		        this.renderer.domElement,
 		)
 
+		this.raycaster = new THREE.Raycaster()
+		this.mouse = new THREE.Vector2()
+
 		this.controls.enableDamping = true
 		this.controls.dampingFactor = 0.05
+		
+		this.highlightMaterial =
+        	new THREE.MeshStandardMaterial(
+                	{
+                        	color: 0xffff00,
+                        	metalness: 0,
+                        	roughness: 1,
+                	},
+        	)
 
 		this.controls.screenSpacePanning = true
 
@@ -1841,6 +2095,10 @@ export default class ThreeService {
 		                        this.renderer.domElement,
 		                ).opacity,
 		        },
+		)
+		this.renderer.domElement.addEventListener(
+        'click',
+        (event) => this.onClick(event),
 		)
 	}
 
@@ -1999,6 +2257,107 @@ export default class ThreeService {
 		)
 	}
 
+	onClick(event) {
+
+        const rect = this.renderer.domElement.getBoundingClientRect()
+
+        this.mouse.x =
+                ((event.clientX - rect.left) / rect.width) * 2 - 1
+
+        this.mouse.y =
+                -((event.clientY - rect.top) / rect.height) * 2 + 1
+
+        this.raycaster.setFromCamera(
+                this.mouse,
+                this.camera,
+        )
+
+        const intersections =
+                this.raycaster.intersectObjects(
+                        this.scene.children,
+                        true,
+                )
+
+        if (intersections.length === 0) {
+                return
+        }
+
+        const mesh = intersections[0].object
+		
+		const expressID =
+        	mesh.userData.expressID
+		
+		if (
+        		expressID ===
+        		this.selectedExpressID
+		) {
+		        return
+		}
+
+		const meshes =
+        	this.meshesByExpressID.get(
+                	expressID,
+        	)
+
+		if (this.selectedMesh) {
+		        for (
+        		        const previousMesh
+		                of this.selectedMesh
+		        ) {
+                		previousMesh.material =
+		                        previousMesh.userData.originalMaterial
+		        }
+		}
+		
+		this.selectedMesh = meshes
+
+		this.selectedExpressID = expressID
+
+		for (
+		        const currentMesh
+		        of meshes
+		) {
+
+		        currentMesh.userData.originalMaterial =
+                		currentMesh.material
+        		currentMesh.material =
+		                this.highlightMaterial
+		}
+
+        console.log(
+                'Selected IFC element:',
+                mesh.userData.expressID,
+        )
+
+		console.log(
+ 		       window.ifcModel.getLine(
+                		mesh.userData.expressID,
+        		),
+		)
+
+		console.log(
+ 		       'Selected mesh UUID:',
+        		mesh.uuid,
+		)
+
+        console.log(
+        	'Selected metadata:',
+        	{
+            	    expressID:
+                	        mesh.userData.expressID,
+                	geometryExpressID:
+                    	    mesh.userData.geometryExpressID,
+        	},
+		)
+
+		if (this.onElementSelected) {
+	    	    this.onElementSelected(
+    	    	        expressID,
+        		)
+		}
+
+	}
+
 	dispose() {
 
 		if (this.animationId) {
@@ -2013,9 +2372,130 @@ export default class ThreeService {
 	}
 }
 
-==================================================
-src/services/GeometryBuilder.js
-==================================================
+
+============================================================
+FILE: src/services/WebIfcService.js
+============================================================
+
+import { IfcAPI } from 'web-ifc'
+
+let instance = null
+
+export default class WebIfcService {
+
+        constructor() {
+
+                if (instance) {
+                        return instance
+                }
+
+                this.api = null
+
+                this.initializing = null
+
+                instance = this
+        }
+
+        async get() {
+
+                if (this.api) {
+                        return this.api
+                }
+
+                if (this.initializing) {
+                        return this.initializing
+                }
+
+                this.initializing = this.create()
+
+                return this.initializing
+        }
+
+        async create() {
+
+                const api = new IfcAPI()
+
+                api.SetWasmPath(
+                        '/wasm/',
+                )
+
+                await api.Init()
+
+                console.log(
+                        'Web-IFC inicializado correctamente',
+                )
+
+                this.api = api
+
+                return api
+        }
+
+        getGeometry(
+	        modelID,
+	        expressID,
+        ) {
+
+	        return this.api.GetGeometry(
+		        modelID,
+		        expressID,
+	        )
+        }
+
+        getVertexArray(
+                pointer,
+                size,
+        ) {
+
+                return this.api.GetVertexArray(
+                        pointer,
+                        size,
+                )
+
+        }
+
+        getIndexArray(
+                pointer,
+                size,
+        ) {
+
+                return this.api.GetIndexArray(
+                        pointer,
+                        size,
+                )
+
+        }
+
+        streamAllMeshes(
+                modelID,
+                callback,
+        ) {
+
+                this.api.StreamAllMeshes(
+                        modelID,
+                        callback,
+                )
+
+        }
+
+        dumpAPI() {
+
+                console.log(
+                        Object.getOwnPropertyNames(
+                                Object.getPrototypeOf(
+                                        this.api,
+                                ),
+                        ),
+                )
+
+        }
+
+}
+
+
+============================================================
+FILE: src/services/GeometryBuilder.js
+============================================================
+
 import * as THREE from 'three'
 
 export default class GeometryBuilder {
@@ -2063,69 +2543,3 @@ export default class GeometryBuilder {
 
 }
 
-==================================================
-src/models/IFCModel.js
-==================================================
-export default class IFCModel {
-
-        constructor(
-                api,
-                modelID,
-        ) {
-
-                this.api = api
-
-                this.modelID = modelID
-        }
-
-        getID() {
-
-                return this.modelID
-        }
-
-        getAllLines() {
-
-                return this.api.GetAllLines(
-                        this.modelID,
-                )
-        }
-
-        getLine(
-                expressID,
-        ) {
-
-                return this.api.GetLine(
-                        this.modelID,
-                        expressID,
-                )
-        }
-
-        close() {
-
-                this.api.CloseModel(
-                        this.modelID,
-                )
-        }
-}
-
-==================================================
-src/viewer/registerViewer.js
-==================================================
-import ViewerApp from '../components/ViewerApp.vue'
-
-export function registerViewer() {
-
-	const handler = {
-		id: 'ifcviewer',
-		group: '3d',
-		mimes: [
-			'application/x-step',
-		],
-		component: ViewerApp,
-	}
-
-	window._oca_viewer_handlers = window._oca_viewer_handlers || []
-	window._oca_viewer_handlers.push(handler)
-
-	console.log('IFC Viewer handler queued')
-}

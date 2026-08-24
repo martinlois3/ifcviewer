@@ -76,15 +76,26 @@ export default {
                 this.viewer.open(
 		      p.source,
 		)
-		.then((model) => {
+                .then((model) => {
 
-		        console.log(
-		                'Modelo cargado:',
-		                model,
-		        )
+                        console.log(
+                                'Modelo cargado:',
+                                model,
+                        )
 
                         window.ifcModel = model
-		})
+
+                        window.ifcModels ??= []
+
+                        window.ifcModels.push(
+                                model,
+                        )
+
+                        console.log(
+                                'MODEL REGISTERED',
+                                model.modelID,
+                        )
+                })
 		.catch((error) => {
 
 		        console.error(

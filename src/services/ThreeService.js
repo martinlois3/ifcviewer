@@ -75,17 +75,6 @@ export default class ThreeService {
 			this.container.clientHeight,
 		)
 
-		console.log(
- 		       'ThreeService renderer:',
-		        {
-		                containerWidth: this.container.clientWidth,
-		                containerHeight: this.container.clientHeight,
-		                canvasWidth: this.renderer.domElement.width,
-		                canvasHeight: this.renderer.domElement.height,
-		                cameraAspect: this.camera.aspect,
-		        },
-		)
-
 		this.container.appendChild(
 			this.renderer.domElement,
 		)
@@ -115,22 +104,6 @@ export default class ThreeService {
 		this.controls.minDistance = 0.1
 		this.controls.maxDistance = 10000
 
-		console.log(
-		        'ThreeService canvas:',
-		        {
-		                connected: this.renderer.domElement.isConnected,
-		                rect: this.renderer.domElement.getBoundingClientRect(),
-		                display: getComputedStyle(
-		                        this.renderer.domElement,
-		                ).display,
-		                visibility: getComputedStyle(
-		                        this.renderer.domElement,
-		                ).visibility,
-		                opacity: getComputedStyle(
-		                        this.renderer.domElement,
-		                ).opacity,
-		        },
-		)
 		this.renderer.domElement.addEventListener(
         'click',
         (event) => this.onClick(event),
@@ -139,52 +112,14 @@ export default class ThreeService {
 
 	addMesh(mesh) {
 
-		console.log(
- 		       'IFC Mesh diagnóstico:',
-		        {
-		                visible: mesh.visible,
-		                position: mesh.position.clone(),
-		                scale: mesh.scale.clone(),
-		                quaternion: mesh.quaternion.clone(),
-		                geometry: mesh.geometry,
-		                boundingBox: mesh.geometry.boundingBox,
-		                boundingSphere: mesh.geometry.boundingSphere,
-		                indexCount: mesh.geometry.index
-		                        ? mesh.geometry.index.count
-		                        : null,
-		                positionCount: mesh.geometry.attributes.position
-		                        ? mesh.geometry.attributes.position.count
-		                        : null,
-		        },
-		)
-
         this.scene.add(
                 mesh,
-        )
-
-        console.log(
-                'ThreeService scene:',
-                this.scene,
-                'children:',
-                this.scene.children.length,
         )
 
 	this.scene.updateMatrixWorld(true)
 
 	const worldBox = new THREE.Box3()
 	        .setFromObject(this.scene)
-
-	console.log(
-	        'SCENE WORLD BOX:',
-	        {
-	                minX: worldBox.min.x,
-	                minY: worldBox.min.y,
-	                minZ: worldBox.min.z,
-	                maxX: worldBox.max.x,
-	                maxY: worldBox.max.y,
-	                maxZ: worldBox.max.z,
-	        },
-	)
 
         this.fitCamera()
 	}
@@ -240,14 +175,6 @@ export default class ThreeService {
 		box.getSize(
 			size,
 		)
-		console.log(
-		        'Camera fit BEFORE:',
-		        {
-		                center,
-		                size,
-		                cameraPosition: this.camera.position.clone(),
-		        },
-		)
 
 		const maxSize = Math.max(
 		        size.x,
@@ -273,23 +200,6 @@ export default class ThreeService {
 
 		        this.controls.update()
 		}
-
-		console.log(
-		        'Camera fit AFTER:',
-		        {
-		                centerX: center.x,
-		                centerY: center.y,
-		                centerZ: center.z,
-
-		                sizeX: size.x,
-		                sizeY: size.y,
-		                sizeZ: size.z,
-
-		                cameraX: this.camera.position.x,
-		                cameraY: this.camera.position.y,
-		                cameraZ: this.camera.position.z,
-		        },
-		)
 	}
 
 	onClick(event) {
@@ -318,10 +228,13 @@ export default class ThreeService {
         }
 
         const mesh = intersections[0].object
-		
+
 		const expressID =
         	mesh.userData.expressID
 		
+		const modelID =
+        	mesh.userData.modelID
+
 		if (
         		expressID ===
         		this.selectedExpressID
@@ -359,24 +272,19 @@ export default class ThreeService {
 		                this.highlightMaterial
 		}
 
-        console.log(
-                'Selected IFC element:',
-                mesh.userData.expressID,
-        )
+        const selectedEntity =
+        	window.ifcModels[modelID].getLine(
+            	    expressID,
+	                true,
+        	)
 
-		console.log(
- 		       'Selected mesh UUID:',
-        		mesh.uuid,
-		)
-
-        console.log(
-        	'Selected metadata:',
-        	{
-            	    expressID:
-                	        mesh.userData.expressID,
-                	geometryExpressID:
-                    	    mesh.userData.geometryExpressID,
-        	},
+		alert(
+		[
+    		`ExpressID: ${selectedEntity.expressID}`,
+    		`Nombre: ${selectedEntity.Name?.value}`,
+    		`Descripción: ${selectedEntity.Description?.value}`,
+    		`Tipo: ${selectedEntity.ObjectType?.value}`,
+		].join('\n')
 		)
 
 		if (this.onElementSelected) {
@@ -384,7 +292,7 @@ export default class ThreeService {
     	    	        expressID,
         		)
 		}
-
+		window.selectedExpressID = expressID
 	}
 
 	dispose() {

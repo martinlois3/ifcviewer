@@ -61,8 +61,12 @@ __webpack_require__.r(__webpack_exports__);
     }
     console.log('URL:', p.source);
     this.viewer.open(p.source).then(model => {
+      var _window, _window$ifcModels;
       console.log('Modelo cargado:', model);
       window.ifcModel = model;
+      (_window$ifcModels = (_window = window).ifcModels) !== null && _window$ifcModels !== void 0 ? _window$ifcModels : _window.ifcModels = [];
+      window.ifcModels.push(model);
+      console.log('MODEL REGISTERED', model.modelID);
     }).catch(error => {
       console.error('Error cargando IFC');
       console.error(error);
@@ -130,7 +134,8 @@ class ViewerController {
       this.three.start();
       this.started = true;
     }
-    return await this.ifc.open(url);
+    this.model = await this.ifc.open(url);
+    return this.model;
   }
 }
 
@@ -268,58 +273,17 @@ class IFCService {
       this.api = await this.webIfc.get();
       this.webIfc.dumpAPI();
     }
-    console.log('IFCService.load()');
     const data = new Uint8Array(buffer);
     const modelID = this.api.OpenModel(data);
     const model = new _models_IFCModel__WEBPACK_IMPORTED_MODULE_1__["default"](this.api, modelID);
-    console.log('Model ID:', model.getID());
-    const lines = model.getAllLines();
-    console.log('Número total de entidades:', lines.size());
-    if (lines.size() > 0) {
-      const firstID = lines.get(0);
-      console.log('Primer ExpressID:', firstID);
-      const entity = model.getLine(firstID);
-      console.log('Primera entidad:', entity);
-      try {
-        const geometry = this.webIfc.getGeometry(model.getID(), firstID);
-        console.dir(geometry);
-        console.log(Object.getOwnPropertyNames(geometry));
-        console.log(Object.getPrototypeOf(geometry));
-        console.log('Geometry ExpressID:', geometry.expressID);
-        console.log('Geometry data:', geometry.GetVertexData());
-        console.log('Geometry index:', geometry.GetIndexData());
-      } catch (error) {
-        console.log('La primera entidad no tiene geometría');
-      }
-    }
 
     // TODO: Extract IFC geometry and send meshes to ThreeService
-    let totalFlatMeshes = 0;
     this.webIfc.streamAllMeshes(model.getID(), mesh => {
-      totalFlatMeshes++;
-      if (totalFlatMeshes < 5) {
-        console.log('FLATMESH COMPLETO:', mesh);
-        console.log('FLATMESH KEYS:', Object.keys(mesh));
-      }
-      if (totalFlatMeshes % 100 === 0) {
-        console.log('FlatMeshes procesados:', totalFlatMeshes);
-      }
-      console.log('FlatMesh expressID:', mesh.expressID);
-      console.log('Placed geometries count:', mesh.geometries.size());
       for (let i = 0; i < mesh.geometries.size(); i++) {
         const placedGeometry = mesh.geometries.get(i);
-        console.log('Geometry ExpressID:', placedGeometry.geometryExpressID);
-        console.log('Transformation:', Array.from(placedGeometry.flatTransformation));
-        console.dir(placedGeometry);
         const geometry = this.webIfc.getGeometry(model.getID(), placedGeometry.geometryExpressID);
-        console.log('Geometry vertex size:', geometry.GetVertexDataSize());
-        console.log('Geometry index size:', geometry.GetIndexDataSize());
         const vertexArray = this.webIfc.getVertexArray(geometry.GetVertexData(), geometry.GetVertexDataSize());
-        console.log('Vertex count theoretical:', geometry.GetVertexDataSize() / 4);
-        console.log('VertexArray length:', vertexArray.length);
-        console.log('VertexArray first 48:', Array.from(vertexArray.slice(0, 48)));
         const indexArray = this.webIfc.getIndexArray(geometry.GetIndexData(), geometry.GetIndexDataSize());
-        console.log('IndexArray first 24:', Array.from(indexArray.slice(0, 24)));
         const bufferGeometry = this.geometryBuilder.build(vertexArray, indexArray);
         const color = placedGeometry.color;
         const material = new three__WEBPACK_IMPORTED_MODULE_3__.MeshStandardMaterial({
@@ -329,49 +293,23 @@ class IFCService {
         });
         const threeMesh = new three__WEBPACK_IMPORTED_MODULE_3__.Mesh(bufferGeometry, material);
         threeMesh.userData.expressID = mesh.expressID;
+        threeMesh.userData.modelID = model.modelID;
         threeMesh.userData.geometryExpressID = placedGeometry.geometryExpressID;
         const expressID = mesh.expressID;
         if (!this.three.meshesByExpressID.has(expressID)) {
           this.three.meshesByExpressID.set(expressID, []);
         }
         this.three.meshesByExpressID.get(expressID).push(threeMesh);
-        console.log('IFC metadata', threeMesh.userData);
         const matrix = new three__WEBPACK_IMPORTED_MODULE_3__.Matrix4();
         matrix.fromArray(placedGeometry.flatTransformation);
-        console.log('IFC Matrix:', matrix.elements);
-        console.log('IFC Translation:', {
-          x: matrix.elements[12],
-          y: matrix.elements[13],
-          z: matrix.elements[14]
-        });
         threeMesh.matrixAutoUpdate = false;
         threeMesh.matrix.copy(matrix);
         threeMesh.updateMatrixWorld(true);
-        console.log('Three matrix:', threeMesh.matrix.elements);
-        console.log('Three matrixWorld:', threeMesh.matrixWorld.elements);
-        console.log('Mesh world position:', threeMesh.position);
-        console.log('Mesh quaternion:', threeMesh.quaternion);
-        console.log('Mesh scale:', threeMesh.scale);
-        bufferGeometry.computeBoundingBox();
-        console.log('BoundingBox local:', bufferGeometry.boundingBox);
         const worldBox = new three__WEBPACK_IMPORTED_MODULE_3__.Box3();
         worldBox.setFromObject(threeMesh);
-        console.log('BoundingBox world:', {
-          minX: worldBox.min.x,
-          minY: worldBox.min.y,
-          minZ: worldBox.min.z,
-          maxX: worldBox.max.x,
-          maxY: worldBox.max.y,
-          maxZ: worldBox.max.z
-        });
         this.three.addMesh(threeMesh);
-        console.log('Mesh added:', placedGeometry.geometryExpressID);
-        console.log('Vertex count:', vertexArray.length);
-        console.log('Index count:', indexArray.length);
-        console.log('THREE.BufferGeometry:', bufferGeometry);
       }
     });
-    console.log('TOTAL FLATMESHES:', totalFlatMeshes);
     return model;
   }
 }
@@ -424,13 +362,6 @@ class ThreeService {
       antialias: true
     });
     this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
-    console.log('ThreeService renderer:', {
-      containerWidth: this.container.clientWidth,
-      containerHeight: this.container.clientHeight,
-      canvasWidth: this.renderer.domElement.width,
-      canvasHeight: this.renderer.domElement.height,
-      cameraAspect: this.camera.aspect
-    });
     this.container.appendChild(this.renderer.domElement);
     this.controls = new three_examples_jsm_controls_OrbitControls_js__WEBPACK_IMPORTED_MODULE_2__.OrbitControls(this.camera, this.renderer.domElement);
     this.raycaster = new three__WEBPACK_IMPORTED_MODULE_1__.Raycaster();
@@ -445,39 +376,12 @@ class ThreeService {
     this.controls.screenSpacePanning = true;
     this.controls.minDistance = 0.1;
     this.controls.maxDistance = 10000;
-    console.log('ThreeService canvas:', {
-      connected: this.renderer.domElement.isConnected,
-      rect: this.renderer.domElement.getBoundingClientRect(),
-      display: getComputedStyle(this.renderer.domElement).display,
-      visibility: getComputedStyle(this.renderer.domElement).visibility,
-      opacity: getComputedStyle(this.renderer.domElement).opacity
-    });
     this.renderer.domElement.addEventListener('click', event => this.onClick(event));
   }
   addMesh(mesh) {
-    console.log('IFC Mesh diagnóstico:', {
-      visible: mesh.visible,
-      position: mesh.position.clone(),
-      scale: mesh.scale.clone(),
-      quaternion: mesh.quaternion.clone(),
-      geometry: mesh.geometry,
-      boundingBox: mesh.geometry.boundingBox,
-      boundingSphere: mesh.geometry.boundingSphere,
-      indexCount: mesh.geometry.index ? mesh.geometry.index.count : null,
-      positionCount: mesh.geometry.attributes.position ? mesh.geometry.attributes.position.count : null
-    });
     this.scene.add(mesh);
-    console.log('ThreeService scene:', this.scene, 'children:', this.scene.children.length);
     this.scene.updateMatrixWorld(true);
     const worldBox = new three__WEBPACK_IMPORTED_MODULE_1__.Box3().setFromObject(this.scene);
-    console.log('SCENE WORLD BOX:', {
-      minX: worldBox.min.x,
-      minY: worldBox.min.y,
-      minZ: worldBox.min.z,
-      maxX: worldBox.max.x,
-      maxY: worldBox.max.y,
-      maxZ: worldBox.max.z
-    });
     this.fitCamera();
   }
   removeMesh(mesh) {
@@ -506,11 +410,6 @@ class ThreeService {
     const size = new three__WEBPACK_IMPORTED_MODULE_1__.Vector3();
     box.getCenter(center);
     box.getSize(size);
-    console.log('Camera fit BEFORE:', {
-      center,
-      size,
-      cameraPosition: this.camera.position.clone()
-    });
     const maxSize = Math.max(size.x, size.y, size.z);
     this.camera.position.set(center.x, center.y + maxSize * 2, center.z);
     this.camera.lookAt(center);
@@ -518,19 +417,9 @@ class ThreeService {
       this.controls.target.copy(center);
       this.controls.update();
     }
-    console.log('Camera fit AFTER:', {
-      centerX: center.x,
-      centerY: center.y,
-      centerZ: center.z,
-      sizeX: size.x,
-      sizeY: size.y,
-      sizeZ: size.z,
-      cameraX: this.camera.position.x,
-      cameraY: this.camera.position.y,
-      cameraZ: this.camera.position.z
-    });
   }
   onClick(event) {
+    var _selectedEntity$Name, _selectedEntity$Descr, _selectedEntity$Objec;
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.mouse.x = (event.clientX - rect.left) / rect.width * 2 - 1;
     this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -541,6 +430,7 @@ class ThreeService {
     }
     const mesh = intersections[0].object;
     const expressID = mesh.userData.expressID;
+    const modelID = mesh.userData.modelID;
     if (expressID === this.selectedExpressID) {
       return;
     }
@@ -556,16 +446,12 @@ class ThreeService {
       currentMesh.userData.originalMaterial = currentMesh.material;
       currentMesh.material = this.highlightMaterial;
     }
-    console.log('Selected IFC element:', mesh.userData.expressID);
-    console.log(window.ifcModel.getLine(mesh.userData.expressID));
-    console.log('Selected mesh UUID:', mesh.uuid);
-    console.log('Selected metadata:', {
-      expressID: mesh.userData.expressID,
-      geometryExpressID: mesh.userData.geometryExpressID
-    });
+    const selectedEntity = window.ifcModels[modelID].getLine(expressID, true);
+    alert(["ExpressID: ".concat(selectedEntity.expressID), "Nombre: ".concat((_selectedEntity$Name = selectedEntity.Name) === null || _selectedEntity$Name === void 0 ? void 0 : _selectedEntity$Name.value), "Descripci\xF3n: ".concat((_selectedEntity$Descr = selectedEntity.Description) === null || _selectedEntity$Descr === void 0 ? void 0 : _selectedEntity$Descr.value), "Tipo: ".concat((_selectedEntity$Objec = selectedEntity.ObjectType) === null || _selectedEntity$Objec === void 0 ? void 0 : _selectedEntity$Objec.value)].join('\n'));
     if (this.onElementSelected) {
       this.onElementSelected(expressID);
     }
+    window.selectedExpressID = expressID;
   }
   dispose() {
     if (this.animationId) {
@@ -695,7 +581,7 @@ ___CSS_LOADER_EXPORT___.push([module.id, `
         justify-content: center;
         font-size: 24px;
 }
-`, "",{"version":3,"sources":["webpack://./src/components/ViewerApp.vue"],"names":[],"mappings":";AA0GA;QACA,WAAA;QACA,YAAA;QACA,aAAA;QACA,mBAAA;QACA,uBAAA;QACA,eAAA;AACA","sourcesContent":["<template>\n    <div ref=\"viewerContainer\" class=\"ifcviewer-root\"></div>\n</template>\n\n<script>\n\nimport ViewerController from '../ViewerController'\n\nexport default {\n        name: 'ViewerApp',\n\t\n        data() {\n                return {\n                        viewer: null,                        \n                }\n        },\n\n        props: {\n                fileInfo: {\n                        type: Object,\n                        default: null,\n                },\n                file: {\n                        type: Object,\n                        default: null,\n                },\n                files: {\n                        type: Array,\n                        default: () => [],\n                },\n        },\n\n        mounted() {\n\t\t\n\t\tthis.viewer = new ViewerController(\n\t\t        this.$refs.viewerContainer,\n\t\t)\n\n                console.log('ViewerApp mounted')\n\n                const p = this.$props\n\n                console.log('active:', p.active)\n                console.log('basename:', p.basename)\n                console.log('filename:', p.filename)\n                console.log('mime:', p.mime)\n                console.log('fileid:', p.fileid)\n\n                console.log('source:', p.source)\n\n                console.log('file:')\n                console.dir(p.file)\n\n                console.log('fileInfo:')\n                console.dir(p.fileInfo)\n\n                console.log('files:')\n                console.dir(p.files)\n\n                console.log('fileList:')\n                console.dir(p.fileList)\n\n                console.log('==============================')\n                console.log('Antes del fetch')\n\n                if (!p.source) {\n                        console.error('No hay source')\n                        return\n                }\n\n                                console.log(\n                        'URL:',\n                        p.source,\n                )\n\n                this.viewer.open(\n\t\t      p.source,\n\t\t)\n\t\t.then((model) => {\n\n\t\t        console.log(\n\t\t                'Modelo cargado:',\n\t\t                model,\n\t\t        )\n\n                        window.ifcModel = model\n\t\t})\n\t\t.catch((error) => {\n\n\t\t        console.error(\n\t\t                'Error cargando IFC',\n\t\t        )\n\n\t\t        console.error(\n\t\t                error,\n\t\t        )\n\t\t})\n\n                console.log('Después del fetch')\n                console.log('==============================')\n\t\tthis.$emit('update:loaded', true)\n        },\n}\n</script>\n\n<style scoped>\n.ifcviewer-root {\n        width: 100%;\n        height: 100%;\n        display: flex;\n        align-items: center;\n        justify-content: center;\n        font-size: 24px;\n}\n</style>\n"],"sourceRoot":""}]);
+`, "",{"version":3,"sources":["webpack://./src/components/ViewerApp.vue"],"names":[],"mappings":";AAqHA;QACA,WAAA;QACA,YAAA;QACA,aAAA;QACA,mBAAA;QACA,uBAAA;QACA,eAAA;AACA","sourcesContent":["<template>\n    <div ref=\"viewerContainer\" class=\"ifcviewer-root\"></div>\n</template>\n\n<script>\n\nimport ViewerController from '../ViewerController'\n\nexport default {\n        name: 'ViewerApp',\n\t\n        data() {\n                return {\n                        viewer: null,                        \n                }\n        },\n\n        props: {\n                fileInfo: {\n                        type: Object,\n                        default: null,\n                },\n                file: {\n                        type: Object,\n                        default: null,\n                },\n                files: {\n                        type: Array,\n                        default: () => [],\n                },\n        },\n\n        mounted() {\n\t\t\n\t\tthis.viewer = new ViewerController(\n\t\t        this.$refs.viewerContainer,\n\t\t)\n\n                console.log('ViewerApp mounted')\n\n                const p = this.$props\n\n                console.log('active:', p.active)\n                console.log('basename:', p.basename)\n                console.log('filename:', p.filename)\n                console.log('mime:', p.mime)\n                console.log('fileid:', p.fileid)\n\n                console.log('source:', p.source)\n\n                console.log('file:')\n                console.dir(p.file)\n\n                console.log('fileInfo:')\n                console.dir(p.fileInfo)\n\n                console.log('files:')\n                console.dir(p.files)\n\n                console.log('fileList:')\n                console.dir(p.fileList)\n\n                console.log('==============================')\n                console.log('Antes del fetch')\n\n                if (!p.source) {\n                        console.error('No hay source')\n                        return\n                }\n\n                                console.log(\n                        'URL:',\n                        p.source,\n                )\n\n                this.viewer.open(\n\t\t      p.source,\n\t\t)\n                .then((model) => {\n\n                        console.log(\n                                'Modelo cargado:',\n                                model,\n                        )\n\n                        window.ifcModel = model\n\n                        window.ifcModels ??= []\n\n                        window.ifcModels.push(\n                                model,\n                        )\n\n                        console.log(\n                                'MODEL REGISTERED',\n                                model.modelID,\n                        )\n                })\n\t\t.catch((error) => {\n\n\t\t        console.error(\n\t\t                'Error cargando IFC',\n\t\t        )\n\n\t\t        console.error(\n\t\t                error,\n\t\t        )\n\t\t})\n\n                console.log('Después del fetch')\n                console.log('==============================')\n\t\tthis.$emit('update:loaded', true)\n        },\n}\n</script>\n\n<style scoped>\n.ifcviewer-root {\n        width: 100%;\n        height: 100%;\n        display: flex;\n        align-items: center;\n        justify-content: center;\n        font-size: 24px;\n}\n</style>\n"],"sourceRoot":""}]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 

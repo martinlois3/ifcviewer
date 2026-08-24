@@ -34,8 +34,10 @@ export default class ViewerController {
                         this.started = true
                 }
 
-                return await this.ifc.open(
+                this.model = await this.ifc.open(
                         url,
                 )
+
+                return this.model
         }
 }
