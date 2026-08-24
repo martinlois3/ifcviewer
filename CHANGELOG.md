@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.1] - 2026-08-23
+
+### Fixed
+
+- IFC entity resolution across multiple loaded IFC models.
+- Selection workflow now resolves entities using the originating IFC model context.
+- Correct association between Three.js meshes and IFC model instances.
+
+### Improved
+
+- Added modelID propagation from IFC models to generated Three.js meshes.
+- ViewerController now retains references to loaded IFC models.
+- ViewerApp maintains a collection of loaded IFC models for entity lookup.
+- Removed temporary debugging and diagnostic logs used during selection investigation.
+
+### Technical Notes
+
+- The root cause was not raycasting or ExpressID identification.
+- Element selection was already returning the correct ExpressID.
+- Entity lookup was being performed against an incorrect IFC model instance when multiple models were loaded during the same viewer session.
+- The solution associates each generated mesh with its originating modelID and resolves entities using the corresponding IFC model.
+
 ## [0.2.0] - 2026-08-22
 
 ### Added

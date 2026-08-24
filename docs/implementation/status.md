@@ -4,7 +4,7 @@
 
 **Status:** Active Development
 
-**Last updated:** 2026-08-22
+**Last updated:** 2026-08-23
 
 ---
 
@@ -150,10 +150,12 @@ Implemented:
 - IFC metadata propagation.
 - ExpressID identification.
 - Temporary element highlighting.
+- Model-aware IFC entity resolution.
+- Multi-model IFC selection support.
 
 Status:
 
-Validated.
+Validated with real IFC models.
 
 ---
 
@@ -186,6 +188,35 @@ The complete extraction pipeline has been successfully validated.
 
 ---
 
+# Selection Pipeline Validation
+
+A complete investigation of the BIM element selection workflow has been performed.
+
+Validated components:
+
+- Three.js raycasting.
+- Mesh identification.
+- ExpressID propagation.
+- IFC entity retrieval.
+
+Key finding:
+
+The selection workflow was already obtaining the correct ExpressID from the selected geometry.
+
+The root cause of the issue was entity resolution against an incorrect IFC model instance when multiple IFC models were loaded during the same viewer session.
+
+Resolution:
+
+- modelID propagation to generated Three.js meshes.
+- IFC model tracking inside the viewer.
+- Entity lookup using both modelID and expressID.
+
+Result:
+
+Reliable BIM element selection and IFC entity retrieval have been successfully validated.
+
+---
+
 # Pending Implementation
 
 High priority:
@@ -209,9 +240,9 @@ Low priority:
 
 None considered critical.
 
-Temporary debugging and diagnostic logging remains inside IFCService, WebIfcService and ThreeService.
+Temporary investigation and diagnostic logging used during geometry and selection validation has been removed.
 
-These logs should be reduced or removed before the first public release.
+No critical technical debt has been identified in the current selection pipeline.
 
 ---
 
@@ -225,6 +256,8 @@ These logs should be reduced or removed before the first public release.
 # Open Decisions
 
 None currently considered critical.
+
+The model-aware selection strategy has been validated and accepted.
 
 Future architectural decisions will focus on:
 
@@ -259,6 +292,8 @@ Architecture:
 - ADR-0002 — Application Architecture
 - ADR-0003 — Development Workflow
 - ADR-0004 — Geometry Extraction
+- ADR-0005 — IFC selection model
+- ADR-0006 — IFC Entity Resolution by Model Context
 
 Technical documentation:
 
