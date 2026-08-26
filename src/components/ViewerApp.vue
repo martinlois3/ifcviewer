@@ -1,5 +1,20 @@
 <template>
-    <div ref="viewerContainer" class="ifcviewer-root"></div>
+    <div class="ifcviewer-layout">
+        <div ref="viewerContainer" class="ifcviewer-root"></div>
+
+        <div v-if="selectedEntity" class="properties-panel">
+            <h3>Propiedades IFC</h3>
+
+            <p><strong>ExpressID:</strong> {{ selectedEntity.expressID }}</p>
+            <p><strong>Nombre:</strong> {{ selectedEntity.Name?.value }}</p>
+            <p><strong>IFC Type:</strong> {{ selectedEntity.type }}</p>
+            <p><strong>ObjectType:</strong> {{ selectedEntity.ObjectType?.value }}</p>
+            <p><strong>Tag:</strong> {{ selectedEntity.Tag?.value }}</p>
+            <p><strong>GlobalId:</strong> {{ selectedEntity.GlobalId?.value }}</p>
+            <p><strong>PredefinedType:</strong> {{ selectedEntity.PredefinedType?.value }}</p>
+            <p><strong>Descripción:</strong> {{ selectedEntity.Description?.value }}</p>
+        </div>
+    </div>
 </template>
 
 <script>
@@ -11,7 +26,8 @@ export default {
 	
         data() {
                 return {
-                        viewer: null,                        
+                        viewer: null,
+                        selectedEntity: null,
                 }
         },
 
@@ -35,8 +51,22 @@ export default {
 		this.viewer = new ViewerController(
 		        this.$refs.viewerContainer,
 		)
+                this.viewer.onElementSelected = (
+                        entity,
+                ) => {
+                        console.log(
+                                'Entidad seleccionada:',
+                                entity,
+                        )
+                        this.selectedEntity = entity
+                }
 
                 console.log('ViewerApp mounted')
+                
+                // Eliminamos los botones nativos de navegación de Nextcloud Viewer
+                // para reservar los laterales a los paneles IFC (árbol y propiedades)
+                document.querySelector('button.prev')?.remove()
+                document.querySelector('button.next')?.remove()
 
                 const p = this.$props
 
@@ -115,12 +145,29 @@ export default {
 </script>
 
 <style scoped>
+
+:deep(button.prev),
+:deep(button.next) {
+	display: none !important;
+}
+
+.ifcviewer-layout {
+    width: 100%;
+    height: 100%;
+    display: flex;
+}
+
 .ifcviewer-root {
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 24px;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+}
+
+.properties-panel {
+    width: 300px;
+    padding: 1rem;
+    overflow-y: auto;
+    background: #1e1e1e;
+    color: white;
 }
 </style>

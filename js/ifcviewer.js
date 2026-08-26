@@ -18,7 +18,8 @@ __webpack_require__.r(__webpack_exports__);
   name: 'ViewerApp',
   data() {
     return {
-      viewer: null
+      viewer: null,
+      selectedEntity: null
     };
   },
   props: {
@@ -36,8 +37,15 @@ __webpack_require__.r(__webpack_exports__);
     }
   },
   mounted() {
+    var _document$querySelect, _document$querySelect2;
     this.viewer = new _ViewerController__WEBPACK_IMPORTED_MODULE_0__["default"](this.$refs.viewerContainer);
+    this.viewer.onElementSelected = entity => {
+      console.log('Entidad seleccionada:', entity);
+      this.selectedEntity = entity;
+    };
     console.log('ViewerApp mounted');
+    (_document$querySelect = document.querySelector('button.prev')) === null || _document$querySelect === void 0 || _document$querySelect.remove();
+    (_document$querySelect2 = document.querySelector('button.next')) === null || _document$querySelect2 === void 0 || _document$querySelect2.remove();
     const p = this.$props;
     console.log('active:', p.active);
     console.log('basename:', p.basename);
@@ -92,12 +100,17 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   staticRenderFns: () => (/* binding */ staticRenderFns)
 /* harmony export */ });
 var render = function render() {
+  var _vm$selectedEntity$Na, _vm$selectedEntity$Ob, _vm$selectedEntity$Ta, _vm$selectedEntity$Gl, _vm$selectedEntity$Pr, _vm$selectedEntity$De;
   var _vm = this,
     _c = _vm._self._c;
   return _c("div", {
+    staticClass: "ifcviewer-layout"
+  }, [_c("div", {
     ref: "viewerContainer",
     staticClass: "ifcviewer-root"
-  });
+  }), _vm._v(" "), _vm.selectedEntity ? _c("div", {
+    staticClass: "properties-panel"
+  }, [_c("h3", [_vm._v("Propiedades IFC")]), _vm._v(" "), _c("p", [_c("strong", [_vm._v("ExpressID:")]), _vm._v(" " + _vm._s(_vm.selectedEntity.expressID))]), _vm._v(" "), _c("p", [_c("strong", [_vm._v("Nombre:")]), _vm._v(" " + _vm._s((_vm$selectedEntity$Na = _vm.selectedEntity.Name) === null || _vm$selectedEntity$Na === void 0 ? void 0 : _vm$selectedEntity$Na.value))]), _vm._v(" "), _c("p", [_c("strong", [_vm._v("IFC Type:")]), _vm._v(" " + _vm._s(_vm.selectedEntity.type))]), _vm._v(" "), _c("p", [_c("strong", [_vm._v("ObjectType:")]), _vm._v(" " + _vm._s((_vm$selectedEntity$Ob = _vm.selectedEntity.ObjectType) === null || _vm$selectedEntity$Ob === void 0 ? void 0 : _vm$selectedEntity$Ob.value))]), _vm._v(" "), _c("p", [_c("strong", [_vm._v("Tag:")]), _vm._v(" " + _vm._s((_vm$selectedEntity$Ta = _vm.selectedEntity.Tag) === null || _vm$selectedEntity$Ta === void 0 ? void 0 : _vm$selectedEntity$Ta.value))]), _vm._v(" "), _c("p", [_c("strong", [_vm._v("GlobalId:")]), _vm._v(" " + _vm._s((_vm$selectedEntity$Gl = _vm.selectedEntity.GlobalId) === null || _vm$selectedEntity$Gl === void 0 ? void 0 : _vm$selectedEntity$Gl.value))]), _vm._v(" "), _c("p", [_c("strong", [_vm._v("PredefinedType:")]), _vm._v(" " + _vm._s((_vm$selectedEntity$Pr = _vm.selectedEntity.PredefinedType) === null || _vm$selectedEntity$Pr === void 0 ? void 0 : _vm$selectedEntity$Pr.value))]), _vm._v(" "), _c("p", [_c("strong", [_vm._v("Descripción:")]), _vm._v(" " + _vm._s((_vm$selectedEntity$De = _vm.selectedEntity.Description) === null || _vm$selectedEntity$De === void 0 ? void 0 : _vm$selectedEntity$De.value))])]) : _vm._e()]);
 };
 var staticRenderFns = [];
 render._withStripped = true;
@@ -127,6 +140,12 @@ class ViewerController {
     this.three = new _services_ThreeService__WEBPACK_IMPORTED_MODULE_0__["default"](container);
     this.webIfc = new _services_WebIfcService__WEBPACK_IMPORTED_MODULE_1__["default"]();
     this.ifc = new _services_IFCService__WEBPACK_IMPORTED_MODULE_2__["default"](this.three, this.webIfc);
+    this.onElementSelected = null;
+    this.three.onElementSelected = entity => {
+      if (this.onElementSelected) {
+        this.onElementSelected(entity);
+      }
+    };
     this.started = false;
   }
   async open(url) {
@@ -419,7 +438,6 @@ class ThreeService {
     }
   }
   onClick(event) {
-    var _selectedEntity$Name, _selectedEntity$Descr, _selectedEntity$Objec;
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.mouse.x = (event.clientX - rect.left) / rect.width * 2 - 1;
     this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -435,6 +453,9 @@ class ThreeService {
       return;
     }
     const meshes = this.meshesByExpressID.get(expressID);
+    if (!meshes) {
+      return;
+    }
     if (this.selectedMesh) {
       for (const previousMesh of this.selectedMesh) {
         previousMesh.material = previousMesh.userData.originalMaterial;
@@ -447,11 +468,11 @@ class ThreeService {
       currentMesh.material = this.highlightMaterial;
     }
     const selectedEntity = window.ifcModels[modelID].getLine(expressID, true);
-    alert(["ExpressID: ".concat(selectedEntity.expressID), "Nombre: ".concat((_selectedEntity$Name = selectedEntity.Name) === null || _selectedEntity$Name === void 0 ? void 0 : _selectedEntity$Name.value), "Descripci\xF3n: ".concat((_selectedEntity$Descr = selectedEntity.Description) === null || _selectedEntity$Descr === void 0 ? void 0 : _selectedEntity$Descr.value), "Tipo: ".concat((_selectedEntity$Objec = selectedEntity.ObjectType) === null || _selectedEntity$Objec === void 0 ? void 0 : _selectedEntity$Objec.value)].join('\n'));
     if (this.onElementSelected) {
-      this.onElementSelected(expressID);
+      this.onElementSelected(selectedEntity);
     }
     window.selectedExpressID = expressID;
+    window.selectedEntity = selectedEntity;
   }
   dispose() {
     if (this.animationId) {
@@ -573,15 +594,27 @@ __webpack_require__.r(__webpack_exports__);
 var ___CSS_LOADER_EXPORT___ = _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default()((_node_modules_css_loader_dist_runtime_sourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default()));
 // Module
 ___CSS_LOADER_EXPORT___.push([module.id, `
-.ifcviewer-root[data-v-2e06c72f] {
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 24px;
+[data-v-2e06c72f] button.prev,[data-v-2e06c72f] button.next {
+	display: none !important;
 }
-`, "",{"version":3,"sources":["webpack://./src/components/ViewerApp.vue"],"names":[],"mappings":";AAqHA;QACA,WAAA;QACA,YAAA;QACA,aAAA;QACA,mBAAA;QACA,uBAAA;QACA,eAAA;AACA","sourcesContent":["<template>\n    <div ref=\"viewerContainer\" class=\"ifcviewer-root\"></div>\n</template>\n\n<script>\n\nimport ViewerController from '../ViewerController'\n\nexport default {\n        name: 'ViewerApp',\n\t\n        data() {\n                return {\n                        viewer: null,                        \n                }\n        },\n\n        props: {\n                fileInfo: {\n                        type: Object,\n                        default: null,\n                },\n                file: {\n                        type: Object,\n                        default: null,\n                },\n                files: {\n                        type: Array,\n                        default: () => [],\n                },\n        },\n\n        mounted() {\n\t\t\n\t\tthis.viewer = new ViewerController(\n\t\t        this.$refs.viewerContainer,\n\t\t)\n\n                console.log('ViewerApp mounted')\n\n                const p = this.$props\n\n                console.log('active:', p.active)\n                console.log('basename:', p.basename)\n                console.log('filename:', p.filename)\n                console.log('mime:', p.mime)\n                console.log('fileid:', p.fileid)\n\n                console.log('source:', p.source)\n\n                console.log('file:')\n                console.dir(p.file)\n\n                console.log('fileInfo:')\n                console.dir(p.fileInfo)\n\n                console.log('files:')\n                console.dir(p.files)\n\n                console.log('fileList:')\n                console.dir(p.fileList)\n\n                console.log('==============================')\n                console.log('Antes del fetch')\n\n                if (!p.source) {\n                        console.error('No hay source')\n                        return\n                }\n\n                                console.log(\n                        'URL:',\n                        p.source,\n                )\n\n                this.viewer.open(\n\t\t      p.source,\n\t\t)\n                .then((model) => {\n\n                        console.log(\n                                'Modelo cargado:',\n                                model,\n                        )\n\n                        window.ifcModel = model\n\n                        window.ifcModels ??= []\n\n                        window.ifcModels.push(\n                                model,\n                        )\n\n                        console.log(\n                                'MODEL REGISTERED',\n                                model.modelID,\n                        )\n                })\n\t\t.catch((error) => {\n\n\t\t        console.error(\n\t\t                'Error cargando IFC',\n\t\t        )\n\n\t\t        console.error(\n\t\t                error,\n\t\t        )\n\t\t})\n\n                console.log('Después del fetch')\n                console.log('==============================')\n\t\tthis.$emit('update:loaded', true)\n        },\n}\n</script>\n\n<style scoped>\n.ifcviewer-root {\n        width: 100%;\n        height: 100%;\n        display: flex;\n        align-items: center;\n        justify-content: center;\n        font-size: 24px;\n}\n</style>\n"],"sourceRoot":""}]);
+.ifcviewer-layout[data-v-2e06c72f] {
+    width: 100%;
+    height: 100%;
+    display: flex;
+}
+.ifcviewer-root[data-v-2e06c72f] {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+}
+.properties-panel[data-v-2e06c72f] {
+    width: 300px;
+    padding: 1rem;
+    overflow-y: auto;
+    background: #1e1e1e;
+    color: white;
+}
+`, "",{"version":3,"sources":["webpack://./src/components/ViewerApp.vue"],"names":[],"mappings":";AAkJA;CAEA,wBAAA;AACA;AAEA;IACA,WAAA;IACA,YAAA;IACA,aAAA;AACA;AAEA;IACA,OAAA;IACA,YAAA;IACA,YAAA;AACA;AAEA;IACA,YAAA;IACA,aAAA;IACA,gBAAA;IACA,mBAAA;IACA,YAAA;AACA","sourcesContent":["<template>\n    <div class=\"ifcviewer-layout\">\n        <div ref=\"viewerContainer\" class=\"ifcviewer-root\"></div>\n\n        <div v-if=\"selectedEntity\" class=\"properties-panel\">\n            <h3>Propiedades IFC</h3>\n\n            <p><strong>ExpressID:</strong> {{ selectedEntity.expressID }}</p>\n            <p><strong>Nombre:</strong> {{ selectedEntity.Name?.value }}</p>\n            <p><strong>IFC Type:</strong> {{ selectedEntity.type }}</p>\n            <p><strong>ObjectType:</strong> {{ selectedEntity.ObjectType?.value }}</p>\n            <p><strong>Tag:</strong> {{ selectedEntity.Tag?.value }}</p>\n            <p><strong>GlobalId:</strong> {{ selectedEntity.GlobalId?.value }}</p>\n            <p><strong>PredefinedType:</strong> {{ selectedEntity.PredefinedType?.value }}</p>\n            <p><strong>Descripción:</strong> {{ selectedEntity.Description?.value }}</p>\n        </div>\n    </div>\n</template>\n\n<script>\n\nimport ViewerController from '../ViewerController'\n\nexport default {\n        name: 'ViewerApp',\n\t\n        data() {\n                return {\n                        viewer: null,\n                        selectedEntity: null,\n                }\n        },\n\n        props: {\n                fileInfo: {\n                        type: Object,\n                        default: null,\n                },\n                file: {\n                        type: Object,\n                        default: null,\n                },\n                files: {\n                        type: Array,\n                        default: () => [],\n                },\n        },\n\n        mounted() {\n\t\t\n\t\tthis.viewer = new ViewerController(\n\t\t        this.$refs.viewerContainer,\n\t\t)\n                this.viewer.onElementSelected = (\n                        entity,\n                ) => {\n                        console.log(\n                                'Entidad seleccionada:',\n                                entity,\n                        )\n                        this.selectedEntity = entity\n                }\n\n                console.log('ViewerApp mounted')\n\n                document.querySelector('button.prev')?.remove()\n                document.querySelector('button.next')?.remove()\n\n                const p = this.$props\n\n                console.log('active:', p.active)\n                console.log('basename:', p.basename)\n                console.log('filename:', p.filename)\n                console.log('mime:', p.mime)\n                console.log('fileid:', p.fileid)\n\n                console.log('source:', p.source)\n\n                console.log('file:')\n                console.dir(p.file)\n\n                console.log('fileInfo:')\n                console.dir(p.fileInfo)\n\n                console.log('files:')\n                console.dir(p.files)\n\n                console.log('fileList:')\n                console.dir(p.fileList)\n\n                console.log('==============================')\n                console.log('Antes del fetch')\n\n                if (!p.source) {\n                        console.error('No hay source')\n                        return\n                }\n\n                                console.log(\n                        'URL:',\n                        p.source,\n                )\n\n                this.viewer.open(\n\t\t      p.source,\n\t\t)\n                .then((model) => {\n\n                        console.log(\n                                'Modelo cargado:',\n                                model,\n                        )\n\n                        window.ifcModel = model\n\n                        window.ifcModels ??= []\n\n                        window.ifcModels.push(\n                                model,\n                        )\n\n                        console.log(\n                                'MODEL REGISTERED',\n                                model.modelID,\n                        )\n                })\n\t\t.catch((error) => {\n\n\t\t        console.error(\n\t\t                'Error cargando IFC',\n\t\t        )\n\n\t\t        console.error(\n\t\t                error,\n\t\t        )\n\t\t})\n\n                console.log('Después del fetch')\n                console.log('==============================')\n\t\tthis.$emit('update:loaded', true)\n        },\n}\n</script>\n\n<style scoped>\n\n:deep(button.prev),\n:deep(button.next) {\n\tdisplay: none !important;\n}\n\n.ifcviewer-layout {\n    width: 100%;\n    height: 100%;\n    display: flex;\n}\n\n.ifcviewer-root {\n    flex: 1;\n    min-width: 0;\n    height: 100%;\n}\n\n.properties-panel {\n    width: 300px;\n    padding: 1rem;\n    overflow-y: auto;\n    background: #1e1e1e;\n    color: white;\n}\n</style>\n"],"sourceRoot":""}]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 

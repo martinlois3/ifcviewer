@@ -20,6 +20,21 @@ export default class ViewerController {
                         this.three,
                         this.webIfc,
                 )
+
+                this.onElementSelected = null
+
+                this.three.onElementSelected = (
+                        entity,
+                ) => {
+                        if (
+                                this.onElementSelected
+                        ) {
+                                this.onElementSelected(
+                                        entity,
+                                )
+                        }
+                }
+
                 this.started = false
         }
 

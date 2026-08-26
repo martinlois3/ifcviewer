@@ -246,6 +246,9 @@ export default class ThreeService {
         	this.meshesByExpressID.get(
                 	expressID,
         	)
+		if (!meshes) {
+    		return
+		}
 
 		if (this.selectedMesh) {
 		        for (
@@ -278,21 +281,13 @@ export default class ThreeService {
 	                true,
         	)
 
-		alert(
-		[
-    		`ExpressID: ${selectedEntity.expressID}`,
-    		`Nombre: ${selectedEntity.Name?.value}`,
-    		`Descripción: ${selectedEntity.Description?.value}`,
-    		`Tipo: ${selectedEntity.ObjectType?.value}`,
-		].join('\n')
-		)
-
 		if (this.onElementSelected) {
 	    	    this.onElementSelected(
-    	    	        expressID,
+    	    	        selectedEntity,
         		)
 		}
 		window.selectedExpressID = expressID
+		window.selectedEntity = selectedEntity
 	}
 
 	dispose() {
