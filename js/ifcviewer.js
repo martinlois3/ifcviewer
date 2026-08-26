@@ -44,6 +44,9 @@ __webpack_require__.r(__webpack_exports__);
       this.selectedEntity = entity;
     };
     console.log('ViewerApp mounted');
+
+    // Eliminamos los botones nativos de navegación de Nextcloud Viewer
+    // para reservar los laterales a los paneles IFC (árbol y propiedades)
     (_document$querySelect = document.querySelector('button.prev')) === null || _document$querySelect === void 0 || _document$querySelect.remove();
     (_document$querySelect2 = document.querySelector('button.next')) === null || _document$querySelect2 === void 0 || _document$querySelect2.remove();
     const p = this.$props;
@@ -132,6 +135,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _services_ThreeService__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./services/ThreeService */ "./src/services/ThreeService.js");
 /* harmony import */ var _services_WebIfcService__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./services/WebIfcService */ "./src/services/WebIfcService.js");
 /* harmony import */ var _services_IFCService__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./services/IFCService */ "./src/services/IFCService.js");
+/* harmony import */ var _services_SpatialTreeService__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./services/SpatialTreeService */ "./src/services/SpatialTreeService.js");
+
 
 
 
@@ -140,6 +145,7 @@ class ViewerController {
     this.three = new _services_ThreeService__WEBPACK_IMPORTED_MODULE_0__["default"](container);
     this.webIfc = new _services_WebIfcService__WEBPACK_IMPORTED_MODULE_1__["default"]();
     this.ifc = new _services_IFCService__WEBPACK_IMPORTED_MODULE_2__["default"](this.three, this.webIfc);
+    this.spatialTree = null;
     this.onElementSelected = null;
     this.three.onElementSelected = entity => {
       if (this.onElementSelected) {
@@ -154,6 +160,8 @@ class ViewerController {
       this.started = true;
     }
     this.model = await this.ifc.open(url);
+    this.spatialTree = new _services_SpatialTreeService__WEBPACK_IMPORTED_MODULE_3__["default"](this.model);
+    this.spatialTree.build();
     return this.model;
   }
 }
@@ -310,6 +318,7 @@ class IFCService {
           transparent: color.w < 1,
           opacity: color.w
         });
+        console.log('MESH MAP', mesh.expressID, placedGeometry.geometryExpressID);
         const threeMesh = new three__WEBPACK_IMPORTED_MODULE_3__.Mesh(bufferGeometry, material);
         threeMesh.userData.expressID = mesh.expressID;
         threeMesh.userData.modelID = model.modelID;
@@ -330,6 +339,56 @@ class IFCService {
       }
     });
     return model;
+  }
+}
+
+/***/ },
+
+/***/ "./src/services/SpatialTreeService.js"
+/*!********************************************!*\
+  !*** ./src/services/SpatialTreeService.js ***!
+  \********************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (/* binding */ SpatialTreeService)
+/* harmony export */ });
+/* harmony import */ var web_ifc__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! web-ifc */ "./node_modules/web-ifc/web-ifc-api.js");
+
+class SpatialTreeService {
+  constructor(model) {
+    this.model = model;
+  }
+  build() {
+    const relations = this.model.api.GetLineIDsWithType(this.model.modelID, web_ifc__WEBPACK_IMPORTED_MODULE_0__.IFCRELAGGREGATES);
+    console.log('RelAggregates:', relations.size());
+    const containedRelations = this.model.api.GetLineIDsWithType(this.model.modelID, web_ifc__WEBPACK_IMPORTED_MODULE_0__.IFCRELCONTAINEDINSPATIALSTRUCTURE);
+    console.log('RelContained:', containedRelations.size());
+    for (let i = 0; i < relations.size(); i++) {
+      const id = relations.get(i);
+      const relation = this.model.getProperties(id);
+      console.log('RELATION', relation.expressID);
+      console.log('PARENT', relation.RelatingObject);
+      console.log('CHILDREN');
+      for (const child of relation.RelatedObjects) {
+        var _child$Name;
+        console.log(child.expressID, child.type, (_child$Name = child.Name) === null || _child$Name === void 0 ? void 0 : _child$Name.value);
+      }
+    }
+    for (let i = 0; i < Math.min(3, containedRelations.size()); i++) {
+      const relationId = containedRelations.get(i);
+      const relation = this.model.getProperties(relationId);
+      console.log('SPATIAL RELATION', relationId);
+      console.log(relation.RelatingStructure);
+      for (let j = 0; j < Math.min(10, relation.RelatedElements.length); j++) {
+        var _properties$Name;
+        const element = relation.RelatedElements[j];
+        const properties = this.model.getProperties(element.expressID);
+        console.log(properties.expressID, properties.type, (_properties$Name = properties.Name) === null || _properties$Name === void 0 ? void 0 : _properties$Name.value);
+      }
+    }
   }
 }
 
@@ -614,7 +673,7 @@ ___CSS_LOADER_EXPORT___.push([module.id, `
     background: #1e1e1e;
     color: white;
 }
-`, "",{"version":3,"sources":["webpack://./src/components/ViewerApp.vue"],"names":[],"mappings":";AAkJA;CAEA,wBAAA;AACA;AAEA;IACA,WAAA;IACA,YAAA;IACA,aAAA;AACA;AAEA;IACA,OAAA;IACA,YAAA;IACA,YAAA;AACA;AAEA;IACA,YAAA;IACA,aAAA;IACA,gBAAA;IACA,mBAAA;IACA,YAAA;AACA","sourcesContent":["<template>\n    <div class=\"ifcviewer-layout\">\n        <div ref=\"viewerContainer\" class=\"ifcviewer-root\"></div>\n\n        <div v-if=\"selectedEntity\" class=\"properties-panel\">\n            <h3>Propiedades IFC</h3>\n\n            <p><strong>ExpressID:</strong> {{ selectedEntity.expressID }}</p>\n            <p><strong>Nombre:</strong> {{ selectedEntity.Name?.value }}</p>\n            <p><strong>IFC Type:</strong> {{ selectedEntity.type }}</p>\n            <p><strong>ObjectType:</strong> {{ selectedEntity.ObjectType?.value }}</p>\n            <p><strong>Tag:</strong> {{ selectedEntity.Tag?.value }}</p>\n            <p><strong>GlobalId:</strong> {{ selectedEntity.GlobalId?.value }}</p>\n            <p><strong>PredefinedType:</strong> {{ selectedEntity.PredefinedType?.value }}</p>\n            <p><strong>Descripción:</strong> {{ selectedEntity.Description?.value }}</p>\n        </div>\n    </div>\n</template>\n\n<script>\n\nimport ViewerController from '../ViewerController'\n\nexport default {\n        name: 'ViewerApp',\n\t\n        data() {\n                return {\n                        viewer: null,\n                        selectedEntity: null,\n                }\n        },\n\n        props: {\n                fileInfo: {\n                        type: Object,\n                        default: null,\n                },\n                file: {\n                        type: Object,\n                        default: null,\n                },\n                files: {\n                        type: Array,\n                        default: () => [],\n                },\n        },\n\n        mounted() {\n\t\t\n\t\tthis.viewer = new ViewerController(\n\t\t        this.$refs.viewerContainer,\n\t\t)\n                this.viewer.onElementSelected = (\n                        entity,\n                ) => {\n                        console.log(\n                                'Entidad seleccionada:',\n                                entity,\n                        )\n                        this.selectedEntity = entity\n                }\n\n                console.log('ViewerApp mounted')\n\n                document.querySelector('button.prev')?.remove()\n                document.querySelector('button.next')?.remove()\n\n                const p = this.$props\n\n                console.log('active:', p.active)\n                console.log('basename:', p.basename)\n                console.log('filename:', p.filename)\n                console.log('mime:', p.mime)\n                console.log('fileid:', p.fileid)\n\n                console.log('source:', p.source)\n\n                console.log('file:')\n                console.dir(p.file)\n\n                console.log('fileInfo:')\n                console.dir(p.fileInfo)\n\n                console.log('files:')\n                console.dir(p.files)\n\n                console.log('fileList:')\n                console.dir(p.fileList)\n\n                console.log('==============================')\n                console.log('Antes del fetch')\n\n                if (!p.source) {\n                        console.error('No hay source')\n                        return\n                }\n\n                                console.log(\n                        'URL:',\n                        p.source,\n                )\n\n                this.viewer.open(\n\t\t      p.source,\n\t\t)\n                .then((model) => {\n\n                        console.log(\n                                'Modelo cargado:',\n                                model,\n                        )\n\n                        window.ifcModel = model\n\n                        window.ifcModels ??= []\n\n                        window.ifcModels.push(\n                                model,\n                        )\n\n                        console.log(\n                                'MODEL REGISTERED',\n                                model.modelID,\n                        )\n                })\n\t\t.catch((error) => {\n\n\t\t        console.error(\n\t\t                'Error cargando IFC',\n\t\t        )\n\n\t\t        console.error(\n\t\t                error,\n\t\t        )\n\t\t})\n\n                console.log('Después del fetch')\n                console.log('==============================')\n\t\tthis.$emit('update:loaded', true)\n        },\n}\n</script>\n\n<style scoped>\n\n:deep(button.prev),\n:deep(button.next) {\n\tdisplay: none !important;\n}\n\n.ifcviewer-layout {\n    width: 100%;\n    height: 100%;\n    display: flex;\n}\n\n.ifcviewer-root {\n    flex: 1;\n    min-width: 0;\n    height: 100%;\n}\n\n.properties-panel {\n    width: 300px;\n    padding: 1rem;\n    overflow-y: auto;\n    background: #1e1e1e;\n    color: white;\n}\n</style>\n"],"sourceRoot":""}]);
+`, "",{"version":3,"sources":["webpack://./src/components/ViewerApp.vue"],"names":[],"mappings":";AAoJA;CAEA,wBAAA;AACA;AAEA;IACA,WAAA;IACA,YAAA;IACA,aAAA;AACA;AAEA;IACA,OAAA;IACA,YAAA;IACA,YAAA;AACA;AAEA;IACA,YAAA;IACA,aAAA;IACA,gBAAA;IACA,mBAAA;IACA,YAAA;AACA","sourcesContent":["<template>\n    <div class=\"ifcviewer-layout\">\n        <div ref=\"viewerContainer\" class=\"ifcviewer-root\"></div>\n\n        <div v-if=\"selectedEntity\" class=\"properties-panel\">\n            <h3>Propiedades IFC</h3>\n\n            <p><strong>ExpressID:</strong> {{ selectedEntity.expressID }}</p>\n            <p><strong>Nombre:</strong> {{ selectedEntity.Name?.value }}</p>\n            <p><strong>IFC Type:</strong> {{ selectedEntity.type }}</p>\n            <p><strong>ObjectType:</strong> {{ selectedEntity.ObjectType?.value }}</p>\n            <p><strong>Tag:</strong> {{ selectedEntity.Tag?.value }}</p>\n            <p><strong>GlobalId:</strong> {{ selectedEntity.GlobalId?.value }}</p>\n            <p><strong>PredefinedType:</strong> {{ selectedEntity.PredefinedType?.value }}</p>\n            <p><strong>Descripción:</strong> {{ selectedEntity.Description?.value }}</p>\n        </div>\n    </div>\n</template>\n\n<script>\n\nimport ViewerController from '../ViewerController'\n\nexport default {\n        name: 'ViewerApp',\n\t\n        data() {\n                return {\n                        viewer: null,\n                        selectedEntity: null,\n                }\n        },\n\n        props: {\n                fileInfo: {\n                        type: Object,\n                        default: null,\n                },\n                file: {\n                        type: Object,\n                        default: null,\n                },\n                files: {\n                        type: Array,\n                        default: () => [],\n                },\n        },\n\n        mounted() {\n\t\t\n\t\tthis.viewer = new ViewerController(\n\t\t        this.$refs.viewerContainer,\n\t\t)\n                this.viewer.onElementSelected = (\n                        entity,\n                ) => {\n                        console.log(\n                                'Entidad seleccionada:',\n                                entity,\n                        )\n                        this.selectedEntity = entity\n                }\n\n                console.log('ViewerApp mounted')\n                \n                // Eliminamos los botones nativos de navegación de Nextcloud Viewer\n                // para reservar los laterales a los paneles IFC (árbol y propiedades)\n                document.querySelector('button.prev')?.remove()\n                document.querySelector('button.next')?.remove()\n\n                const p = this.$props\n\n                console.log('active:', p.active)\n                console.log('basename:', p.basename)\n                console.log('filename:', p.filename)\n                console.log('mime:', p.mime)\n                console.log('fileid:', p.fileid)\n\n                console.log('source:', p.source)\n\n                console.log('file:')\n                console.dir(p.file)\n\n                console.log('fileInfo:')\n                console.dir(p.fileInfo)\n\n                console.log('files:')\n                console.dir(p.files)\n\n                console.log('fileList:')\n                console.dir(p.fileList)\n\n                console.log('==============================')\n                console.log('Antes del fetch')\n\n                if (!p.source) {\n                        console.error('No hay source')\n                        return\n                }\n\n                                console.log(\n                        'URL:',\n                        p.source,\n                )\n\n                this.viewer.open(\n\t\t      p.source,\n\t\t)\n                .then((model) => {\n\n                        console.log(\n                                'Modelo cargado:',\n                                model,\n                        )\n\n                        window.ifcModel = model\n\n                        window.ifcModels ??= []\n\n                        window.ifcModels.push(\n                                model,\n                        )\n\n                        console.log(\n                                'MODEL REGISTERED',\n                                model.modelID,\n                        )\n                })\n\t\t.catch((error) => {\n\n\t\t        console.error(\n\t\t                'Error cargando IFC',\n\t\t        )\n\n\t\t        console.error(\n\t\t                error,\n\t\t        )\n\t\t})\n\n                console.log('Después del fetch')\n                console.log('==============================')\n\t\tthis.$emit('update:loaded', true)\n        },\n}\n</script>\n\n<style scoped>\n\n:deep(button.prev),\n:deep(button.next) {\n\tdisplay: none !important;\n}\n\n.ifcviewer-layout {\n    width: 100%;\n    height: 100%;\n    display: flex;\n}\n\n.ifcviewer-root {\n    flex: 1;\n    min-width: 0;\n    height: 100%;\n}\n\n.properties-panel {\n    width: 300px;\n    padding: 1rem;\n    overflow-y: auto;\n    background: #1e1e1e;\n    color: white;\n}\n</style>\n"],"sourceRoot":""}]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 

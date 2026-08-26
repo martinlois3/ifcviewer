@@ -4,6 +4,8 @@ import WebIfcService from './services/WebIfcService'
 
 import IFCService from './services/IFCService'
 
+import SpatialTreeService from './services/SpatialTreeService'
+
 export default class ViewerController {
 
         constructor(
@@ -20,6 +22,8 @@ export default class ViewerController {
                         this.three,
                         this.webIfc,
                 )
+
+                this.spatialTree = null
 
                 this.onElementSelected = null
 
@@ -49,9 +53,10 @@ export default class ViewerController {
                         this.started = true
                 }
 
-                this.model = await this.ifc.open(
-                        url,
-                )
+                this.model = await this.ifc.open(url,)
+
+                this.spatialTree = new SpatialTreeService(this.model)
+                this.spatialTree.build()
 
                 return this.model
         }
