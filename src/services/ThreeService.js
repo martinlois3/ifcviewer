@@ -1,11 +1,9 @@
 import * as THREE from 'three'
-
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 
 export default class ThreeService {
 
 	constructor(container) {
-
 		this.container = container
 
 		this.scene = null
@@ -26,36 +24,15 @@ export default class ThreeService {
 	}
 
 	init() {
-
 		this.scene = new THREE.Scene()
-
 		this.scene.background = new THREE.Color(0x202020)
 		
-		const ambientLight =
-        new THREE.AmbientLight(
-                0xffffff,
-                1.0,
-        )
+		const ambientLight = new THREE.AmbientLight(0xffffff,1.0)
+		this.scene.add(ambientLight)
 
-		this.scene.add(
-		        ambientLight,
-		)
-
-		const directionalLight =
-		        new THREE.DirectionalLight(
-                		0xffffff,
-                		1.0,
-        		)
-
-		directionalLight.position.set(
-		        10,
-		        20,
-		        10,
-		)
-
-		this.scene.add(
-		        directionalLight,
-		)
+		const directionalLight = new THREE.DirectionalLight(0xffffff,1.0)
+		directionalLight.position.set(10,20,10)
+		this.scene.add(directionalLight)
 
 		this.camera = new THREE.PerspectiveCamera(
 			75,
@@ -66,18 +43,14 @@ export default class ThreeService {
 
 		this.camera.position.z = 5
 
-		this.renderer = new THREE.WebGLRenderer({
-			antialias: true,
-		})
+		this.renderer = new THREE.WebGLRenderer({antialias: true})
 
 		this.renderer.setSize(
 			this.container.clientWidth,
 			this.container.clientHeight,
 		)
 
-		this.container.appendChild(
-			this.renderer.domElement,
-		)
+		this.container.appendChild(this.renderer.domElement)
 
 		this.controls = new OrbitControls(
 		        this.camera,
@@ -111,42 +84,24 @@ export default class ThreeService {
 	}
 
 	addMesh(mesh) {
-
-        this.scene.add(
-                mesh,
-        )
-
-	this.scene.updateMatrixWorld(true)
-
-	const worldBox = new THREE.Box3()
+        this.scene.add(mesh)
+		this.scene.updateMatrixWorld(true)
+		const worldBox = new THREE.Box3()
 	        .setFromObject(this.scene)
-
         this.fitCamera()
 	}
 
 	removeMesh(mesh) {
-
 		this.scene.remove(mesh)
 	}
 
 	render() {
-
-		this.renderer.render(
-			this.scene,
-			this.camera,
-		)
+		this.renderer.render(this.scene,this.camera)
 	}
 
 	animate() {
-
-		this.animationId = requestAnimationFrame(
-			() => this.animate(),
-		)
-
-		if (this.controls) {
-		        this.controls.update()
-		}
-
+		this.animationId = requestAnimationFrame(() => this.animate())
+		if (this.controls) {this.controls.update()}
 		this.render()
 	}
 
@@ -156,144 +111,73 @@ export default class ThreeService {
 	}
 
 	fitCamera() {
-
-		const box = new THREE.Box3().setFromObject(
-			this.scene,
-		)
-
-		if (box.isEmpty()) {
-			return
-		}
+		const box = new THREE.Box3().setFromObject(this.scene)
+		if (box.isEmpty()) {return}
 
 		const center = new THREE.Vector3()
 		const size = new THREE.Vector3()
 
-		box.getCenter(
-			center,
-		)
+		box.getCenter(center)
+		box.getSize(size)
 
-		box.getSize(
-			size,
-		)
+		const maxSize = Math.max(size.x, size.y, size.z)
 
-		const maxSize = Math.max(
-		        size.x,
-		        size.y,
-		        size.z,
-		)
-
-		this.camera.position.set(
-		        center.x,
-		        center.y + maxSize * 2,
-		        center.z,
-		)
-
-		this.camera.lookAt(
-		        center,
-		)
-
+		this.camera.position.set(center.x, center.y + maxSize * 2, center.z)
+		this.camera.lookAt(center)
 		if (this.controls) {
-
-		        this.controls.target.copy(
-		                center,
-		        )
-
+		        this.controls.target.copy(center)
 		        this.controls.update()
 		}
 	}
 
-	onClick(event) {
+	// Highlights all meshes belonging to an IFC entity
+	selectExpressID(expressID) {
+        if (expressID === this.selectedExpressID) {return}
 
-        const rect = this.renderer.domElement.getBoundingClientRect()
+        const meshes = this.meshesByExpressID.get(expressID)
 
-        this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
-        this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+        if (!meshes) {return}
 
-        this.raycaster.setFromCamera(this.mouse,this.camera,)
-		
-        const intersections =
-                this.raycaster.intersectObjects(
-                        this.scene.children,
-                        true,
-                )
-
-        if (intersections.length === 0) {
-                return
+        if (this.selectedMesh) {
+            for (const previousMesh of this.selectedMesh) {
+                previousMesh.material = previousMesh.userData.originalMaterial
+            }
         }
 
+        this.selectedMesh = meshes
+        this.selectedExpressID = expressID
+
+        for (const currentMesh of meshes) {
+            currentMesh.userData.originalMaterial = currentMesh.material
+            currentMesh.material = this.highlightMaterial
+        }
+	}
+
+	onClick(event) {
+        const rect = this.renderer.domElement.getBoundingClientRect()
+        this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+        this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+        this.raycaster.setFromCamera(this.mouse,this.camera,)
+        const intersections =this.raycaster.intersectObjects(this.scene.children, true)
+        if (intersections.length === 0) {return}
+
         const mesh = intersections[0].object
-
-		const expressID =
-        	mesh.userData.expressID
+		const expressID = mesh.userData.expressID
 		
-		const modelID =
-        	mesh.userData.modelID
+		const modelID = mesh.userData.modelID
+		if (expressID === this.selectedExpressID) {return}
 
-		if (
-        		expressID ===
-        		this.selectedExpressID
-		) {
-		        return
-		}
-
-		const meshes =
-        	this.meshesByExpressID.get(
-                	expressID,
-        	)
-		if (!meshes) {
-    		return
-		}
-
-		if (this.selectedMesh) {
-		        for (
-        		        const previousMesh
-		                of this.selectedMesh
-		        ) {
-                		previousMesh.material =
-		                        previousMesh.userData.originalMaterial
-		        }
-		}
+		this.selectExpressID(expressID)
 		
-		this.selectedMesh = meshes
+		const selectedEntity = window.ifcModels[modelID].getLine(expressID, true)
+		if (this.onElementSelected) {this.onElementSelected(selectedEntity)}
 
-		this.selectedExpressID = expressID
-
-		for (
-		        const currentMesh
-		        of meshes
-		) {
-
-		        currentMesh.userData.originalMaterial =
-                		currentMesh.material
-        		currentMesh.material =
-		                this.highlightMaterial
-		}
-
-        const selectedEntity =
-        	window.ifcModels[modelID].getLine(
-            	    expressID,
-	                true,
-        	)
-
-		if (this.onElementSelected) {
-	    	    this.onElementSelected(
-    	    	        selectedEntity,
-        		)
-		}
 		window.selectedExpressID = expressID
 		window.selectedEntity = selectedEntity
 	}
 
 	dispose() {
-
-		if (this.animationId) {
-			cancelAnimationFrame(
-				this.animationId,
-			)
-		}
-
-		if (this.renderer) {
-			this.renderer.dispose()
-		}
+		if (this.animationId) {cancelAnimationFrame(this.animationId)}
+		if (this.renderer) {this.renderer.dispose()}
 	}
 }

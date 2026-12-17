@@ -23,8 +23,13 @@ export default class ViewerController {
                         this.webIfc,
                 )
 
+                // Servicio encargado de construir la jerarquía espacial IFC
                 this.spatialTree = null
 
+                // Datos del árbol espacial consumibles por Vue
+                this.spatialTreeData = null
+
+                // Callback de selección IFC
                 this.onElementSelected = null
 
                 this.three.onElementSelected = (
@@ -55,9 +60,14 @@ export default class ViewerController {
 
                 this.model = await this.ifc.open(url,)
 
+                // Construcción de la jerarquía espacial IFC
                 this.spatialTree = new SpatialTreeService(this.model)
-                this.spatialTree.build()
-
+                this.spatialTreeData = this.spatialTree.build()
+                
                 return this.model
+        }
+        // Devuelve la jerarquía espacial ya construida
+        getSpatialTree() {
+                return this.spatialTreeData
         }
 }

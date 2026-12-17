@@ -1,5 +1,15 @@
 <template>
     <div class="ifcviewer-layout">
+        <div class="tree-panel">
+                <h3>Spatial Tree</h3>
+                <SpatialTreeNode
+                        v-if="spatialTree"
+                        :node="spatialTree"
+                        :selected-node="selectedTreeNode"
+                        @node-selected="onTreeNodeSelected"
+                />
+        </div>
+
         <div ref="viewerContainer" class="ifcviewer-root"></div>
 
         <div v-if="selectedEntity" class="properties-panel">
@@ -20,14 +30,18 @@
 <script>
 
 import ViewerController from '../ViewerController'
+import SpatialTreeNode from './SpatialTreeNode.vue'
 
 export default {
         name: 'ViewerApp',
-	
+        components: {SpatialTreeNode},
+
         data() {
                 return {
                         viewer: null,
+                        spatialTree: null,
                         selectedEntity: null,
+                        selectedTreeNode: null,
                 }
         },
 
@@ -47,7 +61,6 @@ export default {
         },
 
         mounted() {
-		
 		this.viewer = new ViewerController(
 		        this.$refs.viewerContainer,
 		)
@@ -125,6 +138,16 @@ export default {
                                 'MODEL REGISTERED',
                                 model.modelID,
                         )
+                        // Load spatial tree into Vue
+                        this.spatialTree = this.viewer.getSpatialTree()
+                        console.log(
+                                'SPATIAL TREE ROOT',
+                                this.spatialTree,
+                        )
+                        console.log(
+                                'FIRST CHILDREN',
+                                this.spatialTree.children,
+                        )
                 })
 		.catch((error) => {
 
@@ -140,6 +163,36 @@ export default {
                 console.log('Después del fetch')
                 console.log('==============================')
 		this.$emit('update:loaded', true)
+        },
+
+        methods: {
+                onTreeNodeSelected(node) {
+
+                        this.selectedTreeNode = node
+
+                        console.log('TREE NODE RAW',node)
+                        const entity =
+                                window.ifcModel.getLine(
+                                        node.expressID,
+                                        true,
+                                )
+                        console.log('TREE GETLINE',entity)
+
+                        console.log(
+                                JSON.stringify(
+                                        entity,
+                                        null,
+                                        2,
+                                )
+)
+
+                        console.log(
+                                'TREE ENTITY',
+                                entity,
+                        )
+
+                        this.selectedEntity = entity
+                }
         },
 }
 </script>
@@ -161,6 +214,14 @@ export default {
     flex: 1;
     min-width: 0;
     height: 100%;
+}
+
+.tree-panel {
+        width: 300px;
+        padding: 1rem;
+        overflow-y: auto;
+        background: #1e1e1e;
+        color: white;
 }
 
 .properties-panel {

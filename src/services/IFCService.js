@@ -117,12 +117,6 @@ export default class IFCService {
                                                 },
                                         )
 
-                                console.log(
-                                        'MESH MAP',
-                                        mesh.expressID,
-                                        placedGeometry.geometryExpressID,
-                                )        
-
                                 const threeMesh = new THREE.Mesh(
                                         bufferGeometry,
                                         material,

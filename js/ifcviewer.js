@@ -1,6 +1,58 @@
 /******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
+/***/ "./node_modules/babel-loader/lib/index.js!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/SpatialTreeNode.vue?vue&type=script&lang=js"
+/*!************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/SpatialTreeNode.vue?vue&type=script&lang=js ***!
+  \************************************************************************************************************************************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
+  name: 'SpatialTreeNode',
+  props: {
+    node: {
+      type: Object,
+      required: true
+    },
+    selectedNode: {
+      type: Object,
+      default: null
+    }
+  },
+  data() {
+    return {
+      expanded: true
+    };
+  },
+  computed: {
+    hasChildren() {
+      var _this$node$children;
+      return ((_this$node$children = this.node.children) === null || _this$node$children === void 0 ? void 0 : _this$node$children.length) > 0;
+    },
+    isSelected() {
+      return this.selectedNode && this.selectedNode.expressID === this.node.expressID;
+    }
+  },
+  methods: {
+    toggle() {
+      if (!this.hasChildren) {
+        return;
+      }
+      this.expanded = !this.expanded;
+    },
+    selectNode() {
+      this.$emit('node-selected', this.node);
+    }
+  }
+});
+
+/***/ },
+
 /***/ "./node_modules/babel-loader/lib/index.js!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/ViewerApp.vue?vue&type=script&lang=js"
 /*!******************************************************************************************************************************************************************!*\
   !*** ./node_modules/babel-loader/lib/index.js!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/ViewerApp.vue?vue&type=script&lang=js ***!
@@ -13,13 +65,20 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
 /* harmony export */ });
 /* harmony import */ var _ViewerController__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../ViewerController */ "./src/ViewerController.js");
+/* harmony import */ var _SpatialTreeNode_vue__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./SpatialTreeNode.vue */ "./src/components/SpatialTreeNode.vue");
+
 
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = ({
   name: 'ViewerApp',
+  components: {
+    SpatialTreeNode: _SpatialTreeNode_vue__WEBPACK_IMPORTED_MODULE_1__["default"]
+  },
   data() {
     return {
       viewer: null,
-      selectedEntity: null
+      spatialTree: null,
+      selectedEntity: null,
+      selectedTreeNode: null
     };
   },
   props: {
@@ -78,6 +137,10 @@ __webpack_require__.r(__webpack_exports__);
       (_window$ifcModels = (_window = window).ifcModels) !== null && _window$ifcModels !== void 0 ? _window$ifcModels : _window.ifcModels = [];
       window.ifcModels.push(model);
       console.log('MODEL REGISTERED', model.modelID);
+      // Load spatial tree into Vue
+      this.spatialTree = this.viewer.getSpatialTree();
+      console.log('SPATIAL TREE ROOT', this.spatialTree);
+      console.log('FIRST CHILDREN', this.spatialTree.children);
     }).catch(error => {
       console.error('Error cargando IFC');
       console.error(error);
@@ -85,8 +148,68 @@ __webpack_require__.r(__webpack_exports__);
     console.log('Después del fetch');
     console.log('==============================');
     this.$emit('update:loaded', true);
+  },
+  methods: {
+    onTreeNodeSelected(node) {
+      this.selectedTreeNode = node;
+      console.log('TREE NODE RAW', node);
+      const entity = window.ifcModel.getLine(node.expressID, true);
+      console.log('TREE GETLINE', entity);
+      console.log(JSON.stringify(entity, null, 2));
+      console.log('TREE ENTITY', entity);
+      this.selectedEntity = entity;
+    }
   }
 });
+
+/***/ },
+
+/***/ "./node_modules/babel-loader/lib/index.js!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/SpatialTreeNode.vue?vue&type=template&id=2ac30be4&scoped=true"
+/*!***********************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/babel-loader/lib/index.js!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/SpatialTreeNode.vue?vue&type=template&id=2ac30be4&scoped=true ***!
+  \***********************************************************************************************************************************************************************************************************************************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   render: () => (/* binding */ render),
+/* harmony export */   staticRenderFns: () => (/* binding */ staticRenderFns)
+/* harmony export */ });
+var render = function render() {
+  var _vm = this,
+    _c = _vm._self._c;
+  return _c("div", {
+    staticClass: "tree-node"
+  }, [_c("div", {
+    staticClass: "tree-label",
+    class: {
+      selected: _vm.isSelected
+    },
+    on: {
+      click: _vm.selectNode,
+      dblclick: _vm.toggle
+    }
+  }, [_vm.hasChildren ? _c("span", [_vm._v("\n                        " + _vm._s(_vm.expanded ? "▼" : "▶") + "\n                ")]) : _c("span", [_vm._v("\n                        •\n                ")]), _vm._v("\n                " + _vm._s(_vm.node.name) + "\n        ")]), _vm._v(" "), _vm.expanded && _vm.hasChildren ? _c("div", {
+    staticClass: "tree-children"
+  }, _vm._l(_vm.node.children, function (child) {
+    return _c("SpatialTreeNode", {
+      key: child.expressID,
+      attrs: {
+        node: child,
+        "selected-node": _vm.selectedNode
+      },
+      on: {
+        "node-selected": function ($event) {
+          return _vm.$emit("node-selected", $event);
+        }
+      }
+    });
+  }), 1) : _vm._e()]);
+};
+var staticRenderFns = [];
+render._withStripped = true;
+
 
 /***/ },
 
@@ -109,6 +232,16 @@ var render = function render() {
   return _c("div", {
     staticClass: "ifcviewer-layout"
   }, [_c("div", {
+    staticClass: "tree-panel"
+  }, [_c("h3", [_vm._v("Spatial Tree")]), _vm._v(" "), _vm.spatialTree ? _c("SpatialTreeNode", {
+    attrs: {
+      node: _vm.spatialTree,
+      "selected-node": _vm.selectedTreeNode
+    },
+    on: {
+      "node-selected": _vm.onTreeNodeSelected
+    }
+  }) : _vm._e()], 1), _vm._v(" "), _c("div", {
     ref: "viewerContainer",
     staticClass: "ifcviewer-root"
   }), _vm._v(" "), _vm.selectedEntity ? _c("div", {
@@ -145,7 +278,14 @@ class ViewerController {
     this.three = new _services_ThreeService__WEBPACK_IMPORTED_MODULE_0__["default"](container);
     this.webIfc = new _services_WebIfcService__WEBPACK_IMPORTED_MODULE_1__["default"]();
     this.ifc = new _services_IFCService__WEBPACK_IMPORTED_MODULE_2__["default"](this.three, this.webIfc);
+
+    // Servicio encargado de construir la jerarquía espacial IFC
     this.spatialTree = null;
+
+    // Datos del árbol espacial consumibles por Vue
+    this.spatialTreeData = null;
+
+    // Callback de selección IFC
     this.onElementSelected = null;
     this.three.onElementSelected = entity => {
       if (this.onElementSelected) {
@@ -160,9 +300,15 @@ class ViewerController {
       this.started = true;
     }
     this.model = await this.ifc.open(url);
+
+    // Construcción de la jerarquía espacial IFC
     this.spatialTree = new _services_SpatialTreeService__WEBPACK_IMPORTED_MODULE_3__["default"](this.model);
-    this.spatialTree.build();
+    this.spatialTreeData = this.spatialTree.build();
     return this.model;
+  }
+  // Devuelve la jerarquía espacial ya construida
+  getSpatialTree() {
+    return this.spatialTreeData;
   }
 }
 
@@ -318,7 +464,6 @@ class IFCService {
           transparent: color.w < 1,
           opacity: color.w
         });
-        console.log('MESH MAP', mesh.expressID, placedGeometry.geometryExpressID);
         const threeMesh = new three__WEBPACK_IMPORTED_MODULE_3__.Mesh(bufferGeometry, material);
         threeMesh.userData.expressID = mesh.expressID;
         threeMesh.userData.modelID = model.modelID;
@@ -361,34 +506,87 @@ class SpatialTreeService {
   constructor(model) {
     this.model = model;
   }
+
+  // Creates a generic tree node
+  createNode(entity) {
+    var _entity$Name, _entity$Name$value, _entity$Name2;
+    console.log('CREATE NODE', entity.expressID, entity.type, (_entity$Name = entity.Name) === null || _entity$Name === void 0 ? void 0 : _entity$Name.value);
+    return {
+      expressID: entity.expressID,
+      type: entity.type,
+      name: (_entity$Name$value = (_entity$Name2 = entity.Name) === null || _entity$Name2 === void 0 ? void 0 : _entity$Name2.value) !== null && _entity$Name$value !== void 0 ? _entity$Name$value : entity.type,
+      children: []
+    };
+  }
   build() {
+    // Find IFC project root
+    const projectIDs = this.model.api.GetLineIDsWithType(this.model.modelID, web_ifc__WEBPACK_IMPORTED_MODULE_0__.IFCPROJECT);
+    if (projectIDs.size() === 0) {
+      return null;
+    }
+    const project = this.model.getProperties(projectIDs.get(0));
+    const root = this.createNode(project);
+
+    // Build lookup table:
+    // parentExpressID -> childExpressIDs
+    const childrenMap = new Map();
+    // Storey -> contained IFC elements
+    const containedMap = new Map();
     const relations = this.model.api.GetLineIDsWithType(this.model.modelID, web_ifc__WEBPACK_IMPORTED_MODULE_0__.IFCRELAGGREGATES);
-    console.log('RelAggregates:', relations.size());
-    const containedRelations = this.model.api.GetLineIDsWithType(this.model.modelID, web_ifc__WEBPACK_IMPORTED_MODULE_0__.IFCRELCONTAINEDINSPATIALSTRUCTURE);
-    console.log('RelContained:', containedRelations.size());
     for (let i = 0; i < relations.size(); i++) {
-      const id = relations.get(i);
-      const relation = this.model.getProperties(id);
-      console.log('RELATION', relation.expressID);
-      console.log('PARENT', relation.RelatingObject);
-      console.log('CHILDREN');
-      for (const child of relation.RelatedObjects) {
-        var _child$Name;
-        console.log(child.expressID, child.type, (_child$Name = child.Name) === null || _child$Name === void 0 ? void 0 : _child$Name.value);
-      }
+      const relation = this.model.getProperties(relations.get(i));
+      const parentID = relation.RelatingObject.expressID;
+      const childIDs = relation.RelatedObjects.map(child => child.expressID);
+      childrenMap.set(parentID, childIDs);
     }
-    for (let i = 0; i < Math.min(3, containedRelations.size()); i++) {
-      const relationId = containedRelations.get(i);
-      const relation = this.model.getProperties(relationId);
-      console.log('SPATIAL RELATION', relationId);
-      console.log(relation.RelatingStructure);
-      for (let j = 0; j < Math.min(10, relation.RelatedElements.length); j++) {
+
+    // Build lookup table:
+    // spatialStructureExpressID -> containedElements
+    const containedRelations = this.model.api.GetLineIDsWithType(this.model.modelID, web_ifc__WEBPACK_IMPORTED_MODULE_0__.IFCRELCONTAINEDINSPATIALSTRUCTURE);
+    for (let i = 0; i < containedRelations.size(); i++) {
+      var _relation$RelatingStr;
+      const relation = this.model.getProperties(containedRelations.get(i));
+      console.log('CONTAINED RELATION', relation);
+      const structureID = (_relation$RelatingStr = relation.RelatingStructure) === null || _relation$RelatingStr === void 0 ? void 0 : _relation$RelatingStr.expressID;
+      if (!structureID) {
+        continue;
+      }
+      const elementIDs = relation.RelatedElements.map(element => {
+        var _entity$Name3;
+        const entity = this.model.getProperties(element.expressID);
+        console.log('RELATED ELEMENT', element.expressID, entity === null || entity === void 0 ? void 0 : entity.type, entity === null || entity === void 0 || (_entity$Name3 = entity.Name) === null || _entity$Name3 === void 0 ? void 0 : _entity$Name3.value);
+        return element.expressID;
+      });
+      containedMap.set(structureID, elementIDs);
+    }
+
+    // Recursively expand hierarchy
+    const buildChildren = node => {
+      var _childrenMap$get, _containedMap$get;
+      const childIDs = (_childrenMap$get = childrenMap.get(node.expressID)) !== null && _childrenMap$get !== void 0 ? _childrenMap$get : [];
+      for (const childID of childIDs) {
         var _properties$Name;
-        const element = relation.RelatedElements[j];
-        const properties = this.model.getProperties(element.expressID);
-        console.log(properties.expressID, properties.type, (_properties$Name = properties.Name) === null || _properties$Name === void 0 ? void 0 : _properties$Name.value);
+        const entity = this.model.getProperties(childID);
+        const childNode = this.createNode(entity);
+        node.children.push(childNode);
+        buildChildren(childNode);
+        const properties = this.model.getProperties(childID);
+        console.log('TREE BUILD', childID, properties.type, (_properties$Name = properties.Name) === null || _properties$Name === void 0 ? void 0 : _properties$Name.value);
       }
-    }
+      // Attach contained IFC elements
+      const containedIDs = (_containedMap$get = containedMap.get(node.expressID)) !== null && _containedMap$get !== void 0 ? _containedMap$get : [];
+      for (const elementID of containedIDs) {
+        var _entity$Name4;
+        const entity = this.model.getProperties(elementID);
+        if (!entity) {
+          continue;
+        }
+        console.log('CONTAINED', entity.expressID, entity.type, (_entity$Name4 = entity.Name) === null || _entity$Name4 === void 0 ? void 0 : _entity$Name4.value);
+        node.children.push(this.createNode(entity));
+      }
+    };
+    buildChildren(root);
+    return root;
   }
 }
 
@@ -496,18 +694,9 @@ class ThreeService {
       this.controls.update();
     }
   }
-  onClick(event) {
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    this.mouse.x = (event.clientX - rect.left) / rect.width * 2 - 1;
-    this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    this.raycaster.setFromCamera(this.mouse, this.camera);
-    const intersections = this.raycaster.intersectObjects(this.scene.children, true);
-    if (intersections.length === 0) {
-      return;
-    }
-    const mesh = intersections[0].object;
-    const expressID = mesh.userData.expressID;
-    const modelID = mesh.userData.modelID;
+
+  // Highlights all meshes belonging to an IFC entity
+  selectExpressID(expressID) {
     if (expressID === this.selectedExpressID) {
       return;
     }
@@ -526,6 +715,23 @@ class ThreeService {
       currentMesh.userData.originalMaterial = currentMesh.material;
       currentMesh.material = this.highlightMaterial;
     }
+  }
+  onClick(event) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.mouse.x = (event.clientX - rect.left) / rect.width * 2 - 1;
+    this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.mouse, this.camera);
+    const intersections = this.raycaster.intersectObjects(this.scene.children, true);
+    if (intersections.length === 0) {
+      return;
+    }
+    const mesh = intersections[0].object;
+    const expressID = mesh.userData.expressID;
+    const modelID = mesh.userData.modelID;
+    if (expressID === this.selectedExpressID) {
+      return;
+    }
+    this.selectExpressID(expressID);
     const selectedEntity = window.ifcModels[modelID].getLine(expressID, true);
     if (this.onElementSelected) {
       this.onElementSelected(selectedEntity);
@@ -632,6 +838,45 @@ function registerViewer() {
 
 /***/ },
 
+/***/ "./node_modules/css-loader/dist/cjs.js!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/SpatialTreeNode.vue?vue&type=style&index=0&id=2ac30be4&scoped=true&lang=css"
+/*!**************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/css-loader/dist/cjs.js!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/SpatialTreeNode.vue?vue&type=style&index=0&id=2ac30be4&scoped=true&lang=css ***!
+  \**************************************************************************************************************************************************************************************************************************************************************/
+(module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_css_loader_dist_runtime_sourceMaps_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../node_modules/css-loader/dist/runtime/sourceMaps.js */ "./node_modules/css-loader/dist/runtime/sourceMaps.js");
+/* harmony import */ var _node_modules_css_loader_dist_runtime_sourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_css_loader_dist_runtime_sourceMaps_js__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony import */ var _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../node_modules/css-loader/dist/runtime/api.js */ "./node_modules/css-loader/dist/runtime/api.js");
+/* harmony import */ var _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(_node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1__);
+// Imports
+
+
+var ___CSS_LOADER_EXPORT___ = _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default()((_node_modules_css_loader_dist_runtime_sourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default()));
+// Module
+___CSS_LOADER_EXPORT___.push([module.id, `
+.tree-label[data-v-2ac30be4] {
+        cursor: pointer;
+        white-space: nowrap;
+}
+.tree-children[data-v-2ac30be4] {
+        padding-left: 1rem;
+}
+/* Selected tree node */
+.tree-label.selected[data-v-2ac30be4] {
+        background: #2d5a87;
+}
+`, "",{"version":3,"sources":["webpack://./src/components/SpatialTreeNode.vue"],"names":[],"mappings":";AA+EA;QACA,eAAA;QACA,mBAAA;AACA;AACA;QACA,kBAAA;AACA;AACA,uBAAA;AACA;QACA,mBAAA;AACA","sourcesContent":["<template>\n        <div class=\"tree-node\">\n                <div\n                        class=\"tree-label\"\n                        :class=\"{ selected: isSelected }\"\n                        @click=\"selectNode\"\n                        @dblclick=\"toggle\"\n                >\n                        <span v-if=\"hasChildren\">\n                                {{ expanded ? '▼' : '▶' }}\n                        </span>\n                        <span v-else>\n                                •\n                        </span>\n                        {{ node.name }}\n                </div>\n\n                <div\n                        v-if=\"expanded && hasChildren\"\n                        class=\"tree-children\"\n                >\n                        <SpatialTreeNode\n                                v-for=\"child in node.children\"\n                                :key=\"child.expressID\"\n                                :node=\"child\"\n                                :selected-node=\"selectedNode\"\n                                @node-selected=\"$emit('node-selected', $event)\"\n                        />\n                </div>\n        </div>\n</template>\n\n<script>\nexport default {\n        name: 'SpatialTreeNode',\n        props: {\n                node: {\n                        type: Object,\n                        required: true,\n                },\n                selectedNode: {\n                        type: Object,\n                        default: null,\n                },\n        },\n\n        data() {\n                return { expanded: true }\n        },\n\n        computed: {\n                hasChildren() {\n                        return this.node.children?.length > 0\n                },\n                isSelected() {\n                        return (\n                                this.selectedNode &&\n                                this.selectedNode.expressID === this.node.expressID\n                        )\n                },\n        },\n\n        methods: {\n                toggle() {\n                        if (!this.hasChildren) { return }\n                        this.expanded = !this.expanded\n                },\n\n                selectNode() {\n                        this.$emit(\n                                'node-selected',\n                                this.node,\n                        )\n                },\n        },\n}\n</script>\n\n<style scoped>\n.tree-label {\n        cursor: pointer;\n        white-space: nowrap;\n}\n.tree-children {\n        padding-left: 1rem;\n}\n/* Selected tree node */\n.tree-label.selected {\n        background: #2d5a87;\n}\n</style>"],"sourceRoot":""}]);
+// Exports
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
+
+
+/***/ },
+
 /***/ "./node_modules/css-loader/dist/cjs.js!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/ViewerApp.vue?vue&type=style&index=0&id=2e06c72f&scoped=true&lang=css"
 /*!********************************************************************************************************************************************************************************************************************************************************!*\
   !*** ./node_modules/css-loader/dist/cjs.js!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/ViewerApp.vue?vue&type=style&index=0&id=2e06c72f&scoped=true&lang=css ***!
@@ -666,6 +911,13 @@ ___CSS_LOADER_EXPORT___.push([module.id, `
     min-width: 0;
     height: 100%;
 }
+.tree-panel[data-v-2e06c72f] {
+        width: 300px;
+        padding: 1rem;
+        overflow-y: auto;
+        background: #1e1e1e;
+        color: white;
+}
 .properties-panel[data-v-2e06c72f] {
     width: 300px;
     padding: 1rem;
@@ -673,7 +925,7 @@ ___CSS_LOADER_EXPORT___.push([module.id, `
     background: #1e1e1e;
     color: white;
 }
-`, "",{"version":3,"sources":["webpack://./src/components/ViewerApp.vue"],"names":[],"mappings":";AAoJA;CAEA,wBAAA;AACA;AAEA;IACA,WAAA;IACA,YAAA;IACA,aAAA;AACA;AAEA;IACA,OAAA;IACA,YAAA;IACA,YAAA;AACA;AAEA;IACA,YAAA;IACA,aAAA;IACA,gBAAA;IACA,mBAAA;IACA,YAAA;AACA","sourcesContent":["<template>\n    <div class=\"ifcviewer-layout\">\n        <div ref=\"viewerContainer\" class=\"ifcviewer-root\"></div>\n\n        <div v-if=\"selectedEntity\" class=\"properties-panel\">\n            <h3>Propiedades IFC</h3>\n\n            <p><strong>ExpressID:</strong> {{ selectedEntity.expressID }}</p>\n            <p><strong>Nombre:</strong> {{ selectedEntity.Name?.value }}</p>\n            <p><strong>IFC Type:</strong> {{ selectedEntity.type }}</p>\n            <p><strong>ObjectType:</strong> {{ selectedEntity.ObjectType?.value }}</p>\n            <p><strong>Tag:</strong> {{ selectedEntity.Tag?.value }}</p>\n            <p><strong>GlobalId:</strong> {{ selectedEntity.GlobalId?.value }}</p>\n            <p><strong>PredefinedType:</strong> {{ selectedEntity.PredefinedType?.value }}</p>\n            <p><strong>Descripción:</strong> {{ selectedEntity.Description?.value }}</p>\n        </div>\n    </div>\n</template>\n\n<script>\n\nimport ViewerController from '../ViewerController'\n\nexport default {\n        name: 'ViewerApp',\n\t\n        data() {\n                return {\n                        viewer: null,\n                        selectedEntity: null,\n                }\n        },\n\n        props: {\n                fileInfo: {\n                        type: Object,\n                        default: null,\n                },\n                file: {\n                        type: Object,\n                        default: null,\n                },\n                files: {\n                        type: Array,\n                        default: () => [],\n                },\n        },\n\n        mounted() {\n\t\t\n\t\tthis.viewer = new ViewerController(\n\t\t        this.$refs.viewerContainer,\n\t\t)\n                this.viewer.onElementSelected = (\n                        entity,\n                ) => {\n                        console.log(\n                                'Entidad seleccionada:',\n                                entity,\n                        )\n                        this.selectedEntity = entity\n                }\n\n                console.log('ViewerApp mounted')\n                \n                // Eliminamos los botones nativos de navegación de Nextcloud Viewer\n                // para reservar los laterales a los paneles IFC (árbol y propiedades)\n                document.querySelector('button.prev')?.remove()\n                document.querySelector('button.next')?.remove()\n\n                const p = this.$props\n\n                console.log('active:', p.active)\n                console.log('basename:', p.basename)\n                console.log('filename:', p.filename)\n                console.log('mime:', p.mime)\n                console.log('fileid:', p.fileid)\n\n                console.log('source:', p.source)\n\n                console.log('file:')\n                console.dir(p.file)\n\n                console.log('fileInfo:')\n                console.dir(p.fileInfo)\n\n                console.log('files:')\n                console.dir(p.files)\n\n                console.log('fileList:')\n                console.dir(p.fileList)\n\n                console.log('==============================')\n                console.log('Antes del fetch')\n\n                if (!p.source) {\n                        console.error('No hay source')\n                        return\n                }\n\n                                console.log(\n                        'URL:',\n                        p.source,\n                )\n\n                this.viewer.open(\n\t\t      p.source,\n\t\t)\n                .then((model) => {\n\n                        console.log(\n                                'Modelo cargado:',\n                                model,\n                        )\n\n                        window.ifcModel = model\n\n                        window.ifcModels ??= []\n\n                        window.ifcModels.push(\n                                model,\n                        )\n\n                        console.log(\n                                'MODEL REGISTERED',\n                                model.modelID,\n                        )\n                })\n\t\t.catch((error) => {\n\n\t\t        console.error(\n\t\t                'Error cargando IFC',\n\t\t        )\n\n\t\t        console.error(\n\t\t                error,\n\t\t        )\n\t\t})\n\n                console.log('Después del fetch')\n                console.log('==============================')\n\t\tthis.$emit('update:loaded', true)\n        },\n}\n</script>\n\n<style scoped>\n\n:deep(button.prev),\n:deep(button.next) {\n\tdisplay: none !important;\n}\n\n.ifcviewer-layout {\n    width: 100%;\n    height: 100%;\n    display: flex;\n}\n\n.ifcviewer-root {\n    flex: 1;\n    min-width: 0;\n    height: 100%;\n}\n\n.properties-panel {\n    width: 300px;\n    padding: 1rem;\n    overflow-y: auto;\n    background: #1e1e1e;\n    color: white;\n}\n</style>\n"],"sourceRoot":""}]);
+`, "",{"version":3,"sources":["webpack://./src/components/ViewerApp.vue"],"names":[],"mappings":";AAyMA;CAEA,wBAAA;AACA;AAEA;IACA,WAAA;IACA,YAAA;IACA,aAAA;AACA;AAEA;IACA,OAAA;IACA,YAAA;IACA,YAAA;AACA;AAEA;QACA,YAAA;QACA,aAAA;QACA,gBAAA;QACA,mBAAA;QACA,YAAA;AACA;AAEA;IACA,YAAA;IACA,aAAA;IACA,gBAAA;IACA,mBAAA;IACA,YAAA;AACA","sourcesContent":["<template>\n    <div class=\"ifcviewer-layout\">\n        <div class=\"tree-panel\">\n                <h3>Spatial Tree</h3>\n                <SpatialTreeNode\n                        v-if=\"spatialTree\"\n                        :node=\"spatialTree\"\n                        :selected-node=\"selectedTreeNode\"\n                        @node-selected=\"onTreeNodeSelected\"\n                />\n        </div>\n\n        <div ref=\"viewerContainer\" class=\"ifcviewer-root\"></div>\n\n        <div v-if=\"selectedEntity\" class=\"properties-panel\">\n            <h3>Propiedades IFC</h3>\n\n            <p><strong>ExpressID:</strong> {{ selectedEntity.expressID }}</p>\n            <p><strong>Nombre:</strong> {{ selectedEntity.Name?.value }}</p>\n            <p><strong>IFC Type:</strong> {{ selectedEntity.type }}</p>\n            <p><strong>ObjectType:</strong> {{ selectedEntity.ObjectType?.value }}</p>\n            <p><strong>Tag:</strong> {{ selectedEntity.Tag?.value }}</p>\n            <p><strong>GlobalId:</strong> {{ selectedEntity.GlobalId?.value }}</p>\n            <p><strong>PredefinedType:</strong> {{ selectedEntity.PredefinedType?.value }}</p>\n            <p><strong>Descripción:</strong> {{ selectedEntity.Description?.value }}</p>\n        </div>\n    </div>\n</template>\n\n<script>\n\nimport ViewerController from '../ViewerController'\nimport SpatialTreeNode from './SpatialTreeNode.vue'\n\nexport default {\n        name: 'ViewerApp',\n        components: {SpatialTreeNode},\n\n        data() {\n                return {\n                        viewer: null,\n                        spatialTree: null,\n                        selectedEntity: null,\n                        selectedTreeNode: null,\n                }\n        },\n\n        props: {\n                fileInfo: {\n                        type: Object,\n                        default: null,\n                },\n                file: {\n                        type: Object,\n                        default: null,\n                },\n                files: {\n                        type: Array,\n                        default: () => [],\n                },\n        },\n\n        mounted() {\n\t\tthis.viewer = new ViewerController(\n\t\t        this.$refs.viewerContainer,\n\t\t)\n                this.viewer.onElementSelected = (\n                        entity,\n                ) => {\n                        console.log(\n                                'Entidad seleccionada:',\n                                entity,\n                        )\n                        this.selectedEntity = entity\n                }\n\n                console.log('ViewerApp mounted')\n                \n                // Eliminamos los botones nativos de navegación de Nextcloud Viewer\n                // para reservar los laterales a los paneles IFC (árbol y propiedades)\n                document.querySelector('button.prev')?.remove()\n                document.querySelector('button.next')?.remove()\n\n                const p = this.$props\n\n                console.log('active:', p.active)\n                console.log('basename:', p.basename)\n                console.log('filename:', p.filename)\n                console.log('mime:', p.mime)\n                console.log('fileid:', p.fileid)\n\n                console.log('source:', p.source)\n\n                console.log('file:')\n                console.dir(p.file)\n\n                console.log('fileInfo:')\n                console.dir(p.fileInfo)\n\n                console.log('files:')\n                console.dir(p.files)\n\n                console.log('fileList:')\n                console.dir(p.fileList)\n\n                console.log('==============================')\n                console.log('Antes del fetch')\n\n                if (!p.source) {\n                        console.error('No hay source')\n                        return\n                }\n\n                                console.log(\n                        'URL:',\n                        p.source,\n                )\n\n                this.viewer.open(\n\t\t      p.source,\n\t\t)\n                .then((model) => {\n\n                        console.log(\n                                'Modelo cargado:',\n                                model,\n                        )\n\n                        window.ifcModel = model\n\n                        window.ifcModels ??= []\n\n                        window.ifcModels.push(\n                                model,\n                        )\n\n                        console.log(\n                                'MODEL REGISTERED',\n                                model.modelID,\n                        )\n                        // Load spatial tree into Vue\n                        this.spatialTree = this.viewer.getSpatialTree()\n                        console.log(\n                                'SPATIAL TREE ROOT',\n                                this.spatialTree,\n                        )\n                        console.log(\n                                'FIRST CHILDREN',\n                                this.spatialTree.children,\n                        )\n                })\n\t\t.catch((error) => {\n\n\t\t        console.error(\n\t\t                'Error cargando IFC',\n\t\t        )\n\n\t\t        console.error(\n\t\t                error,\n\t\t        )\n\t\t})\n\n                console.log('Después del fetch')\n                console.log('==============================')\n\t\tthis.$emit('update:loaded', true)\n        },\n\n        methods: {\n                onTreeNodeSelected(node) {\n\n                        this.selectedTreeNode = node\n\n                        console.log('TREE NODE RAW',node)\n                        const entity =\n                                window.ifcModel.getLine(\n                                        node.expressID,\n                                        true,\n                                )\n                        console.log('TREE GETLINE',entity)\n\n                        console.log(\n                                JSON.stringify(\n                                        entity,\n                                        null,\n                                        2,\n                                )\n)\n\n                        console.log(\n                                'TREE ENTITY',\n                                entity,\n                        )\n\n                        this.selectedEntity = entity\n                }\n        },\n}\n</script>\n\n<style scoped>\n\n:deep(button.prev),\n:deep(button.next) {\n\tdisplay: none !important;\n}\n\n.ifcviewer-layout {\n    width: 100%;\n    height: 100%;\n    display: flex;\n}\n\n.ifcviewer-root {\n    flex: 1;\n    min-width: 0;\n    height: 100%;\n}\n\n.tree-panel {\n        width: 300px;\n        padding: 1rem;\n        overflow-y: auto;\n        background: #1e1e1e;\n        color: white;\n}\n\n.properties-panel {\n    width: 300px;\n    padding: 1rem;\n    overflow-y: auto;\n    background: #1e1e1e;\n    color: white;\n}\n</style>\n"],"sourceRoot":""}]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 
@@ -801,6 +1053,48 @@ module.exports = function (item) {
 
 /***/ },
 
+/***/ "./src/components/SpatialTreeNode.vue"
+/*!********************************************!*\
+  !*** ./src/components/SpatialTreeNode.vue ***!
+  \********************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _SpatialTreeNode_vue_vue_type_template_id_2ac30be4_scoped_true__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./SpatialTreeNode.vue?vue&type=template&id=2ac30be4&scoped=true */ "./src/components/SpatialTreeNode.vue?vue&type=template&id=2ac30be4&scoped=true");
+/* harmony import */ var _SpatialTreeNode_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./SpatialTreeNode.vue?vue&type=script&lang=js */ "./src/components/SpatialTreeNode.vue?vue&type=script&lang=js");
+/* harmony import */ var _SpatialTreeNode_vue_vue_type_style_index_0_id_2ac30be4_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./SpatialTreeNode.vue?vue&type=style&index=0&id=2ac30be4&scoped=true&lang=css */ "./src/components/SpatialTreeNode.vue?vue&type=style&index=0&id=2ac30be4&scoped=true&lang=css");
+/* harmony import */ var _node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! !../../node_modules/vue-loader/lib/runtime/componentNormalizer.js */ "./node_modules/vue-loader/lib/runtime/componentNormalizer.js");
+
+
+
+;
+
+
+/* normalize component */
+
+var component = (0,_node_modules_vue_loader_lib_runtime_componentNormalizer_js__WEBPACK_IMPORTED_MODULE_3__["default"])(
+  _SpatialTreeNode_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_1__["default"],
+  _SpatialTreeNode_vue_vue_type_template_id_2ac30be4_scoped_true__WEBPACK_IMPORTED_MODULE_0__.render,
+  _SpatialTreeNode_vue_vue_type_template_id_2ac30be4_scoped_true__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns,
+  false,
+  null,
+  "2ac30be4",
+  null
+  
+)
+
+/* hot reload */
+if (false) // removed by dead control flow
+{ var api; }
+component.options.__file = "src/components/SpatialTreeNode.vue"
+/* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (component.exports);
+
+/***/ },
+
 /***/ "./src/components/ViewerApp.vue"
 /*!**************************************!*\
   !*** ./src/components/ViewerApp.vue ***!
@@ -843,6 +1137,22 @@ component.options.__file = "src/components/ViewerApp.vue"
 
 /***/ },
 
+/***/ "./src/components/SpatialTreeNode.vue?vue&type=script&lang=js"
+/*!********************************************************************!*\
+  !*** ./src/components/SpatialTreeNode.vue?vue&type=script&lang=js ***!
+  \********************************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__)
+/* harmony export */ });
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_node_modules_vue_loader_lib_index_js_vue_loader_options_SpatialTreeNode_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../node_modules/babel-loader/lib/index.js!../../node_modules/vue-loader/lib/index.js??vue-loader-options!./SpatialTreeNode.vue?vue&type=script&lang=js */ "./node_modules/babel-loader/lib/index.js!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/SpatialTreeNode.vue?vue&type=script&lang=js");
+ /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (_node_modules_babel_loader_lib_index_js_node_modules_vue_loader_lib_index_js_vue_loader_options_SpatialTreeNode_vue_vue_type_script_lang_js__WEBPACK_IMPORTED_MODULE_0__["default"]); 
+
+/***/ },
+
 /***/ "./src/components/ViewerApp.vue?vue&type=script&lang=js"
 /*!**************************************************************!*\
   !*** ./src/components/ViewerApp.vue?vue&type=script&lang=js ***!
@@ -859,6 +1169,23 @@ __webpack_require__.r(__webpack_exports__);
 
 /***/ },
 
+/***/ "./src/components/SpatialTreeNode.vue?vue&type=template&id=2ac30be4&scoped=true"
+/*!**************************************************************************************!*\
+  !*** ./src/components/SpatialTreeNode.vue?vue&type=template&id=2ac30be4&scoped=true ***!
+  \**************************************************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   render: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_SpatialTreeNode_vue_vue_type_template_id_2ac30be4_scoped_true__WEBPACK_IMPORTED_MODULE_0__.render),
+/* harmony export */   staticRenderFns: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_SpatialTreeNode_vue_vue_type_template_id_2ac30be4_scoped_true__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
+/* harmony export */ });
+/* harmony import */ var _node_modules_babel_loader_lib_index_js_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_SpatialTreeNode_vue_vue_type_template_id_2ac30be4_scoped_true__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../node_modules/babel-loader/lib/index.js!../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../node_modules/vue-loader/lib/index.js??vue-loader-options!./SpatialTreeNode.vue?vue&type=template&id=2ac30be4&scoped=true */ "./node_modules/babel-loader/lib/index.js!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/SpatialTreeNode.vue?vue&type=template&id=2ac30be4&scoped=true");
+
+
+/***/ },
+
 /***/ "./src/components/ViewerApp.vue?vue&type=template&id=2e06c72f&scoped=true"
 /*!********************************************************************************!*\
   !*** ./src/components/ViewerApp.vue?vue&type=template&id=2e06c72f&scoped=true ***!
@@ -872,6 +1199,23 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   staticRenderFns: () => (/* reexport safe */ _node_modules_babel_loader_lib_index_js_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_ViewerApp_vue_vue_type_template_id_2e06c72f_scoped_true__WEBPACK_IMPORTED_MODULE_0__.staticRenderFns)
 /* harmony export */ });
 /* harmony import */ var _node_modules_babel_loader_lib_index_js_node_modules_vue_loader_lib_loaders_templateLoader_js_ruleSet_1_rules_2_node_modules_vue_loader_lib_index_js_vue_loader_options_ViewerApp_vue_vue_type_template_id_2e06c72f_scoped_true__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../node_modules/babel-loader/lib/index.js!../../node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!../../node_modules/vue-loader/lib/index.js??vue-loader-options!./ViewerApp.vue?vue&type=template&id=2e06c72f&scoped=true */ "./node_modules/babel-loader/lib/index.js!./node_modules/vue-loader/lib/loaders/templateLoader.js??ruleSet[1].rules[2]!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/ViewerApp.vue?vue&type=template&id=2e06c72f&scoped=true");
+
+
+/***/ },
+
+/***/ "./src/components/SpatialTreeNode.vue?vue&type=style&index=0&id=2ac30be4&scoped=true&lang=css"
+/*!****************************************************************************************************!*\
+  !*** ./src/components/SpatialTreeNode.vue?vue&type=style&index=0&id=2ac30be4&scoped=true&lang=css ***!
+  \****************************************************************************************************/
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony import */ var _node_modules_vue_style_loader_index_js_node_modules_css_loader_dist_cjs_js_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_vue_loader_lib_index_js_vue_loader_options_SpatialTreeNode_vue_vue_type_style_index_0_id_2ac30be4_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! -!../../node_modules/vue-style-loader/index.js!../../node_modules/css-loader/dist/cjs.js!../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../node_modules/vue-loader/lib/index.js??vue-loader-options!./SpatialTreeNode.vue?vue&type=style&index=0&id=2ac30be4&scoped=true&lang=css */ "./node_modules/vue-style-loader/index.js!./node_modules/css-loader/dist/cjs.js!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/SpatialTreeNode.vue?vue&type=style&index=0&id=2ac30be4&scoped=true&lang=css");
+/* harmony import */ var _node_modules_vue_style_loader_index_js_node_modules_css_loader_dist_cjs_js_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_vue_loader_lib_index_js_vue_loader_options_SpatialTreeNode_vue_vue_type_style_index_0_id_2ac30be4_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(_node_modules_vue_style_loader_index_js_node_modules_css_loader_dist_cjs_js_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_vue_loader_lib_index_js_vue_loader_options_SpatialTreeNode_vue_vue_type_style_index_0_id_2ac30be4_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_0__);
+/* harmony reexport (unknown) */ var __WEBPACK_REEXPORT_OBJECT__ = {};
+/* harmony reexport (unknown) */ for(const __WEBPACK_IMPORT_KEY__ in _node_modules_vue_style_loader_index_js_node_modules_css_loader_dist_cjs_js_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_vue_loader_lib_index_js_vue_loader_options_SpatialTreeNode_vue_vue_type_style_index_0_id_2ac30be4_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_0__) if(__WEBPACK_IMPORT_KEY__ !== "default") __WEBPACK_REEXPORT_OBJECT__[__WEBPACK_IMPORT_KEY__] = () => _node_modules_vue_style_loader_index_js_node_modules_css_loader_dist_cjs_js_node_modules_vue_loader_lib_loaders_stylePostLoader_js_node_modules_vue_loader_lib_index_js_vue_loader_options_SpatialTreeNode_vue_vue_type_style_index_0_id_2ac30be4_scoped_true_lang_css__WEBPACK_IMPORTED_MODULE_0__[__WEBPACK_IMPORT_KEY__]
+/* harmony reexport (unknown) */ __webpack_require__.d(__webpack_exports__, __WEBPACK_REEXPORT_OBJECT__);
 
 
 /***/ },
@@ -1001,6 +1345,28 @@ function normalizeComponent(
   }
 }
 
+
+/***/ },
+
+/***/ "./node_modules/vue-style-loader/index.js!./node_modules/css-loader/dist/cjs.js!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/SpatialTreeNode.vue?vue&type=style&index=0&id=2ac30be4&scoped=true&lang=css"
+/*!*******************************************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** ./node_modules/vue-style-loader/index.js!./node_modules/css-loader/dist/cjs.js!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/SpatialTreeNode.vue?vue&type=style&index=0&id=2ac30be4&scoped=true&lang=css ***!
+  \*******************************************************************************************************************************************************************************************************************************************************************************************************/
+(module, __unused_webpack_exports, __webpack_require__) {
+
+// style-loader: Adds some css to the DOM by adding a <style> tag
+
+// load the styles
+var content = __webpack_require__(/*! !!../../node_modules/css-loader/dist/cjs.js!../../node_modules/vue-loader/lib/loaders/stylePostLoader.js!../../node_modules/vue-loader/lib/index.js??vue-loader-options!./SpatialTreeNode.vue?vue&type=style&index=0&id=2ac30be4&scoped=true&lang=css */ "./node_modules/css-loader/dist/cjs.js!./node_modules/vue-loader/lib/loaders/stylePostLoader.js!./node_modules/vue-loader/lib/index.js??vue-loader-options!./src/components/SpatialTreeNode.vue?vue&type=style&index=0&id=2ac30be4&scoped=true&lang=css");
+if(content.__esModule) content = content.default;
+if(typeof content === 'string') content = [[module.id, content, '']];
+if(content.locals) module.exports = content.locals;
+// add the styles to the DOM
+var add = (__webpack_require__(/*! !../../node_modules/vue-style-loader/lib/addStylesClient.js */ "./node_modules/vue-style-loader/lib/addStylesClient.js")["default"])
+var update = add("cd2f36a0", content, false, {});
+// Hot Module Replacement
+if(false) // removed by dead control flow
+{}
 
 /***/ },
 

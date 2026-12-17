@@ -19,6 +19,7 @@ class Application extends App implements IBootstrap {
     }
 
     public function register(IRegistrationContext $context): void {
+        $context->registerEventListener(\OCP\Security\CSP\AddContentSecurityPolicyEvent::class, \OCA\IfcViewer\Listener\WasmCspListener::class);
         $context->registerEventListener(
             LoadViewer::class,
             LoadViewerListener::class
