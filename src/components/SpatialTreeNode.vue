@@ -90,6 +90,8 @@ export default {
 }
 /* Selected tree node */
 .tree-label.selected {
-        background: #2d5a87;
+        background: var(--ifc-accent);
+        color: var(--ifc-accent-text);
+        border-radius: 4px;
 }
 </style>

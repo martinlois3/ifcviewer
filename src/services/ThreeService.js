@@ -1,5 +1,10 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { nextcloudColor } from './theme'
+
+// En tema claro, ningún material puede ser más luminoso que esto (luminancia lineal):
+// los blancos, grises claros y amarillos del IFC desaparecerían contra el fondo.
+const LIGHT_THEME_MAX_LUMINANCE = 0.2
 
 export default class ThreeService {
 
@@ -22,6 +27,47 @@ export default class ThreeService {
 		this.resizeObserver = null
 		this.selectedExpressID = null
 		this.onElementSelected = null
+		this.theme = 'dark'
+		this.pointerDown = null
+	}
+
+	setTheme(theme) {
+		this.theme = theme
+		if (!this.scene) {return}
+		const light = theme === 'light'
+		this.scene.background.set(light ? 0xeef1f4 : 0x202020)
+
+		const materials = new Set()
+		for (const meshes of this.meshesByExpressID.values()) {
+			for (const mesh of meshes) {
+				materials.add(mesh.material === this.highlightMaterial
+					? mesh.userData.originalMaterial
+					: mesh.material)
+			}
+		}
+		for (const material of materials) {
+			material.userData.ifcColor ??= material.color.clone()
+			const color = material.color.copy(material.userData.ifcColor)
+			const luminance = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b
+			if (light && luminance > LIGHT_THEME_MAX_LUMINANCE) {
+				color.multiplyScalar(LIGHT_THEME_MAX_LUMINANCE / luminance)
+			}
+		}
+
+		// Resaltado con el color de Nextcloud, ajustado para que destaque sobre el fondo
+		const rgb = nextcloudColor('--color-primary-element') || [0, 103, 158]
+		const highlight = new THREE.Color().setRGB(
+			rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace,
+		)
+		const hsl = highlight.getHSL({}, THREE.SRGBColorSpace)
+		highlight.setHSL(
+			hsl.h,
+			hsl.s < 0.08 ? hsl.s : Math.max(hsl.s, 0.85),
+			light ? 0.42 : 0.6,
+			THREE.SRGBColorSpace,
+		)
+		this.highlightMaterial.color.copy(highlight)
+		this.highlightMaterial.emissive.copy(highlight).multiplyScalar(0.45)
 	}
 
 	init() {
@@ -81,6 +127,11 @@ export default class ThreeService {
 
 		this.controls.minDistance = 0.1
 		this.controls.maxDistance = 10000
+
+		// Girar o desplazar el modelo acaba en un "click": no debe seleccionar nada
+		this.renderer.domElement.addEventListener('pointerdown', (event) => {
+			this.pointerDown = { x: event.clientX, y: event.clientY }
+		}, true)
 
 		this.renderer.domElement.addEventListener(
         'click',
@@ -173,6 +224,8 @@ export default class ThreeService {
 	}
 
 	onClick(event) {
+		const down = this.pointerDown
+		if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6) {return}
         const rect = this.renderer.domElement.getBoundingClientRect()
         this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
         this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
@@ -184,8 +237,7 @@ export default class ThreeService {
 		const expressID = mesh.userData.expressID
 		
 		const modelID = mesh.userData.modelID
-		if (expressID === this.selectedExpressID) {return}
-
+		// Se avisa aunque sea el mismo elemento, para poder reabrir Propiedades
 		this.selectExpressID(expressID)
 		
 		const selectedEntity = window.ifcModels[modelID].getLine(expressID, true)
