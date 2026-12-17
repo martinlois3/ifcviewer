@@ -16,6 +16,20 @@ export default class IFCService {
                 this.webIfc = webIfcService
                 this.api = null
 		this.geometryBuilder = new GeometryBuilder()
+                this.materials = new Map()
+                this.onProgress = () => {}
+        }
+
+        getMaterial(color) {
+                const key = [color.x, color.y, color.z, color.w].join(',')
+                if (!this.materials.has(key)) {
+                        this.materials.set(key, new THREE.MeshStandardMaterial({
+                                color: new THREE.Color(color.x, color.y, color.z),
+                                transparent: color.w < 1,
+                                opacity: color.w,
+                        }))
+                }
+                return this.materials.get(key)
         }
 
         async open(
@@ -44,17 +58,40 @@ export default class IFCService {
                                 `HTTP ${response.status}`,
                         )
                 }
-                const blob = await response.blob()
-                const buffer = await blob.arrayBuffer()
+                const buffer = await this.readBody(response)
+                this.onProgress({ phase: 'process' })
+                // Deja que el navegador pinte el aviso antes del trabajo pesado
+                await new Promise((resolve) => setTimeout(resolve, 50))
                 return this.load(
                         buffer,
                 )
         }
 
+        async readBody(response) {
+                const total = Number(response.headers.get('Content-Length')) || 0
+                if (!response.body || !total) {
+                        this.onProgress({ phase: 'download', percent: null })
+                        return response.arrayBuffer()
+                }
+                const reader = response.body.getReader()
+                const chunks = []
+                let received = 0
+                for (;;) {
+                        const { done, value } = await reader.read()
+                        if (done) { break }
+                        chunks.push(value)
+                        received += value.length
+                        this.onProgress({
+                                phase: 'download',
+                                percent: Math.min(100, Math.round(received / total * 100)),
+                        })
+                }
+                return new Blob(chunks).arrayBuffer()
+        }
+
         async load(buffer) {
                 if (!this.api) {
                         this.api = await this.webIfc.get()
-	                this.webIfc.dumpAPI()
                 }
 
 		const data = new Uint8Array(
@@ -70,7 +107,6 @@ export default class IFCService {
                         modelID,
                 )
 
-// TODO: Extract IFC geometry and send meshes to ThreeService
                 this.webIfc.streamAllMeshes(
                         model.getID(),
                         (mesh) => {
@@ -102,20 +138,9 @@ export default class IFCService {
                                         indexArray,
                                 )
 
-				const color = placedGeometry.color
-
-                                const material =
-                                        new THREE.MeshStandardMaterial(
-                                                {
-                                                        color: new THREE.Color(
-                                                                color.x,
-                                                                color.y,
-                                                                color.z,
-                                                        ),
-                                                        transparent: color.w < 1,
-                                                        opacity: color.w,
-                                                },
-                                        )
+                                const material = this.getMaterial(
+                                        placedGeometry.color,
+                                )
 
                                 const threeMesh = new THREE.Mesh(
                                         bufferGeometry,
@@ -159,18 +184,13 @@ export default class IFCService {
 				        true,
 				)
 
-                                const worldBox = new THREE.Box3()
-
-                                worldBox.setFromObject(
-                                        threeMesh,
-                                )
-
 				this.three.addMesh(
 				       threeMesh,
 				)
 				}
                         },
                 )
+                this.three.fitCamera()
                 return model
         }
 }

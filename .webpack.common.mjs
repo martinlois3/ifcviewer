@@ -10,6 +10,7 @@ export default {
 
 	entry: {
 		ifcviewer: './src/js/main.js',
+		'ifcviewer-public': './src/js/public.js',
 	},
 
 	output: {

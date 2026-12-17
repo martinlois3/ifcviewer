@@ -13,6 +13,4 @@ export function registerViewer() {
 
 	window._oca_viewer_handlers = window._oca_viewer_handlers || []
 	window._oca_viewer_handlers.push(handler)
-
-	console.log('IFC Viewer handler queued')
 }

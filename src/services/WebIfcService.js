@@ -42,10 +42,6 @@ export default class WebIfcService {
 
                 await api.Init()
 
-                console.log(
-                        'Web-IFC inicializado correctamente',
-                )
-
                 this.api = api
 
                 return api
@@ -94,18 +90,6 @@ export default class WebIfcService {
                 this.api.StreamAllMeshes(
                         modelID,
                         callback,
-                )
-
-        }
-
-        dumpAPI() {
-
-                console.log(
-                        Object.getOwnPropertyNames(
-                                Object.getPrototypeOf(
-                                        this.api,
-                                ),
-                        ),
                 )
 
         }

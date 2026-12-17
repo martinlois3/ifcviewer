@@ -19,6 +19,7 @@ export default class ThreeService {
 		this.highlightMaterial = null
 
 		this.meshesByExpressID = new Map()
+		this.resizeObserver = null
 		this.selectedExpressID = null
 		this.onElementSelected = null
 	}
@@ -50,7 +51,11 @@ export default class ThreeService {
 			this.container.clientHeight,
 		)
 
+		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
 		this.container.appendChild(this.renderer.domElement)
+
+		this.resizeObserver = new ResizeObserver(() => this.resize())
+		this.resizeObserver.observe(this.container)
 
 		this.controls = new OrbitControls(
 		        this.camera,
@@ -84,11 +89,16 @@ export default class ThreeService {
 	}
 
 	addMesh(mesh) {
-        this.scene.add(mesh)
-		this.scene.updateMatrixWorld(true)
-		const worldBox = new THREE.Box3()
-	        .setFromObject(this.scene)
-        this.fitCamera()
+		this.scene.add(mesh)
+	}
+
+	resize() {
+		const width = this.container.clientWidth
+		const height = this.container.clientHeight
+		if (!width || !height) {return}
+		this.camera.aspect = width / height
+		this.camera.updateProjectionMatrix()
+		this.renderer.setSize(width, height)
 	}
 
 	removeMesh(mesh) {
@@ -110,23 +120,32 @@ export default class ThreeService {
 		this.animate()
 	}
 
+	// Encuadra el modelo completo en planta, ajustado a la forma de la pantalla.
+	// Se llama una sola vez, al terminar de cargar la geometría.
 	fitCamera() {
-		const box = new THREE.Box3().setFromObject(this.scene)
+		this.scene.updateMatrixWorld(true)
+		const box = new THREE.Box3()
+		for (const meshes of this.meshesByExpressID.values()) {
+			for (const mesh of meshes) {box.expandByObject(mesh)}
+		}
 		if (box.isEmpty()) {return}
 
-		const center = new THREE.Vector3()
-		const size = new THREE.Vector3()
+		const center = box.getCenter(new THREE.Vector3())
+		const size = box.getSize(new THREE.Vector3())
 
-		box.getCenter(center)
-		box.getSize(size)
+		const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))
+		const fitDepth = (size.z / 2) / tan
+		const fitWidth = (size.x / 2) / (tan * this.camera.aspect)
+		const distance = Math.max(fitDepth, fitWidth, 1) * 1.12 + size.y / 2
 
-		const maxSize = Math.max(size.x, size.y, size.z)
-
-		this.camera.position.set(center.x, center.y + maxSize * 2, center.z)
+		this.camera.near = Math.max(distance / 10000, 0.01)
+		this.camera.far = Math.max(distance * 100, 1000)
+		this.camera.updateProjectionMatrix()
+		this.camera.position.set(center.x, center.y + distance, center.z)
 		this.camera.lookAt(center)
 		if (this.controls) {
-		        this.controls.target.copy(center)
-		        this.controls.update()
+			this.controls.target.copy(center)
+			this.controls.update()
 		}
 	}
 
@@ -178,6 +197,8 @@ export default class ThreeService {
 
 	dispose() {
 		if (this.animationId) {cancelAnimationFrame(this.animationId)}
+		if (this.resizeObserver) {this.resizeObserver.disconnect()}
+		if (this.controls) {this.controls.dispose()}
 		if (this.renderer) {this.renderer.dispose()}
 	}
 }

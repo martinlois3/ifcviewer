@@ -1,114 +1,65 @@
-import { IFCPROJECT,
-        IFCRELAGGREGATES,
-        IFCRELCONTAINEDINSPATIALSTRUCTURE
- } from 'web-ifc'
+import {
+	IFCPROJECT,
+	IFCRELAGGREGATES,
+	IFCRELCONTAINEDINSPATIALSTRUCTURE,
+} from 'web-ifc'
 
 export default class SpatialTreeService {
 
-        constructor(model) {
-                this.model = model
-        }
+	constructor(model) {
+		this.model = model
+	}
 
-        // Creates a generic tree node
-        createNode(entity) {
-                console.log(
-                        'CREATE NODE',
-                        entity.expressID,
-                        entity.type,
-                        entity.Name?.value,
-                )
-                return {
-                        expressID: entity.expressID,
-                        type: entity.type,
-                        name: entity.Name?.value ?? entity.type,
-                        children: [],
-                }
-        }
+	createNode(entity) {
+		return {
+			expressID: entity.expressID,
+			type: entity.type,
+			name: entity.Name?.value ?? entity.type,
+			children: [],
+		}
+	}
 
-        build() {
-                
-                // Find IFC project root
-                const projectIDs = this.model.api.GetLineIDsWithType(
-                        this.model.modelID,
-                        IFCPROJECT,
-                )
-                if (projectIDs.size() === 0) { return null }
-                
-                const project = this.model.getProperties( projectIDs.get(0) )
-                const root = this.createNode(project)
+	// parentExpressID -> [childExpressIDs], leyendo solo las referencias
+	buildMap(relationType, parentKey, childrenKey) {
+		const map = new Map()
+		const ids = this.model.api.GetLineIDsWithType(this.model.modelID, relationType)
+		for (let i = 0; i < ids.size(); i++) {
+			const relation = this.model.getLine(ids.get(i))
+			const parentID = relation[parentKey]?.value
+			if (!parentID) { continue }
+			const children = map.get(parentID) ?? []
+			for (const ref of relation[childrenKey] ?? []) {
+				children.push(ref.value)
+			}
+			map.set(parentID, children)
+		}
+		return map
+	}
 
-                // Build lookup table:
-                // parentExpressID -> childExpressIDs
-                const childrenMap = new Map()
-                // Storey -> contained IFC elements
-                const containedMap = new Map()
-                const relations = this.model.api.GetLineIDsWithType(
-                        this.model.modelID,
-                        IFCRELAGGREGATES,
-                )
-                for (let i = 0; i < relations.size(); i++) {
-                        const relation = this.model.getProperties(relations.get(i))
-                        const parentID = relation.RelatingObject.expressID
-                        const childIDs = relation.RelatedObjects.map(child => child.expressID)
-                        childrenMap.set(parentID, childIDs)
-                }
-                
-                // Build lookup table:
-                // spatialStructureExpressID -> containedElements
-                const containedRelations = this.model.api.GetLineIDsWithType( this.model.modelID, IFCRELCONTAINEDINSPATIALSTRUCTURE )
-                for (let i = 0; i < containedRelations.size(); i++) {
-                        const relation = this.model.getProperties( containedRelations.get(i) )
-                        console.log('CONTAINED RELATION',relation)
-                        const structureID = relation.RelatingStructure?.expressID
-                        if (!structureID) { continue }
+	build() {
+		const projectIDs = this.model.api.GetLineIDsWithType(
+			this.model.modelID,
+			IFCPROJECT,
+		)
+		if (projectIDs.size() === 0) { return null }
 
-                const elementIDs = relation.RelatedElements.map(
-                                element => {
-                                        const entity = this.model.getProperties(element.expressID)
-                                        console.log(
-                                                'RELATED ELEMENT',
-                                                element.expressID,
-                                                entity?.type,
-                                                entity?.Name?.value,
-                                        )
-                                        return element.expressID
-                                },
-                        )
-                        containedMap.set(
-                                structureID,
-                                elementIDs,
-                        )
-                }
+		const root = this.createNode(this.model.getLine(projectIDs.get(0)))
+		const childrenMap = this.buildMap(IFCRELAGGREGATES, 'RelatingObject', 'RelatedObjects')
+		const containedMap = this.buildMap(IFCRELCONTAINEDINSPATIALSTRUCTURE, 'RelatingStructure', 'RelatedElements')
 
-                // Recursively expand hierarchy
-                const buildChildren = (node) => {
-                        const childIDs = childrenMap.get(node.expressID) ?? []
-                        for (const childID of childIDs) {
-                                const entity = this.model.getProperties(childID)
-                                const childNode = this.createNode(entity)
-                                node.children.push(childNode)
-                                buildChildren(childNode)
-                                const properties =
-                                        this.model.getProperties(
-                                                childID,
-                                        )
-                                console.log(
-                                        'TREE BUILD',
-                                        childID,
-                                        properties.type,
-                                        properties.Name?.value,
-                                )
-                        }
-                        // Attach contained IFC elements
-                        const containedIDs = containedMap.get(node.expressID) ?? []
-                        for (const elementID of containedIDs) {
-                                const entity = this.model.getProperties(elementID)
-                                if (!entity) { continue }
-                                console.log('CONTAINED', entity.expressID, entity.type, entity.Name?.value)
-                                node.children.push(this.createNode(entity))
-                        }
-                }
-                buildChildren(root)
-                return root
-        }
+		const buildChildren = (node) => {
+			for (const childID of childrenMap.get(node.expressID) ?? []) {
+				const childNode = this.createNode(this.model.getLine(childID))
+				node.children.push(childNode)
+				buildChildren(childNode)
+			}
+			for (const elementID of containedMap.get(node.expressID) ?? []) {
+				const entity = this.model.getLine(elementID)
+				if (!entity) { continue }
+				node.children.push(this.createNode(entity))
+			}
+		}
+		buildChildren(root)
+		return root
+	}
 }

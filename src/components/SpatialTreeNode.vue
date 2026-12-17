@@ -6,7 +6,7 @@
                         @click="selectNode"
                         @dblclick="toggle"
                 >
-                        <span v-if="hasChildren">
+                        <span v-if="hasChildren" class="tree-arrow" @click.stop="toggle">
                                 {{ expanded ? '▼' : '▶' }}
                         </span>
                         <span v-else>
@@ -80,6 +80,10 @@ export default {
 .tree-label {
         cursor: pointer;
         white-space: nowrap;
+}
+.tree-arrow {
+        display: inline-block;
+        min-width: 1.4em;
 }
 .tree-children {
         padding-left: 1rem;
