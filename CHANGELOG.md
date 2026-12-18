@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0] - 2026-12-18
+
+### Added
+
+- Exportar a CSV o "hoja de datos" (.xlsx) las propiedades del elemento seleccionado (conjunto, propiedad, valor).
+- "Exportar lo visible" en Visibilidad: una fila por elemento visible (ExpressID, GlobalId, nombre, tipo IFC, disciplina, planta, sistema y las propiedades de Identificación y Características; las numéricas como números, con la unidad en la cabecera). Con barra de progreso y Esc para cancelar.
+- El CSV usa UTF-8 con BOM y ";" como separador cuando el idioma usa coma decimal.
+
 ## [0.7.0] - 2026-12-18
 
 ### Added

@@ -44,6 +44,15 @@
 						<p class="discipline">
 							{{ propertyView.discipline }} · {{ propertyView.className }}
 						</p>
+						<div class="export-row">
+							<span>{{ t('export') }}:</span>
+							<button type="button" @click="exportSelection('csv')">
+								{{ t('exportCsv') }}
+							</button>
+							<button type="button" @click="exportSelection('sheet')">
+								{{ t('exportSheet') }}
+							</button>
+						</div>
 						<template v-for="group in propertyView.groups">
 							<h4 :key="group.title">
 								{{ group.title }}
@@ -142,6 +151,15 @@
 							</button>
 						</li>
 					</ul>
+					<div class="export-row export-visible">
+						<span>{{ t('exportVisible') }}:</span>
+						<button type="button" :disabled="!!exporting" @click="exportVisible('csv')">
+							{{ t('exportCsv') }}
+						</button>
+						<button type="button" :disabled="!!exporting" @click="exportVisible('sheet')">
+							{{ t('exportSheet') }}
+						</button>
+					</div>
 				</div>
 			</section>
 
@@ -335,6 +353,7 @@ import { t } from '../i18n'
 import { initialTheme, saveTheme } from '../services/theme'
 import { buildPropertyView } from '../services/PropertiesService'
 import { buildVisibilityIndex, classLabel } from '../services/VisibilityService'
+import { elementsTable, saveTable, selectionTable } from '../services/ExportService'
 
 const SQUARE = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1"/>`
 const CUBE = '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/>'
@@ -402,6 +421,7 @@ export default {
 			isolated: null,
 			ghost: false,
 			activeTool: null,
+			exporting: false,
 			measuring: false,
 			measureCount: 0,
 			measurePending: false,
@@ -439,6 +459,11 @@ export default {
 		}
 		// Esc: primero cancela el punto a medias, después cierra la herramienta (y no cierra el visor)
 		this._onKeydown = (event) => {
+			if (event.key === 'Escape' && this.exporting) {
+				event.stopPropagation()
+				this._exportCancel = true
+				return
+			}
 			if (event.key !== 'Escape' || !this.activeTool) { return }
 			event.stopPropagation()
 			if (this.measurePending) {
@@ -556,6 +581,53 @@ export default {
 			this.visOpen = !this.visOpen
 			if (this.visOpen) { this.viewsOpen = false }
 			if (this.visOpen && compactScreen()) { this.treeOpen = false; this.propsOpen = false }
+		},
+
+		// --- Exportación --------------------------------------------------
+
+		exportBaseName(suffix) {
+			const name = (this.fileInfo?.basename || this.file?.basename || 'ifcviewer').replace(/\.[^.]+$/, '')
+			return `${name}-${suffix}`.replace(/[^\p{L}\p{N} ._-]/gu, '')
+		},
+
+		exportSelection(format) {
+			if (!this.propertyView) { return }
+			const id = this.selectedEntity?.expressID ?? ''
+			saveTable(selectionTable(this.propertyView, t), format, this.exportBaseName(`${t('exportFileElement')}-${id}`), t('exportFileElement'))
+		},
+
+		async exportVisible(format) {
+			const records = this._visRecords
+			if (!records || this.exporting) { return }
+			const isVisible = this._isVisible
+			const ids = [...records.keys()].filter((id) => !isVisible || isVisible(id))
+			if (ids.length === 0) { return }
+			const containerNames = new Map(this.visLists.container.map((item) => [item.key, item.name]))
+			this.exporting = true
+			this._exportCancel = false
+			this.percent = 0
+			this.status = `${t('exporting')} 0 / ${ids.length} (${t('exportEsc')})`
+			try {
+				const table = await elementsTable({
+					model: window.ifcModel,
+					ids,
+					records,
+					containerNames,
+					t,
+					onProgress: (done, total) => {
+						this.percent = Math.round(done / total * 100)
+						this.status = `${t('exporting')} ${done} / ${total} (${t('exportEsc')})`
+					},
+					isCancelled: () => this._exportCancel,
+				})
+				if (table) { saveTable(table, format, this.exportBaseName(t('exportFileElements')), t('exportFileElements')) }
+			} catch (error) {
+				console.error('Error exportando', error)
+			} finally {
+				this.exporting = false
+				this.percent = null
+				this.status = null
+			}
 		},
 
 		// --- Herramientas: medición y plano de corte ----------------------
@@ -688,6 +760,7 @@ export default {
 				const r = records.get(id)
 				return !(r && (hidden.container.has(r.container) || hidden.type.has(r.type) || hidden.system.has(r.system)))
 			}
+			this._isVisible = isVisible
 			if (three.applyVisibility(isVisible, this.ghost ? 'ghost' : 'hide')) {
 				// La selección ha quedado oculta
 				this.selectedEntity = null
@@ -822,6 +895,46 @@ export default {
 
 .dropdown-tree { left: 12px; }
 .dropdown-props { right: 12px; }
+
+.export-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 6px;
+	margin: 6px 0;
+	font-size: .85em;
+}
+
+.export-row span {
+	color: var(--ifc-muted);
+}
+
+.ifcviewer-layout .export-row button {
+	min-height: 0;
+	margin: 0;
+	padding: 3px 8px;
+	border: 1px solid var(--ifc-border);
+	border-radius: 7px;
+	background: transparent;
+	color: var(--ifc-text);
+	font-size: .95em;
+	cursor: pointer;
+}
+
+.ifcviewer-layout .export-row button:hover:not(:disabled) {
+	border-color: var(--ifc-accent);
+}
+
+.ifcviewer-layout .export-row button:disabled {
+	opacity: .4;
+	cursor: default;
+}
+
+.export-visible {
+	margin-top: 10px;
+	padding-top: 8px;
+	border-top: 1px solid var(--ifc-border);
+}
 
 /* Herramientas (medir, cortar): columna de botones sobre la brújula */
 .ifcviewer-layout .tool-button {

@@ -93,8 +93,18 @@ export async function buildPropertyView(model, entity, t) {
 	const discipline = detectDiscipline(map, psets)
 	const className = model.api.GetNameFromTypeCode(entity.type) || String(entity.type)
 
+	// `number` y `unit` permiten exportar los valores numéricos como números (ya con la escala aplicada)
 	const toRows = (fields, hideZero) => fields
-		.map((field) => ({ label: localized(config.labels[field.l]), value: format(map[field.p], field, t, hideZero) }))
+		.map((field) => {
+			const raw = map[field.p]
+			const isNumber = typeof raw === 'number' && Number.isFinite(raw)
+			return {
+				label: localized(config.labels[field.l]),
+				value: format(raw, field, t, hideZero),
+				number: isNumber ? Number((raw * (field.scale ?? 1)).toFixed(6)) : null,
+				unit: isNumber ? (field.unit ?? '') : '',
+			}
+		})
 		.filter((row) => row.value !== null)
 
 	const profile = config.profiles[discipline]
