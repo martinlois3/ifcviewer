@@ -23,7 +23,19 @@ function rawValue(prop) {
 
 // -> { psets: [{ name, props: [{ name, raw }] }], map: { 'Pset.Prop': raw } }
 async function readPropertySets(model, expressID) {
-	const sets = await model.api.properties.getPropertySets(model.modelID, expressID, true)
+	// Propiedades del propio elemento y, además, las definidas en su tipo (IfcRelDefinesByType),
+	// que es donde las deja el software de origen en muchos objetos de catálogo.
+	const own = await model.api.properties.getPropertySets(model.modelID, expressID, true)
+	let typed = []
+	try {
+		typed = await model.api.properties.getPropertySets(model.modelID, expressID, true, true)
+	} catch (error) {
+		typed = []
+	}
+	const seen = new Set(own.map((set) => set.expressID))
+	const ownNames = new Set(own.map((set) => set.Name?.value))
+	// Si el elemento y su tipo tienen un conjunto con el mismo nombre, manda el del elemento
+	const sets = [...own, ...typed.filter((set) => !seen.has(set.expressID) && !ownNames.has(set.Name?.value))]
 	const psets = []
 	const map = {}
 	for (const set of sets) {

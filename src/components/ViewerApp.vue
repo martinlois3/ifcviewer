@@ -205,6 +205,16 @@ export default {
 		files: { type: Array, default: () => [] },
 		// Solo lo usa la página pública; dentro de Archivos lo aporta Nextcloud Viewer
 		publicSource: { type: String, default: null },
+		// Estado de carga que mantiene Nextcloud Viewer (muestra su rueda mientras sea false)
+		loaded: { type: Boolean, default: true },
+	},
+
+	watch: {
+		// Al abrir un segundo archivo, Nextcloud Viewer puede volver a poner loaded=false
+		// después de montar el componente; se avisa de nuevo para que quite su rueda de carga.
+		loaded(value) {
+			if (!value) { this.$emit('update:loaded', true) }
+		},
 	},
 
 	data() {
@@ -270,10 +280,15 @@ export default {
 				this.viewer.three.setTheme(this.theme)
 				this.spatialTree = this.viewer.getSpatialTree()
 				this.status = null
+				this.$emit('update:loaded', true)
 			})
-			.catch((error) => this.fail(error))
+			.catch((error) => {
+				this.fail(error)
+				this.$emit('update:loaded', true)
+			})
 
 		this.$emit('update:loaded', true)
+		this.$nextTick(() => this.$emit('update:loaded', true))
 	},
 
 	beforeDestroy() {
