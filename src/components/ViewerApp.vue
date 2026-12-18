@@ -71,6 +71,41 @@
 					</p>
 				</div>
 			</section>
+
+			<section class="dropdown dropdown-views" :class="{ open: viewsOpen }">
+				<button
+					type="button"
+					class="dropdown-toggle"
+					:aria-expanded="String(viewsOpen)"
+					@click="toggleViews">
+					<span>{{ t('views') }}</span>
+					<span class="chevron" aria-hidden="true" />
+				</button>
+				<div v-show="viewsOpen" class="dropdown-body">
+					<div class="views-grid">
+						<button
+							v-for="view in views"
+							:key="view.id"
+							type="button"
+							class="view-button"
+							:title="t(view.title || view.label)"
+							@click="goToView(view.id)">
+							<svg
+								viewBox="0 0 24 24"
+								width="26"
+								height="26"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.6"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+								v-html="view.icon" />
+							<span>{{ view.short || t(view.label) }}</span>
+						</button>
+					</div>
+				</div>
+			</section>
 		</template>
 
 		<button
@@ -125,6 +160,21 @@ import { t } from '../i18n'
 import { initialTheme, saveTheme } from '../services/theme'
 import { buildPropertyView } from '../services/PropertiesService'
 
+const SQUARE = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1"/>`
+const CUBE = '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/>'
+const VIEWS = [
+	{ id: 'plan', label: 'viewPlan', icon: `${SQUARE(4, 4, 16, 16)}<path d="M4 12h16M12 4v16"/>` },
+	{ id: 'front', label: 'viewFront', icon: `${SQUARE(4, 3, 16, 12)}<path d="M12 21v-3.5M9.7 19.3L12 17l2.3 2.3"/>` },
+	{ id: 'back', label: 'viewBack', icon: `${SQUARE(4, 9, 16, 12)}<path d="M12 3v3.5M9.7 4.7L12 7l2.3-2.3"/>` },
+	{ id: 'left', label: 'viewLeft', icon: `${SQUARE(9, 4, 12, 16)}<path d="M3 12h3.5M4.7 9.7L7 12l-2.3 2.3"/>` },
+	{ id: 'right', label: 'viewRight', icon: `${SQUARE(3, 4, 12, 16)}<path d="M21 12h-3.5M19.3 9.7L17 12l2.3 2.3"/>` },
+	{ id: 'iso1', label: 'viewIso1', short: '1º', title: 'viewIso1', icon: CUBE },
+	{ id: 'iso2', label: 'viewIso2', short: '2º', title: 'viewIso2', icon: CUBE },
+	{ id: 'iso3', label: 'viewIso3', short: '3º', title: 'viewIso3', icon: CUBE },
+	{ id: 'iso4', label: 'viewIso4', short: '4º', title: 'viewIso4', icon: CUBE },
+	{ id: 'fit', label: 'viewFit', icon: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>' },
+]
+
 const compactScreen = () => window.matchMedia('(max-width: 899px), (max-height: 499px)').matches
 
 export default {
@@ -148,6 +198,8 @@ export default {
 			selectedTreeNode: null,
 			treeOpen: false,
 			propsOpen: false,
+			viewsOpen: false,
+			views: VIEWS,
 			theme: initialTheme(),
 			status: t('loading'),
 			percent: null,
@@ -159,7 +211,14 @@ export default {
 		document.body.classList.add('ifcviewer-open')
 		this.viewer = new ViewerController(this.$refs.viewerContainer)
 		this.viewer.onElementSelected = (entity) => {
-			this.showProperties(entity)
+			if (entity) {
+				this.showProperties(entity)
+				return
+			}
+			// Clic en el vacío del modelo
+			this.selectedEntity = null
+			this.propertyView = null
+			this.selectedTreeNode = null
 		}
 		this.viewer.ifc.onProgress = ({ phase, percent }) => {
 			if (phase === 'download') {
@@ -208,12 +267,22 @@ export default {
 
 		toggleTree() {
 			this.treeOpen = !this.treeOpen
-			if (this.treeOpen && compactScreen()) { this.propsOpen = false }
+			if (this.treeOpen && compactScreen()) { this.propsOpen = false; this.viewsOpen = false }
 		},
 
 		toggleProps() {
 			this.propsOpen = !this.propsOpen
-			if (this.propsOpen && compactScreen()) { this.treeOpen = false }
+			if (this.propsOpen && compactScreen()) { this.treeOpen = false; this.viewsOpen = false }
+		},
+
+		toggleViews() {
+			this.viewsOpen = !this.viewsOpen
+			if (this.viewsOpen && compactScreen()) { this.treeOpen = false; this.propsOpen = false }
+		},
+
+		goToView(id) {
+			this.viewer?.three.setView(id)
+			if (compactScreen()) { this.viewsOpen = false }
 		},
 
 		async showProperties(entity) {
@@ -244,6 +313,14 @@ export default {
 		onTreeNodeSelected(node) {
 			this.selectedTreeNode = node
 			this.showProperties(window.ifcModel.getProperties(node.expressID))
+			// Un elemento concreto se resalta y la cámara se acerca a él; plantas y demás contenedores no
+			const three = this.viewer.three
+			if (!node.children?.length && three.meshesByExpressID.has(node.expressID)) {
+				three.selectExpressID(node.expressID)
+				three.focusExpressID(node.expressID)
+			} else {
+				three.clearSelection()
+			}
 		},
 	},
 }
@@ -315,6 +392,59 @@ export default {
 
 .dropdown-tree { left: 12px; }
 .dropdown-props { right: 12px; }
+
+/* Vistas: abajo a la izquierda, se despliega hacia arriba */
+.dropdown-views {
+	top: auto;
+	bottom: max(12px, env(safe-area-inset-bottom));
+	left: 12px;
+	flex-direction: column-reverse;
+	width: 130px;
+}
+
+.dropdown-views.open {
+	width: 264px;
+}
+
+.dropdown-views .chevron {
+	transform: translateY(2px) rotate(225deg);
+}
+
+.dropdown-views.open .chevron {
+	transform: translateY(-2px) rotate(45deg);
+}
+
+.views-grid {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 4px;
+}
+
+.ifcviewer-layout .view-button {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	min-height: 0;
+	margin: 0;
+	padding: 6px 2px 4px;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--ifc-text);
+	font-size: .68em;
+	line-height: 1.1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	cursor: pointer;
+}
+
+.ifcviewer-layout .view-button:hover,
+.ifcviewer-layout .view-button:focus-visible {
+	border-color: var(--ifc-accent);
+	background: color-mix(in srgb, var(--ifc-accent) 14%, transparent);
+	outline: none;
+}
 
 .ifcviewer-layout .dropdown-toggle {
 	flex: none;
@@ -395,12 +525,14 @@ export default {
 }
 
 .ifcviewer-layout .dropdown-body h4 {
-	margin: 10px 0 4px;
-	padding: 0;
-	font-size: .85em;
+	margin: 12px 0 6px;
+	padding: 0 0 3px;
+	border-bottom: 2px solid var(--ifc-accent);
+	font-size: .8em;
+	font-weight: 700;
 	text-transform: uppercase;
-	letter-spacing: .04em;
-	color: var(--ifc-accent);
+	letter-spacing: .05em;
+	color: var(--ifc-text);
 }
 
 .discipline {
@@ -410,10 +542,36 @@ export default {
 }
 
 .ifcviewer-layout .dropdown-body summary {
+	display: flex;
+	align-items: center;
+	gap: 6px;
 	cursor: pointer;
 	padding: 4px 0;
 	font-weight: 600;
-	list-style: revert;
+	list-style: none;
+}
+
+.ifcviewer-layout .dropdown-body summary::-webkit-details-marker {
+	display: none;
+}
+
+/* Misma flecha que el árbol de Estructura */
+.ifcviewer-layout .dropdown-body summary::before {
+	content: '';
+	flex: none;
+	box-sizing: border-box;
+	width: 6px;
+	height: 6px;
+	margin: 0 5px;
+	border: solid currentColor;
+	border-width: 0 1.5px 1.5px 0;
+	opacity: .75;
+	transform: rotate(-45deg);
+	transition: transform .12s;
+}
+
+.ifcviewer-layout .dropdown-body details[open] > summary::before {
+	transform: rotate(45deg);
 }
 
 .others {
@@ -514,6 +672,20 @@ export default {
 
 	.dropdown-tree .dropdown-body { left: -1px; }
 	.dropdown-props .dropdown-body { right: -1px; }
+
+	.dropdown-views,
+	.dropdown-views.open {
+		width: calc(50% - 16px);
+		max-width: 140px;
+	}
+
+	.dropdown-views .dropdown-body {
+		top: auto;
+		bottom: 42px;
+		left: -1px;
+		width: min(264px, calc(100vw - 24px));
+		max-height: none;
+	}
 }
 </style>
 

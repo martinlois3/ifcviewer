@@ -29,6 +29,9 @@ export default class ThreeService {
 		this.onElementSelected = null
 		this.theme = 'dark'
 		this.pointerDown = null
+		this.modelBox = null
+		this.tween = null
+		this.dimmed = false
 	}
 
 	setTheme(theme) {
@@ -67,7 +70,7 @@ export default class ThreeService {
 			THREE.SRGBColorSpace,
 		)
 		this.highlightMaterial.color.copy(highlight)
-		this.highlightMaterial.emissive.copy(highlight).multiplyScalar(0.45)
+		this.highlightMaterial.emissive.copy(highlight).multiplyScalar(0.3)
 	}
 
 	init() {
@@ -124,6 +127,8 @@ export default class ThreeService {
         	)
 
 		this.controls.screenSpacePanning = true
+		// Si la persona toma el control, se cancela cualquier movimiento automático de cámara
+		this.controls.addEventListener('start', () => { this.tween = null })
 
 		this.controls.minDistance = 0.1
 		this.controls.maxDistance = 10000
@@ -162,8 +167,139 @@ export default class ThreeService {
 
 	animate() {
 		this.animationId = requestAnimationFrame(() => this.animate())
+		this.stepTween()
 		if (this.controls) {this.controls.update()}
 		this.render()
+	}
+
+	// --- Movimiento suave de cámara -------------------------------------
+
+	// Mueve la cámara a `target` mirando desde la dirección `dir`, a `dist` de distancia
+	flyTo(target, dir, dist, duration = 900) {
+		const offset = this.camera.position.clone().sub(this.controls.target)
+		const fromDir = offset.clone().normalize()
+		const toDir = dir.clone().normalize()
+		this.tween = {
+			start: performance.now(),
+			duration,
+			fromTarget: this.controls.target.clone(),
+			toTarget: target.clone(),
+			fromDir,
+			toDir,
+			fromDist: offset.length(),
+			toDist: dist,
+			rotation: new THREE.Quaternion().setFromUnitVectors(fromDir, toDir),
+		}
+	}
+
+	stepTween() {
+		const tw = this.tween
+		if (!tw) {return}
+		const k = Math.min(1, (performance.now() - tw.start) / tw.duration)
+		const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
+		const dir = tw.fromDir.clone().applyQuaternion(new THREE.Quaternion().slerp(tw.rotation, e))
+		this.controls.target.lerpVectors(tw.fromTarget, tw.toTarget, e)
+		this.camera.position.copy(this.controls.target)
+			.addScaledVector(dir, tw.fromDist + (tw.toDist - tw.fromDist) * e)
+		if (k >= 1) {this.tween = null}
+	}
+
+	// Distancia a la que una caja entra entera en pantalla mirándola desde `dir`
+	frameDistance(box, dir) {
+		const center = box.getCenter(new THREE.Vector3())
+		const back = dir.clone().normalize()
+		const worldUp = Math.abs(back.y) > 0.999 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0)
+		const right = new THREE.Vector3().crossVectors(worldUp, back).normalize()
+		const up = new THREE.Vector3().crossVectors(back, right)
+		let halfWidth = 0
+		let halfHeight = 0
+		let halfDepth = 0
+		for (const x of [box.min.x, box.max.x]) {
+			for (const y of [box.min.y, box.max.y]) {
+				for (const z of [box.min.z, box.max.z]) {
+					const v = new THREE.Vector3(x, y, z).sub(center)
+					halfWidth = Math.max(halfWidth, Math.abs(v.dot(right)))
+					halfHeight = Math.max(halfHeight, Math.abs(v.dot(up)))
+					halfDepth = Math.max(halfDepth, Math.abs(v.dot(back)))
+				}
+			}
+		}
+		const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))
+		return (Math.max(halfHeight / tan, halfWidth / (tan * this.camera.aspect)) + halfDepth) * 1.08
+	}
+
+	// Vistas predefinidas. Escena con Y arriba; "norte" es -Z.
+	setView(name) {
+		const views = {
+			plan: [0, 1, 0.02],
+			front: [0, 0, 1],
+			back: [0, 0, -1],
+			left: [-1, 0, 0],
+			right: [1, 0, 0],
+			iso1: [1, 0.8, -1],
+			iso2: [-1, 0.8, -1],
+			iso3: [-1, 0.8, 1],
+			iso4: [1, 0.8, 1],
+		}
+		if (!this.modelBox || this.modelBox.isEmpty()) {return}
+		const dir = name === 'fit'
+			? this.camera.position.clone().sub(this.controls.target)
+			: new THREE.Vector3(...(views[name] ?? views.plan))
+		const dist = this.frameDistance(this.modelBox, dir)
+		this.flyTo(this.modelBox.getCenter(new THREE.Vector3()), dir, dist)
+	}
+
+	// Acerca la cámara a un elemento, manteniendo el ángulo de vista
+	focusExpressID(expressID) {
+		const meshes = this.meshesByExpressID.get(expressID)
+		if (!meshes) {return}
+		this.scene.updateMatrixWorld(true)
+		const box = new THREE.Box3()
+		for (const mesh of meshes) {box.expandByObject(mesh)}
+		if (box.isEmpty()) {return}
+		const dir = this.camera.position.clone().sub(this.controls.target)
+		const dist = Math.max(this.frameDistance(box, dir) * 1.35, 1.5)
+		this.flyTo(box.getCenter(new THREE.Vector3()), dir, dist)
+	}
+
+	// --- Atenuado del resto del modelo al seleccionar -------------------
+
+	baseMaterialSet() {
+		const set = new Set()
+		for (const meshes of this.meshesByExpressID.values()) {
+			for (const mesh of meshes) {
+				set.add(mesh.material === this.highlightMaterial ? mesh.userData.originalMaterial : mesh.material)
+			}
+		}
+		return set
+	}
+
+	setDimmed(on) {
+		if (on === this.dimmed) {return}
+		this.dimmed = on
+		for (const material of this.baseMaterialSet()) {
+			material.userData.baseState ??= {
+				transparent: material.transparent,
+				opacity: material.opacity,
+				depthWrite: material.depthWrite,
+			}
+			const base = material.userData.baseState
+			material.transparent = on ? true : base.transparent
+			material.opacity = on ? Math.min(base.opacity, 0.12) : base.opacity
+			material.depthWrite = on ? false : base.depthWrite
+			material.needsUpdate = true
+		}
+	}
+
+	clearSelection() {
+		if (this.selectedMesh) {
+			for (const previousMesh of this.selectedMesh) {
+				previousMesh.material = previousMesh.userData.originalMaterial
+			}
+		}
+		this.selectedMesh = null
+		this.selectedExpressID = null
+		this.setDimmed(false)
 	}
 
 	start() {
@@ -181,6 +317,7 @@ export default class ThreeService {
 		}
 		if (box.isEmpty()) {return}
 
+		this.modelBox = box.clone()
 		const center = box.getCenter(new THREE.Vector3())
 		const size = box.getSize(new THREE.Vector3())
 
@@ -221,6 +358,8 @@ export default class ThreeService {
             currentMesh.userData.originalMaterial = currentMesh.material
             currentMesh.material = this.highlightMaterial
         }
+        // El resto del modelo se atenúa para que el elemento destaque
+        this.setDimmed(true)
 	}
 
 	onClick(event) {
@@ -231,7 +370,12 @@ export default class ThreeService {
         this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
         this.raycaster.setFromCamera(this.mouse,this.camera,)
         const intersections =this.raycaster.intersectObjects(this.scene.children, true)
-        if (intersections.length === 0) {return}
+        if (intersections.length === 0) {
+			// Clic en el vacío: se quita la selección
+			this.clearSelection()
+			if (this.onElementSelected) {this.onElementSelected(null)}
+			return
+		}
 
         const mesh = intersections[0].object
 		const expressID = mesh.userData.expressID
