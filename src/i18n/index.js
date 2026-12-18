@@ -2,6 +2,11 @@
 // o, en enlaces públicos, el del navegador. Si no está aquí, se usa inglés.
 const messages = {
 	en: {
+		identification: 'Identification',
+		characteristics: 'Characteristics',
+		allProperties: 'All properties',
+		yes: 'Yes',
+		no: 'No',
 		structure: 'Structure',
 		properties: 'Properties',
 		selectElement: 'Select an IFC element in the model to see its properties.',
@@ -19,6 +24,11 @@ const messages = {
 		darkTheme: 'Switch to dark theme',
 	},
 	es: {
+		identification: 'Identificación',
+		characteristics: 'Características',
+		allProperties: 'Todas las propiedades',
+		yes: 'Sí',
+		no: 'No',
 		structure: 'Estructura',
 		properties: 'Propiedades',
 		selectElement: 'Selecciona un elemento IFC del modelo para ver sus propiedades.',
@@ -36,6 +46,11 @@ const messages = {
 		darkTheme: 'Cambiar a tema oscuro',
 	},
 	gl: {
+		identification: 'Identificación',
+		characteristics: 'Características',
+		allProperties: 'Todas as propiedades',
+		yes: 'Si',
+		no: 'Non',
 		structure: 'Estrutura',
 		properties: 'Propiedades',
 		selectElement: 'Selecciona un elemento IFC do modelo para ver as súas propiedades.',

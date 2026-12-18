@@ -1,0 +1,1203 @@
+{
+ "labels": {
+  "code": {
+   "es": "Código",
+   "en": "Code",
+   "gl": "Código"
+  },
+  "system": {
+   "es": "Sistema",
+   "en": "System",
+   "gl": "Sistema"
+  },
+  "level": {
+   "es": "Planta",
+   "en": "Level",
+   "gl": "Planta"
+  },
+  "function": {
+   "es": "Función",
+   "en": "Function",
+   "gl": "Función"
+  },
+  "dimensions": {
+   "es": "Dimensiones",
+   "en": "Dimensions",
+   "gl": "Dimensións"
+  },
+  "length": {
+   "es": "Longitud",
+   "en": "Length",
+   "gl": "Lonxitude"
+  },
+  "material": {
+   "es": "Material",
+   "en": "Material",
+   "gl": "Material"
+  },
+  "thickness": {
+   "es": "Espesor",
+   "en": "Thickness",
+   "gl": "Espesor"
+  },
+  "insulation": {
+   "es": "Espesor de aislamiento",
+   "en": "Insulation thickness",
+   "gl": "Espesor de illamento"
+  },
+  "flow": {
+   "es": "Caudal",
+   "en": "Flow rate",
+   "gl": "Caudal"
+  },
+  "velocity": {
+   "es": "Velocidad",
+   "en": "Velocity",
+   "gl": "Velocidade"
+  },
+  "pressureLoss": {
+   "es": "Pérdida de carga",
+   "en": "Pressure loss",
+   "gl": "Perda de carga"
+  },
+  "pressure": {
+   "es": "Presión",
+   "en": "Pressure",
+   "gl": "Presión"
+  },
+  "brand": {
+   "es": "Marca",
+   "en": "Brand",
+   "gl": "Marca"
+  },
+  "reference": {
+   "es": "Referencia",
+   "en": "Reference",
+   "gl": "Referencia"
+  },
+  "model": {
+   "es": "Modelo",
+   "en": "Model",
+   "gl": "Modelo"
+  },
+  "installHeight": {
+   "es": "Altura de instalación",
+   "en": "Installation height",
+   "gl": "Altura de instalación"
+  },
+  "innerDiameter": {
+   "es": "Diámetro interior",
+   "en": "Inner diameter",
+   "gl": "Diámetro interior"
+  },
+  "temperature": {
+   "es": "Temperatura",
+   "en": "Temperature",
+   "gl": "Temperatura"
+  },
+  "throw": {
+   "es": "Alcance",
+   "en": "Throw length",
+   "gl": "Alcance"
+  },
+  "neckArea": {
+   "es": "Área de cuello",
+   "en": "Neck area",
+   "gl": "Área do colo"
+  },
+  "ratedFlow": {
+   "es": "Caudal nominal",
+   "en": "Rated flow",
+   "gl": "Caudal nominal"
+  },
+  "totalPressure": {
+   "es": "Presión total",
+   "en": "Total pressure",
+   "gl": "Presión total"
+  },
+  "staticPressure": {
+   "es": "Presión estática",
+   "en": "Static pressure",
+   "gl": "Presión estática"
+  },
+  "power": {
+   "es": "Potencia",
+   "en": "Power",
+   "gl": "Potencia"
+  },
+  "blades": {
+   "es": "Nº de lamas",
+   "en": "Number of blades",
+   "gl": "Nº de lamas"
+  },
+  "maxFlow": {
+   "es": "Caudal máximo",
+   "en": "Maximum flow",
+   "gl": "Caudal máximo"
+  },
+  "openLoss": {
+   "es": "Pérdida con apertura",
+   "en": "Open pressure drop",
+   "gl": "Perda con apertura"
+  },
+  "board": {
+   "es": "Cuadro",
+   "en": "Board",
+   "gl": "Cadro"
+  },
+  "circuit": {
+   "es": "Circuito",
+   "en": "Circuit",
+   "gl": "Circuíto"
+  },
+  "cosfi": {
+   "es": "cos φ",
+   "en": "Power factor",
+   "gl": "cos φ"
+  },
+  "voltageDrop": {
+   "es": "Caída de tensión acumulada",
+   "en": "Accumulated voltage drop",
+   "gl": "Caída de tensión acumulada"
+  },
+  "installedPower": {
+   "es": "Potencia instalada",
+   "en": "Installed power",
+   "gl": "Potencia instalada"
+  },
+  "cable": {
+   "es": "Cable",
+   "en": "Cable",
+   "gl": "Cable"
+  },
+  "standard": {
+   "es": "Norma",
+   "en": "Standard",
+   "gl": "Norma"
+  },
+  "maxTemp": {
+   "es": "Temperatura máxima",
+   "en": "Maximum temperature",
+   "gl": "Temperatura máxima"
+  },
+  "width": {
+   "es": "Ancho",
+   "en": "Width",
+   "gl": "Ancho"
+  },
+  "height": {
+   "es": "Alto",
+   "en": "Height",
+   "gl": "Alto"
+  },
+  "installedFlow": {
+   "es": "Caudal instalado",
+   "en": "Installed flow",
+   "gl": "Caudal instalado"
+  },
+  "simFlow": {
+   "es": "Caudal simultáneo",
+   "en": "Simultaneous flow",
+   "gl": "Caudal simultáneo"
+  },
+  "valveType": {
+   "es": "Tipo de válvula",
+   "en": "Valve type",
+   "gl": "Tipo de válvula"
+  },
+  "diameter": {
+   "es": "Diámetro",
+   "en": "Diameter",
+   "gl": "Diámetro"
+  },
+  "workingPressure": {
+   "es": "Presión de trabajo",
+   "en": "Working pressure",
+   "gl": "Presión de traballo"
+  },
+  "capacity": {
+   "es": "Capacidad",
+   "en": "Capacity",
+   "gl": "Capacidade"
+  },
+  "sources": {
+   "es": "Nº de fuentes",
+   "en": "Number of sources",
+   "gl": "Nº de fontes"
+  },
+  "wattage": {
+   "es": "Potencia",
+   "en": "Power",
+   "gl": "Potencia"
+  },
+  "transmittance": {
+   "es": "Transmitancia térmica",
+   "en": "Thermal transmittance",
+   "gl": "Transmitancia térmica"
+  },
+  "area": {
+   "es": "Superficie",
+   "en": "Area",
+   "gl": "Superficie"
+  },
+  "use": {
+   "es": "Uso",
+   "en": "Use",
+   "gl": "Uso"
+  }
+ },
+ "disciplines": [
+  {
+   "id": "hvac",
+   "match": [
+    {
+     "pset": "TeKton3D_Pset_HVAC"
+    }
+   ]
+  },
+  {
+   "id": "drainage",
+   "match": [
+    {
+     "pset": "TeKton3D_Pset_PIPING",
+     "system": "resid|evacuaci|saneam|pluvial|fecal"
+    },
+    {
+     "system": "resid|evacuaci[oó]n de aguas|saneam|pluvial|fecal"
+    }
+   ]
+  },
+  {
+   "id": "plumbing",
+   "match": [
+    {
+     "pset": "TeKton3D_Pset_PIPING"
+    },
+    {
+     "system": "fontaner"
+    }
+   ]
+  },
+  {
+   "id": "lighting",
+   "match": [
+    {
+     "system": "ilumin"
+    }
+   ]
+  },
+  {
+   "id": "electrical",
+   "match": [
+    {
+     "pset": "TeKton3D_Pset_ELECTRICAL"
+    },
+    {
+     "prop": "TK_ETQ_Circuito_Ref"
+    },
+    {
+     "prop": "TK_ETQ_Cuadro_Ref"
+    },
+    {
+     "system": "electric"
+    }
+   ]
+  },
+  {
+   "id": "fire",
+   "match": [
+    {
+     "system": "incend|evacuaci"
+    }
+   ]
+  },
+  {
+   "id": "building",
+   "match": [
+    {
+     "system": "^edificio$"
+    },
+    {
+     "pset": "Pset_SpaceCommon"
+    }
+   ]
+  }
+ ],
+ "names": {
+  "hvac": {
+   "es": "Climatización y ventilación",
+   "en": "HVAC",
+   "gl": "Climatización e ventilación"
+  },
+  "drainage": {
+   "es": "Saneamiento",
+   "en": "Drainage",
+   "gl": "Saneamento"
+  },
+  "plumbing": {
+   "es": "Fontanería",
+   "en": "Plumbing",
+   "gl": "Fontanería"
+  },
+  "lighting": {
+   "es": "Iluminación",
+   "en": "Lighting",
+   "gl": "Iluminación"
+  },
+  "electrical": {
+   "es": "Electricidad",
+   "en": "Electrical",
+   "gl": "Electricidade"
+  },
+  "fire": {
+   "es": "Protección contra incendios",
+   "en": "Fire protection",
+   "gl": "Protección contra incendios"
+  },
+  "building": {
+   "es": "Edificio",
+   "en": "Building",
+   "gl": "Edificio"
+  },
+  "general": {
+   "es": "General",
+   "en": "General",
+   "gl": "Xeral"
+  }
+ },
+ "common": [
+  {
+   "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Nombre",
+   "l": "code"
+  },
+  {
+   "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Sistema",
+   "l": "system"
+  },
+  {
+   "p": "ICAT-Localitzacio.ICAT-DescripcioLocalitzacio",
+   "l": "level"
+  },
+  {
+   "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Función",
+   "l": "function"
+  }
+ ],
+ "profiles": {
+  "hvac": {
+   "IFCFLOWSEGMENT": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Material",
+     "l": "material"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Espesor",
+     "l": "thickness",
+     "unit": "mm",
+     "scale": 1000,
+     "dec": 1
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Longitud",
+     "l": "length",
+     "unit": "m",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_HVAC.TK_HVAC_Caudal_simultáneo",
+     "l": "flow",
+     "unit": "m³/h",
+     "scale": 3600,
+     "dec": 0
+    },
+    {
+     "p": "TeKton3D_Pset_HVAC.TK_HVAC_Velocidad",
+     "l": "velocity",
+     "unit": "m/s",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_HVAC.TK_HVAC_Pérdida",
+     "l": "pressureLoss",
+     "unit": "Pa",
+     "dec": 1
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Marca",
+     "l": "brand"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    }
+   ],
+   "IFCFLOWTERMINAL": [
+    {
+     "p": "TeKton3D_Pset_HVAC.TK_HVAC_Caudal_simultáneo",
+     "l": "flow",
+     "unit": "m³/h",
+     "scale": 3600,
+     "dec": 0
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "TeKton3D_Pset_HVAC.TK_HVAC_Velocidad",
+     "l": "velocity",
+     "unit": "m/s",
+     "dec": 2
+    },
+    {
+     "p": "Pset_AirTerminalTypeCommon.NeckArea",
+     "l": "neckArea",
+     "unit": "m²",
+     "dec": 3
+    },
+    {
+     "p": "Pset_AirTerminalTypeCommon.ThrowLength",
+     "l": "throw",
+     "unit": "m",
+     "dec": 1
+    },
+    {
+     "p": "TeKton3D_Pset_HVAC.TK_HVAC_Presión",
+     "l": "pressure",
+     "unit": "Pa",
+     "dec": 1
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Marca",
+     "l": "brand"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    }
+   ],
+   "IFCFLOWFITTING": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "TeKton3D_Pset_HVAC.TK_HVAC_Caudal_simultáneo",
+     "l": "flow",
+     "unit": "m³/h",
+     "scale": 3600,
+     "dec": 0
+    },
+    {
+     "p": "TeKton3D_Pset_HVAC.TK_HVAC_Pérdida",
+     "l": "pressureLoss",
+     "unit": "Pa",
+     "dec": 1
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Marca",
+     "l": "brand"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    }
+   ],
+   "IFCFLOWMOVINGDEVICE": [
+    {
+     "p": "Pset_FanTypeCommon.NominalAirFlowRate",
+     "l": "ratedFlow",
+     "unit": "m³/h",
+     "scale": 3600,
+     "dec": 0
+    },
+    {
+     "p": "Pset_FanTypeCommon.NominalTotalPressure",
+     "l": "totalPressure",
+     "unit": "Pa",
+     "dec": 0
+    },
+    {
+     "p": "Pset_FanTypeCommon.NominalStaticPressure",
+     "l": "staticPressure",
+     "unit": "Pa",
+     "dec": 0
+    },
+    {
+     "p": "Pset_FanTypeCommon.NominalPowerRate",
+     "l": "power",
+     "unit": "W",
+     "dec": 0
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Marca",
+     "l": "brand"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    }
+   ],
+   "IFCFLOWCONTROLLER": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "Pset_DamperTypeCommon.MaximumAirFlowRate",
+     "l": "maxFlow",
+     "unit": "m³/h",
+     "scale": 3600,
+     "dec": 0
+    },
+    {
+     "p": "Pset_DamperTypeCommon.OpenPressureDrop",
+     "l": "openLoss",
+     "unit": "Pa",
+     "dec": 0
+    },
+    {
+     "p": "Pset_DamperTypeCommon.NumberofBlades",
+     "l": "blades"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Marca",
+     "l": "brand"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    }
+   ],
+   "*": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "TeKton3D_Pset_HVAC.TK_HVAC_Caudal_simultáneo",
+     "l": "flow",
+     "unit": "m³/h",
+     "scale": 3600,
+     "dec": 0
+    },
+    {
+     "p": "TeKton3D_Pset_HVAC.TK_HVAC_Velocidad",
+     "l": "velocity",
+     "unit": "m/s",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Marca",
+     "l": "brand"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    }
+   ]
+  },
+  "plumbing": {
+   "IFCFLOWSEGMENT": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Diámetro_interior",
+     "l": "innerDiameter",
+     "unit": "mm",
+     "scale": 1000,
+     "dec": 1
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Espesor",
+     "l": "thickness",
+     "unit": "mm",
+     "scale": 1000,
+     "dec": 1
+    },
+    {
+     "p": "TeKton3D_Pset_Aislamiento.TK_AIS_Espesor_de_aislamiento",
+     "l": "insulation",
+     "unit": "mm",
+     "scale": 1000,
+     "dec": 0
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Longitud",
+     "l": "length",
+     "unit": "m",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_PIPING.TK_PIPING_Caudal_simultáneo",
+     "l": "simFlow",
+     "unit": "l/s",
+     "scale": 1000,
+     "dec": 3
+    },
+    {
+     "p": "TeKton3D_Pset_PIPING.TK_PIPING_Velocidad",
+     "l": "velocity",
+     "unit": "m/s",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_PIPING.TK_PIPING_Temperatura",
+     "l": "temperature",
+     "unit": "°C",
+     "dec": 0
+    }
+   ],
+   "IFCFLOWFITTING": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    }
+   ],
+   "IFCFLOWTERMINAL": [
+    {
+     "p": "Pset_SanitaryTerminalTypeCommon.Reference",
+     "l": "reference"
+    },
+    {
+     "p": "TeKton3D_Pset_PIPING.TK_PIPING_Caudal_instalado",
+     "l": "installedFlow",
+     "unit": "l/s",
+     "scale": 1000,
+     "dec": 3
+    },
+    {
+     "p": "TeKton3D_Pset_PIPING.TK_PIPING_Temperatura",
+     "l": "temperature",
+     "unit": "°C",
+     "dec": 0
+    }
+   ],
+   "IFCFLOWCONTROLLER": [
+    {
+     "p": "Pset_ValveTypeCommon.Reference",
+     "l": "reference"
+    },
+    {
+     "p": "Pset_ValveTypeCommon.ValveMechanism",
+     "l": "valveType"
+    },
+    {
+     "p": "Pset_ValveTypeCommon.Size",
+     "l": "diameter",
+     "unit": "mm",
+     "scale": 1000,
+     "dec": 0
+    },
+    {
+     "p": "Pset_ValveTypeCommon.WorkingPressure",
+     "l": "workingPressure",
+     "unit": "bar",
+     "scale": 1e-05,
+     "dec": 1
+    },
+    {
+     "p": "TeKton3D_Pset_PIPING.TK_PIPING_Caudal_simultáneo",
+     "l": "simFlow",
+     "unit": "l/s",
+     "scale": 1000,
+     "dec": 3
+    }
+   ],
+   "IFCFLOWSTORAGEDEVICE": [
+    {
+     "p": "Pset_TankTypeCommon.Reference",
+     "l": "reference"
+    },
+    {
+     "p": "Pset_TankTypeCommon.NominalCapacity",
+     "l": "capacity",
+     "unit": "l",
+     "scale": 1000,
+     "dec": 0
+    },
+    {
+     "p": "TeKton3D_Pset_PIPING.TK_PIPING_Temperatura",
+     "l": "temperature",
+     "unit": "°C",
+     "dec": 0
+    }
+   ],
+   "*": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "TeKton3D_Pset_PIPING.TK_PIPING_Caudal_simultáneo",
+     "l": "simFlow",
+     "unit": "l/s",
+     "scale": 1000,
+     "dec": 3
+    },
+    {
+     "p": "TeKton3D_Pset_PIPING.TK_PIPING_Temperatura",
+     "l": "temperature",
+     "unit": "°C",
+     "dec": 0
+    }
+   ]
+  },
+  "drainage": {
+   "IFCFLOWSEGMENT": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Material",
+     "l": "material"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Diámetro_interior",
+     "l": "innerDiameter",
+     "unit": "mm",
+     "scale": 1000,
+     "dec": 1
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Espesor",
+     "l": "thickness",
+     "unit": "mm",
+     "scale": 1000,
+     "dec": 1
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Longitud",
+     "l": "length",
+     "unit": "m",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_PIPING.TK_PIPING_Caudal_simultáneo",
+     "l": "simFlow",
+     "unit": "l/s",
+     "scale": 1000,
+     "dec": 3
+    },
+    {
+     "p": "TeKton3D_Pset_PIPING.TK_PIPING_Velocidad",
+     "l": "velocity",
+     "unit": "m/s",
+     "dec": 2
+    }
+   ],
+   "IFCFLOWFITTING": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Material",
+     "l": "material"
+    }
+   ],
+   "IFCFLOWTERMINAL": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_PIPING.TK_PIPING_Caudal_instalado",
+     "l": "installedFlow",
+     "unit": "l/s",
+     "scale": 1000,
+     "dec": 3
+    }
+   ],
+   "*": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "TeKton3D_Pset_PIPING.TK_PIPING_Caudal_instalado",
+     "l": "installedFlow",
+     "unit": "l/s",
+     "scale": 1000,
+     "dec": 3
+    }
+   ]
+  },
+  "electrical": {
+   "IFCFLOWSEGMENT": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Cuadro_Nombre",
+     "l": "board"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Circuito_Nombre",
+     "l": "circuit"
+    },
+    {
+     "p": "Pset_CableSegmentTypeCommon.Reference",
+     "l": "cable"
+    },
+    {
+     "p": "Pset_CableSegmentTypeCableSegment.Standard",
+     "l": "standard"
+    },
+    {
+     "p": "Pset_CableSegmentTypeCableSegment.MaximumOperatingTemperature",
+     "l": "maxTemp",
+     "unit": "°C",
+     "dec": 0
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Longitud",
+     "l": "length",
+     "unit": "m",
+     "dec": 2
+    }
+   ],
+   "IFCFLOWTERMINAL": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Cuadro_Nombre",
+     "l": "board"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Circuito_Nombre",
+     "l": "circuit"
+    },
+    {
+     "p": "TeKton3D_Pset_ELECTRICAL.TK_ELECT_Pins",
+     "l": "installedPower",
+     "unit": "W",
+     "dec": 0
+    },
+    {
+     "p": "TeKton3D_Pset_ELECTRICAL.TK_ELECT_Cosfi",
+     "l": "cosfi",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_ELECTRICAL.TK_ELECT_CDT_Acum",
+     "l": "voltageDrop",
+     "unit": "%",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Altura_Instalación",
+     "l": "installHeight",
+     "unit": "m",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Marca",
+     "l": "brand"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    }
+   ],
+   "IFCFLOWCONTROLLER": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Cuadro_Nombre",
+     "l": "board"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Circuito_Nombre",
+     "l": "circuit"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Altura_Instalación",
+     "l": "installHeight",
+     "unit": "m",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Marca",
+     "l": "brand"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    }
+   ],
+   "IFCENERGYCONVERSIONDEVICE": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Cuadro_Nombre",
+     "l": "board"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Circuito_Nombre",
+     "l": "circuit"
+    },
+    {
+     "p": "TeKton3D_Pset_ELECTRICAL.TK_ELECT_Pins",
+     "l": "installedPower",
+     "unit": "W",
+     "dec": 0
+    },
+    {
+     "p": "TeKton3D_Pset_ELECTRICAL.TK_ELECT_Cosfi",
+     "l": "cosfi",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_ELECTRICAL.TK_ELECT_CDT_Acum",
+     "l": "voltageDrop",
+     "unit": "%",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Altura_Instalación",
+     "l": "installHeight",
+     "unit": "m",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Marca",
+     "l": "brand"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    }
+   ],
+   "*": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Cuadro_Nombre",
+     "l": "board"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Circuito_Nombre",
+     "l": "circuit"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Altura_Instalación",
+     "l": "installHeight",
+     "unit": "m",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Marca",
+     "l": "brand"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    }
+   ]
+  },
+  "lighting": {
+   "*": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Marca",
+     "l": "brand"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Referencia",
+     "l": "reference"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "Pset_LightFixtureTypeCommon.TotalWattage",
+     "l": "wattage",
+     "unit": "W",
+     "dec": 0
+    },
+    {
+     "p": "Pset_LightFixtureTypeCommon.NumberOfSources",
+     "l": "sources"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Altura_Instalación",
+     "l": "installHeight",
+     "unit": "m",
+     "dec": 2
+    }
+   ]
+  },
+  "fire": {
+   "*": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Modelo",
+     "l": "model"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Altura_Instalación",
+     "l": "installHeight",
+     "unit": "m",
+     "dec": 2
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Longitud",
+     "l": "length",
+     "unit": "m",
+     "dec": 2
+    }
+   ]
+  },
+  "building": {
+   "IFCWALLSTANDARDCASE": [
+    {
+     "p": "Pset_WallCommon.Reference",
+     "l": "reference"
+    },
+    {
+     "p": "Pset_WallCommon.ThermalTransmittance",
+     "l": "transmittance",
+     "unit": "W/m²K",
+     "dec": 2
+    }
+   ],
+   "IFCSLAB": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Área",
+     "l": "area",
+     "unit": "m²",
+     "dec": 2
+    }
+   ],
+   "IFCSPACE": [
+    {
+     "p": "Pset_SpaceCommon.NetPlannedArea",
+     "l": "area",
+     "unit": "m²",
+     "dec": 2
+    },
+    {
+     "p": "Pset_SpaceOccupancyRequirements.OccupancyType",
+     "l": "use"
+    }
+   ],
+   "IFCDOOR": [
+    {
+     "p": "Pset_DoorCommon.Reference",
+     "l": "reference"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "Pset_DoorCommon.ThermalTransmittance",
+     "l": "transmittance",
+     "unit": "W/m²K",
+     "dec": 2
+    }
+   ],
+   "IFCWINDOW": [
+    {
+     "p": "Pset_WindowCommon.Reference",
+     "l": "reference"
+    },
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    },
+    {
+     "p": "Pset_WindowCommon.ThermalTransmittance",
+     "l": "transmittance",
+     "unit": "W/m²K",
+     "dec": 2
+    }
+   ],
+   "*": [
+    {
+     "p": "TeKton3D_Pset_Etiquetas.TK_ETQ_Dimensiones",
+     "l": "dimensions"
+    }
+   ]
+  }
+ },
+ "hiddenPsets": [
+  "TeKton3D_Pset_CONNECTIONS"
+ ]
+}

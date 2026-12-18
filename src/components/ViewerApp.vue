@@ -30,16 +30,42 @@
 					<span class="chevron" aria-hidden="true" />
 				</button>
 				<div v-show="propsOpen" class="dropdown-body">
-					<dl v-if="selectedEntity">
-						<template v-for="row in propertyRows">
-							<dt :key="row.label + '-k'">
-								{{ row.label }}
-							</dt>
-							<dd :key="row.label + '-v'">
-								{{ row.value }}
-							</dd>
+					<div v-if="propertyView">
+						<p class="discipline">
+							{{ propertyView.discipline }} · {{ propertyView.className }}
+						</p>
+						<template v-for="group in propertyView.groups">
+							<h4 :key="group.title">
+								{{ group.title }}
+							</h4>
+							<dl :key="group.title + '-dl'">
+								<template v-for="row in group.rows">
+									<dt :key="row.label + '-k'">
+										{{ row.label }}
+									</dt>
+									<dd :key="row.label + '-v'">
+										{{ row.value }}
+									</dd>
+								</template>
+							</dl>
 						</template>
-					</dl>
+						<details v-if="propertyView.others.length" class="others">
+							<summary>{{ t('allProperties') }}</summary>
+							<details v-for="set in propertyView.others" :key="set.name" class="pset">
+								<summary>{{ set.name }}</summary>
+								<dl>
+									<template v-for="row in set.rows">
+										<dt :key="row.label + '-k'">
+											{{ row.label }}
+										</dt>
+										<dd :key="row.label + '-v'">
+											{{ row.value }}
+										</dd>
+									</template>
+								</dl>
+							</details>
+						</details>
+					</div>
 					<p v-else class="empty">
 						{{ t('selectElement') }}
 					</p>
@@ -97,6 +123,7 @@ import ViewerController from '../ViewerController'
 import SpatialTreeNode from './SpatialTreeNode.vue'
 import { t } from '../i18n'
 import { initialTheme, saveTheme } from '../services/theme'
+import { buildPropertyView } from '../services/PropertiesService'
 
 const compactScreen = () => window.matchMedia('(max-width: 899px), (max-height: 499px)').matches
 
@@ -117,6 +144,7 @@ export default {
 			viewer: null,
 			spatialTree: null,
 			selectedEntity: null,
+			propertyView: null,
 			selectedTreeNode: null,
 			treeOpen: false,
 			propsOpen: false,
@@ -127,24 +155,8 @@ export default {
 		}
 	},
 
-	computed: {
-		propertyRows() {
-			const e = this.selectedEntity
-			if (!e) { return [] }
-			return [
-				{ label: 'ExpressID', value: e.expressID },
-				{ label: t('name'), value: e.Name?.value },
-				{ label: t('ifcType'), value: window.ifcModel?.api.GetNameFromTypeCode(e.type) || e.type },
-				{ label: t('objectType'), value: e.ObjectType?.value },
-				{ label: t('tag'), value: e.Tag?.value },
-				{ label: 'GlobalId', value: e.GlobalId?.value },
-				{ label: t('predefinedType'), value: e.PredefinedType?.value },
-				{ label: t('description'), value: e.Description?.value },
-			].filter((row) => row.value !== null && row.value !== undefined && row.value !== '')
-		},
-	},
-
 	mounted() {
+		document.body.classList.add('ifcviewer-open')
 		this.viewer = new ViewerController(this.$refs.viewerContainer)
 		this.viewer.onElementSelected = (entity) => {
 			this.showProperties(entity)
@@ -187,6 +199,7 @@ export default {
 	},
 
 	beforeDestroy() {
+		document.body.classList.remove('ifcviewer-open')
 		this.viewer?.three.dispose()
 	},
 
@@ -203,10 +216,17 @@ export default {
 			if (this.propsOpen && compactScreen()) { this.treeOpen = false }
 		},
 
-		showProperties(entity) {
+		async showProperties(entity) {
 			this.selectedEntity = entity
 			this.propsOpen = true
 			if (compactScreen()) { this.treeOpen = false }
+			try {
+				const view = await buildPropertyView(window.ifcModels[entity.modelID ?? window.ifcModel.modelID] || window.ifcModel, entity, t)
+				// Si mientras tanto se eligió otro elemento, esta respuesta ya no vale
+				if (this.selectedEntity === entity) { this.propertyView = view }
+			} catch (error) {
+				console.error('Error leyendo propiedades', error)
+			}
 		},
 
 		toggleTheme() {
@@ -374,6 +394,43 @@ export default {
 	overflow-wrap: anywhere;
 }
 
+.ifcviewer-layout .dropdown-body h4 {
+	margin: 10px 0 4px;
+	padding: 0;
+	font-size: .85em;
+	text-transform: uppercase;
+	letter-spacing: .04em;
+	color: var(--ifc-accent);
+}
+
+.discipline {
+	margin: 0;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.ifcviewer-layout .dropdown-body summary {
+	cursor: pointer;
+	padding: 4px 0;
+	font-weight: 600;
+	list-style: revert;
+}
+
+.others {
+	margin-top: 10px;
+	padding-top: 6px;
+	border-top: 1px solid var(--ifc-border);
+}
+
+.pset {
+	margin-left: 6px;
+}
+
+.pset summary {
+	font-weight: 400;
+	color: var(--ifc-muted);
+}
+
 .empty {
 	margin: 0;
 	color: var(--ifc-muted);
@@ -457,5 +514,12 @@ export default {
 
 	.dropdown-tree .dropdown-body { left: -1px; }
 	.dropdown-props .dropdown-body { right: -1px; }
+}
+</style>
+
+<style>
+/* Visor de Nextcloud: sin el botón de pase de diapositivas, que saltaría a otros IFC de la carpeta */
+body.ifcviewer-open .modal-header .play-pause-icons {
+	display: none !important;
 }
 </style>
