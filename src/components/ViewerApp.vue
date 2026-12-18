@@ -242,6 +242,22 @@
 			<span v-if="section.enabled" class="tool-dot" aria-hidden="true" />
 		</button>
 
+		<button
+			v-if="spatialTree && commentsEnabled"
+			type="button"
+			class="tool-button tool-comments"
+			:class="{ active: activeTool === 'comments' }"
+			:title="t('comments')"
+			:aria-label="t('comments')"
+			:aria-pressed="String(activeTool === 'comments')"
+			@click="toggleTool('comments')">
+			<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M4 5.5h16v10H12l-4.5 4v-4H4z" />
+				<path d="M8 9.5h8M8 12.5h5" />
+			</svg>
+			<span v-if="openCommentsCount > 0" class="tool-dot" aria-hidden="true" />
+		</button>
+
 		<section v-if="spatialTree && activeTool" class="tool-panel" :class="'tool-panel-' + activeTool">
 			<template v-if="activeTool === 'measure'">
 				<h3>{{ t('measure') }}</h3>
@@ -259,6 +275,86 @@
 						{{ t('clear') }}
 					</button>
 				</div>
+			</template>
+			<template v-else-if="activeTool === 'comments'">
+				<h3>{{ t('comments') }}</h3>
+				<template v-if="draft">
+					<img v-if="draft.thumbnail" class="comment-thumb" :src="draft.thumbnail" alt="">
+					<p v-if="draft.elementName" class="tool-hint">
+						{{ draft.elementName }}
+					</p>
+					<textarea
+						ref="draftText"
+						v-model="draft.text"
+						class="comment-text"
+						rows="3"
+						:placeholder="t('commentPlaceholder')"
+						@keydown.ctrl.enter="saveDraft" />
+					<div class="tool-actions">
+						<button type="button" :disabled="!draft.text.trim() || savingComment" @click="saveDraft">
+							{{ t('save') }}
+						</button>
+						<button type="button" @click="cancelDraft">
+							{{ t('cancel') }}
+						</button>
+					</div>
+				</template>
+				<template v-else>
+					<p v-if="placingComment" class="tool-hint">
+						{{ t('commentPlace') }}
+					</p>
+					<div v-if="canEditComments" class="tool-actions">
+						<button v-if="!placingComment" type="button" @click="startPlacing">
+							{{ t('commentAdd') }}
+						</button>
+						<button v-else type="button" @click="cancelPlacing">
+							{{ t('cancel') }}
+						</button>
+					</div>
+					<p v-else class="tool-hint">
+						{{ t('commentReadOnly') }}
+					</p>
+					<label v-if="resolvedCommentsCount > 0" class="tool-check">
+						<input v-model="showResolved" type="checkbox" @change="refreshPins">
+						{{ t('commentShowResolved') }} ({{ resolvedCommentsCount }})
+					</label>
+					<p v-if="commentsError" class="tool-hint comment-error">
+						{{ commentsError }}
+					</p>
+					<p v-if="visibleComments.length === 0 && !commentsError" class="tool-hint">
+						{{ t('commentNone') }}
+					</p>
+					<ul class="comment-list">
+						<li
+							v-for="(comment, index) in visibleComments"
+							:key="comment.id"
+							:class="{ active: comment.id === activeCommentId, resolved: comment.resolved }">
+							<button type="button" class="comment-open" @click="goToComment(comment)">
+								<span class="comment-num">{{ index + 1 }}</span>
+								<img v-if="comment.thumbnail" class="comment-thumb" :src="comment.thumbnail" alt="">
+							</button>
+							<div class="comment-body">
+								<div class="comment-meta">
+									{{ comment.author }} · {{ formatDate(comment.created) }}
+								</div>
+								<div v-if="comment.elementName" class="comment-element">
+									{{ comment.elementName }}
+								</div>
+								<p class="comment-content">
+									{{ comment.text }}
+								</p>
+								<div v-if="canEditComments" class="comment-actions">
+									<button type="button" :disabled="savingComment" @click="toggleResolved(comment)">
+										{{ comment.resolved ? t('commentReopen') : t('commentResolve') }}
+									</button>
+									<button type="button" :disabled="savingComment" @click="removeComment(comment)">
+										{{ t('delete') }}
+									</button>
+								</div>
+							</div>
+						</li>
+					</ul>
+				</template>
 			</template>
 			<template v-else>
 				<h3>{{ t('section') }}</h3>
@@ -348,6 +444,7 @@ import { initialTheme, saveTheme } from '../services/theme'
 import { buildPropertyView } from '../services/PropertiesService'
 import { buildVisibilityIndex, classLabel } from '../services/VisibilityService'
 import { elementsTable, saveCsv, selectionTable } from '../services/ExportService'
+import CommentsService, { currentUser, newId } from '../services/CommentsService'
 
 const SQUARE = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1"/>`
 const CUBE = '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/>'
@@ -415,6 +512,15 @@ export default {
 			isolated: null,
 			ghost: false,
 			activeTool: null,
+			comments: [],
+			commentsError: '',
+			commentsEnabled: false,
+			canEditComments: true,
+			placingComment: false,
+			draft: null,
+			savingComment: false,
+			showResolved: false,
+			activeCommentId: null,
 			exporting: false,
 			measuring: false,
 			measureCount: 0,
@@ -460,6 +566,10 @@ export default {
 			}
 			if (event.key !== 'Escape' || !this.activeTool) { return }
 			event.stopPropagation()
+			if (this.activeTool === 'comments' && (this.draft || this.placingComment)) {
+				if (this.draft) { this.cancelDraft() } else { this.cancelPlacing() }
+				return
+			}
 			if (this.measurePending) {
 				this.viewer.three.cancelPendingMeasure()
 			} else {
@@ -490,12 +600,14 @@ export default {
 			return
 		}
 
+		this._sourceUrl = source
 		this.viewer.open(source)
 			.then((model) => {
 				window.ifcModel = model
 				window.ifcModels ??= []
 				window.ifcModels[model.modelID] = model
 				this.viewer.three.setTheme(this.theme)
+				this.initComments()
 				this.spatialTree = this.viewer.getSpatialTree()
 				const index = buildVisibilityIndex(model, this.spatialTree, new Set(this.viewer.three.meshesByExpressID.keys()))
 				this._visRecords = index.records // sin reactividad: puede tener miles de entradas
@@ -519,6 +631,15 @@ export default {
 	},
 
 	computed: {
+		visibleComments() {
+			return this.comments.filter((c) => this.showResolved || !c.resolved)
+		},
+		openCommentsCount() {
+			return this.comments.filter((c) => !c.resolved).length
+		},
+		resolvedCommentsCount() {
+			return this.comments.length - this.openCommentsCount
+		},
 		// Ids de nodos del árbol que se muestran con la búsqueda actual (null = sin búsqueda)
 		treeMatches() {
 			const query = normalizeText(this.treeQuery.trim())
@@ -629,6 +750,10 @@ export default {
 		toggleTool(tool) {
 			this.activeTool = this.activeTool === tool ? null : tool
 			this.measuring = this.activeTool === 'measure'
+			if (this.activeTool !== 'comments') {
+				this.cancelPlacing()
+				this.draft = null
+			}
 			const three = this.viewer?.three
 			three?.setMeasureMode(this.measuring)
 			if (this.activeTool === 'section') {
@@ -641,6 +766,142 @@ export default {
 				this.viewsOpen = false
 				this.visOpen = false
 			}
+		},
+
+		// --- Comentarios -----------------------------------------------------
+
+		async initComments() {
+			// En el enlace público no hay acceso al archivo de comentarios
+			if (this.publicSource || !this._sourceUrl) { return }
+			const permissions = this.fileInfo?.permissions
+			this.canEditComments = typeof permissions === 'string' ? /[WNV]/.test(permissions) : true
+			this.commentsService = new CommentsService(this._sourceUrl)
+			try {
+				this.comments = await this.commentsService.load()
+				this.commentsEnabled = true
+				this.refreshPins()
+			} catch (error) {
+				console.error('Comentarios no disponibles', error)
+				// Sin acceso WebDAV al archivo no se ofrece la herramienta
+			}
+		},
+
+		formatDate(iso) {
+			const date = new Date(iso)
+			if (Number.isNaN(date.getTime())) { return '' }
+			return date.toLocaleString(document.documentElement.lang || undefined, { dateStyle: 'short', timeStyle: 'short' })
+		},
+
+		refreshPins() {
+			const three = this.viewer?.three
+			if (!three) { return }
+			three.setPins(
+				this.visibleComments.map((c) => ({ id: c.id, point: c.point, resolved: c.resolved })),
+				this.activeCommentId,
+				(id) => this.onPinClick(id),
+			)
+		},
+
+		onPinClick(id) {
+			const comment = this.comments.find((c) => c.id === id)
+			if (!comment) { return }
+			this.activeTool = null
+			this.toggleTool('comments')
+			this.goToComment(comment)
+		},
+
+		startPlacing() {
+			const three = this.viewer?.three
+			this.placingComment = true
+			three.setCommentMode(true)
+			three.onCommentPlace = (placed) => this.onCommentPlaced(placed)
+		},
+
+		cancelPlacing() {
+			this.placingComment = false
+			this.viewer?.three.setCommentMode(false)
+		},
+
+		onCommentPlaced({ point, expressID }) {
+			const three = this.viewer.three
+			this.cancelPlacing()
+			let line = null
+			try { line = window.ifcModels?.[0]?.getLine(expressID, false) } catch { /* sin datos del elemento */ }
+			this.draft = {
+				point,
+				expressID,
+				globalId: line?.GlobalId?.value || '',
+				elementName: line?.Name?.value || '',
+				camera: three.getCameraState(),
+				thumbnail: three.captureThumbnail(),
+				text: '',
+			}
+			this.$nextTick(() => this.$refs.draftText?.focus())
+		},
+
+		cancelDraft() {
+			this.draft = null
+		},
+
+		async saveDraft() {
+			if (!this.draft || !this.draft.text.trim()) { return }
+			const user = currentUser()
+			const now = new Date().toISOString()
+			const comment = {
+				id: newId(),
+				author: user.name,
+				authorId: user.id,
+				created: now,
+				updated: now,
+				text: this.draft.text.trim(),
+				resolved: false,
+				point: this.draft.point,
+				camera: this.draft.camera,
+				expressID: this.draft.expressID,
+				globalId: this.draft.globalId,
+				elementName: this.draft.elementName,
+				thumbnail: this.draft.thumbnail,
+			}
+			if (await this.persistComments([...this.comments, comment])) {
+				this.draft = null
+				this.activeCommentId = comment.id
+				this.refreshPins()
+			}
+		},
+
+		async toggleResolved(comment) {
+			const now = new Date().toISOString()
+			const next = this.comments.map((c) => (c.id === comment.id ? { ...c, resolved: !c.resolved, updated: now } : c))
+			if (await this.persistComments(next)) { this.refreshPins() }
+		},
+
+		async removeComment(comment) {
+			if (!window.confirm(t('commentDeleteConfirm'))) { return }
+			if (await this.persistComments(this.comments.filter((c) => c.id !== comment.id))) {
+				this.activeCommentId = null
+				this.refreshPins()
+			}
+		},
+
+		async persistComments(next) {
+			this.savingComment = true
+			this.commentsError = ''
+			try {
+				this.comments = await this.commentsService.save(next)
+				return true
+			} catch (error) {
+				console.error('Error guardando comentarios', error)
+				this.commentsError = t('commentSaveError')
+				return false
+			} finally {
+				this.savingComment = false
+			}
+		},
+
+		goToComment(comment) {
+			this.activeCommentId = comment.id
+			this.viewer?.three.setCameraState(comment.camera)
+			this.refreshPins()
 		},
 
 		undoMeasurement() {
@@ -952,6 +1213,7 @@ export default {
 
 .ifcviewer-layout .tool-measure { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 104px); }
 .ifcviewer-layout .tool-section { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 156px); }
+.ifcviewer-layout .tool-comments { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 208px); }
 
 .ifcviewer-layout .tool-button.active {
 	border-color: var(--ifc-accent);
@@ -996,6 +1258,106 @@ export default {
 	text-transform: uppercase;
 	letter-spacing: .05em;
 }
+
+.ifcviewer-layout .tool-panel-comments {
+	bottom: calc(max(12px, env(safe-area-inset-bottom)) + 208px);
+	width: min(310px, calc(100vw - 80px));
+	max-height: calc(100% - 260px);
+	overflow-y: auto;
+}
+
+.comment-thumb {
+	display: block;
+	width: 100%;
+	border-radius: 6px;
+	border: 1px solid var(--ifc-border);
+}
+
+.ifcviewer-layout .comment-text {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 6px 0 0;
+	padding: 6px 8px;
+	border: 1px solid var(--ifc-border);
+	border-radius: 7px;
+	background: transparent;
+	color: var(--ifc-text);
+	font: inherit;
+	resize: vertical;
+}
+
+.comment-error { color: #d33; }
+
+.comment-list {
+	margin: 6px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.comment-list li {
+	display: flex;
+	gap: 8px;
+	padding: 7px 4px;
+	border-top: 1px solid var(--ifc-border);
+	border-radius: 6px;
+}
+
+.comment-list li.active { background: color-mix(in srgb, var(--ifc-accent) 16%, transparent); }
+.comment-list li.resolved { opacity: .6; }
+
+.ifcviewer-layout .comment-open {
+	position: relative;
+	flex: none;
+	width: 74px;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+}
+
+.comment-num,
+.ifc-pin {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 20px;
+	height: 20px;
+	padding: 0 5px;
+	border-radius: 10px;
+	background: #ff6d00;
+	color: #fff;
+	font: 700 11px/1 system-ui, sans-serif;
+}
+
+.comment-num {
+	position: absolute;
+	top: 3px;
+	left: 3px;
+}
+
+.comment-body { min-width: 0; flex: 1; }
+.comment-meta { color: var(--ifc-muted); font-size: .8em; }
+.comment-element { font-size: .8em; font-weight: 600; overflow-wrap: anywhere; }
+.comment-content { margin: 2px 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.comment-actions { display: flex; gap: 4px; }
+
+.ifcviewer-layout .comment-actions button {
+	min-height: 0;
+	margin: 0;
+	padding: 2px 7px;
+	border: 1px solid var(--ifc-border);
+	border-radius: 6px;
+	background: transparent;
+	color: var(--ifc-text);
+	font-size: .8em;
+	cursor: pointer;
+}
+
+.comment-actions button:disabled { opacity: .4; }
 
 .tool-hint,
 .tool-count {
@@ -1609,4 +1971,38 @@ body.ifcviewer-open .modal-header .play-pause-icons {
 	font-size: 10.5px;
 	opacity: .85;
 }
+
+.ifc-pin-layer {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.ifc-pin-layer .ifc-pin {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 24px;
+	min-width: 24px;
+	height: 24px;
+	min-height: 24px;
+	margin: 0;
+	padding: 0;
+	border-radius: 50% 50% 50% 0;
+	background: #ff6d00;
+	color: #fff;
+	font: 700 11px/1 system-ui, sans-serif;
+	border: 2px solid #fff;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+	cursor: pointer;
+	pointer-events: auto;
+}
+
+.ifc-pin-layer .ifc-pin.resolved { background: #6b7280; }
+.ifc-pin-layer .ifc-pin.active { outline: 2px solid #ff6d00; outline-offset: 2px; }
 </style>

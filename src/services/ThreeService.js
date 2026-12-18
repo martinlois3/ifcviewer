@@ -190,6 +190,7 @@ export default class ThreeService {
 		this.render()
 		if (this.onFrame) {this.onFrame(this.northOnScreen())}
 		this.updateMeasureLabels()
+		this.updatePins()
 	}
 
 	// --- Medición ---------------------------------------------------------
@@ -323,6 +324,77 @@ export default class ThreeService {
 				label.style.transform = `translate(${((projected.x + 1) / 2 * width).toFixed(1)}px, ${((1 - projected.y) / 2 * height).toFixed(1)}px) translate(-50%, -120%)`
 			}
 		}
+	}
+
+	// --- Comentarios: chinchetas, cámara y miniatura ------------------------
+
+	setCommentMode(on) {
+		this.commentMode = on
+		this.renderer.domElement.style.cursor = on ? 'crosshair' : ''
+	}
+
+	// list: [{ id, point:[x,y,z], resolved }]; activeId resalta una chincheta
+	setPins(list, activeId = null, onPinClick = null) {
+		if (!this.pinLayer) {
+			this.pinLayer = document.createElement('div')
+			this.pinLayer.className = 'ifc-pin-layer'
+			this.container.appendChild(this.pinLayer)
+		}
+		this.pinLayer.replaceChildren()
+		this.pins = list.map((item, index) => {
+			const button = document.createElement('button')
+			button.type = 'button'
+			button.className = 'ifc-pin' + (item.resolved ? ' resolved' : '') + (item.id === activeId ? ' active' : '')
+			button.textContent = String(index + 1)
+			button.addEventListener('click', (event) => {
+				event.stopPropagation()
+				if (onPinClick) { onPinClick(item.id) }
+			})
+			this.pinLayer.appendChild(button)
+			return { element: button, point: new THREE.Vector3(...item.point) }
+		})
+	}
+
+	updatePins() {
+		if (!this.pins || this.pins.length === 0) {return}
+		const width = this.container.clientWidth
+		const height = this.container.clientHeight
+		const projected = new THREE.Vector3()
+		for (const { element, point } of this.pins) {
+			projected.copy(point).project(this.camera)
+			const visible = projected.z > -1 && projected.z < 1
+			element.style.display = visible ? '' : 'none'
+			if (visible) {
+				element.style.transform = `translate(${((projected.x + 1) / 2 * width).toFixed(1)}px, ${((1 - projected.y) / 2 * height).toFixed(1)}px) translate(-50%, -100%)`
+			}
+		}
+	}
+
+	getCameraState() {
+		return {
+			position: this.camera.position.toArray(),
+			target: this.controls.target.toArray(),
+			fov: this.camera.fov,
+		}
+	}
+
+	setCameraState(state, duration = 900) {
+		const target = new THREE.Vector3(...state.target)
+		const offset = new THREE.Vector3(...state.position).sub(target)
+		if (offset.lengthSq() === 0) {return}
+		this.flyTo(target, offset, offset.length(), duration)
+	}
+
+	// Miniatura JPEG (data URL) de lo que se ve ahora mismo
+	captureThumbnail(maxWidth = 360) {
+		this.render()
+		const source = this.renderer.domElement
+		const scale = Math.min(1, maxWidth / source.width)
+		const canvas = document.createElement('canvas')
+		canvas.width = Math.max(1, Math.round(source.width * scale))
+		canvas.height = Math.max(1, Math.round(source.height * scale))
+		canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height)
+		return canvas.toDataURL('image/jpeg', 0.72)
 	}
 
 	// --- Plano de corte -----------------------------------------------------
@@ -632,6 +704,15 @@ export default class ThreeService {
 			.filter((hit) => hit.object.visible && !hit.object.userData.ghost && !hit.object.userData.measure
 				&& !this.isClipped(hit.point))
 
+		if (this.commentMode) {
+			// Con "añadir comentario" activo el clic fija el punto del comentario
+			if (intersections.length > 0 && this.onCommentPlace) {
+				const hit = intersections[0]
+				this.onCommentPlace({ point: hit.point.toArray(), expressID: hit.object.userData.expressID })
+			}
+			return
+		}
+
 		if (this.measureMode) {
 			// Con la regla activa los clics miden, no seleccionan
 			if (intersections.length > 0) {this.addMeasurePoint(intersections[0])}
@@ -664,6 +745,7 @@ export default class ThreeService {
 		if (this.controls) {this.controls.dispose()}
 		this.clearMeasurements()
 		this.labelLayer?.remove()
+		this.pinLayer?.remove()
 		if (this.renderer) {this.renderer.dispose()}
 	}
 }

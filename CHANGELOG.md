@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+
+- Comentarios con captura de cámara: botón nuevo en la columna de herramientas. Se hace clic en el modelo, se escribe el texto y se guarda con la vista de cámara, la miniatura y el elemento.
+- Chinchetas numeradas en el modelo; al abrir un comentario la cámara vuela a su vista. Se pueden resolver, reabrir y borrar.
+- Se guardan en `nombre.ifc.comentarios.json` junto al IFC (WebDAV, con control de cambios simultáneos). En el enlace público de los QR no se muestran por ahora.
+
 ## 0.8.2
 
 - Estructura: los nombres largos se parten en varias líneas, de modo que el resalte del elemento seleccionado abarca siempre todo el texto.
