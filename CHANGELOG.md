@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0] - 2026-12-18
+
+### Added
+
+- Herramienta de medición: distancia entre dos puntos (con ajuste automático al vértice cercano), con desglose horizontal y vertical; deshacer y borrar todas.
+- Plano de corte horizontal o vertical (ejes X e Y de IFC) con deslizador de posición e inversión de lado; lo recortado tampoco se puede seleccionar ni medir.
+
 ## [0.6.0] - 2026-12-18
 
 ### Added

@@ -35,6 +35,14 @@ export default class ThreeService {
 		this.onFrame = null
 		this.tween = null
 		this.dimmed = false
+		this.measureMode = false
+		this.measureGroup = null
+		this.measurePendingPoint = null
+		this.measurePendingMarker = null
+		this.measurements = []
+		this.labelLayer = null
+		this.onMeasurementsChanged = null
+		this.clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0)
 	}
 
 	setTheme(theme) {
@@ -87,6 +95,10 @@ export default class ThreeService {
 		directionalLight.position.set(10,20,10)
 		this.scene.add(directionalLight)
 
+		// Mediciones (líneas y marcadores) y capa HTML para sus etiquetas
+		this.measureGroup = new THREE.Group()
+		this.scene.add(this.measureGroup)
+
 		this.camera = new THREE.PerspectiveCamera(
 			75,
 			this.container.clientWidth / this.container.clientHeight,
@@ -105,6 +117,9 @@ export default class ThreeService {
 
 		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
 		this.container.appendChild(this.renderer.domElement)
+		this.labelLayer = document.createElement('div')
+		this.labelLayer.className = 'ifc-measure-layer'
+		this.container.appendChild(this.labelLayer)
 
 		this.resizeObserver = new ResizeObserver(() => this.resize())
 		this.resizeObserver.observe(this.container)
@@ -174,6 +189,171 @@ export default class ThreeService {
 		if (this.controls) {this.controls.update()}
 		this.render()
 		if (this.onFrame) {this.onFrame(this.northOnScreen())}
+		this.updateMeasureLabels()
+	}
+
+	// --- Medición ---------------------------------------------------------
+
+	setMeasureMode(on) {
+		this.measureMode = on
+		this.renderer.domElement.style.cursor = on ? 'crosshair' : ''
+		if (!on) {this.cancelPendingMeasure()}
+	}
+
+	// Punto de la medición: el vértice más cercano de la cara tocada si está a poca distancia
+	// (para medir entre esquinas con precisión) o, si no, el punto exacto del clic.
+	snapPoint(hit) {
+		const point = hit.point.clone()
+		const position = hit.object.geometry?.attributes?.position
+		if (!hit.face || !position) {return point}
+		let best = null
+		let bestDistance = Infinity
+		for (const index of [hit.face.a, hit.face.b, hit.face.c]) {
+			const vertex = new THREE.Vector3().fromBufferAttribute(position, index).applyMatrix4(hit.object.matrixWorld)
+			const distance = vertex.distanceTo(point)
+			if (distance < bestDistance) {
+				bestDistance = distance
+				best = vertex
+			}
+		}
+		const tolerance = Math.max(0.02, this.camera.position.distanceTo(point) * 0.02)
+		return best && bestDistance <= tolerance ? best : point
+	}
+
+	makeMarkers(points) {
+		const geometry = new THREE.BufferGeometry().setFromPoints(points)
+		const material = new THREE.PointsMaterial({ color: 0xff6d00, size: 9, sizeAttenuation: false, depthTest: false })
+		const markers = new THREE.Points(geometry, material)
+		markers.renderOrder = 1000
+		markers.userData.measure = true
+		return markers
+	}
+
+	addMeasurePoint(hit) {
+		const point = this.snapPoint(hit)
+		if (!this.measurePendingPoint) {
+			this.measurePendingPoint = point
+			this.measurePendingMarker = this.makeMarkers([point])
+			this.measureGroup.add(this.measurePendingMarker)
+			this.notifyMeasurements()
+			return
+		}
+		const a = this.measurePendingPoint
+		this.cancelPendingMeasure()
+
+		const group = new THREE.Group()
+		const line = new THREE.Line(
+			new THREE.BufferGeometry().setFromPoints([a, point]),
+			new THREE.LineBasicMaterial({ color: 0xff6d00, depthTest: false }),
+		)
+		line.renderOrder = 999
+		line.userData.measure = true
+		group.add(line, this.makeMarkers([a, point]))
+		this.measureGroup.add(group)
+
+		// Ejes de IFC: X = X de la escena, Y = -Z de la escena, Z (altura) = Y de la escena
+		const delta = point.clone().sub(a)
+		const label = document.createElement('div')
+		label.className = 'ifc-measure-label'
+		const format = (value) => value.toLocaleString(document.documentElement.lang || undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+		const main = document.createElement('strong')
+		main.textContent = `${format(delta.length())} m`
+		const detail = document.createElement('span')
+		detail.textContent = `↔ ${format(Math.hypot(delta.x, delta.z))} · ↕ ${format(Math.abs(delta.y))}`
+		label.append(main, detail)
+		this.labelLayer.appendChild(label)
+
+		this.measurements.push({ group, label, middle: a.clone().add(point).multiplyScalar(0.5) })
+		this.notifyMeasurements()
+	}
+
+	cancelPendingMeasure() {
+		if (this.measurePendingMarker) {
+			this.measureGroup.remove(this.measurePendingMarker)
+			this.measurePendingMarker.geometry.dispose()
+			this.measurePendingMarker.material.dispose()
+		}
+		this.measurePendingMarker = null
+		this.measurePendingPoint = null
+		this.notifyMeasurements()
+	}
+
+	disposeMeasurement(measurement) {
+		this.measureGroup.remove(measurement.group)
+		measurement.group.traverse((object) => {
+			object.geometry?.dispose()
+			object.material?.dispose()
+		})
+		measurement.label.remove()
+	}
+
+	undoMeasurement() {
+		if (this.measurePendingPoint) {
+			this.cancelPendingMeasure()
+			return
+		}
+		const last = this.measurements.pop()
+		if (last) {this.disposeMeasurement(last)}
+		this.notifyMeasurements()
+	}
+
+	clearMeasurements() {
+		this.cancelPendingMeasure()
+		for (const measurement of this.measurements) {this.disposeMeasurement(measurement)}
+		this.measurements = []
+		this.notifyMeasurements()
+	}
+
+	notifyMeasurements() {
+		if (this.onMeasurementsChanged) {
+			this.onMeasurementsChanged({ count: this.measurements.length, pending: !!this.measurePendingPoint })
+		}
+	}
+
+	updateMeasureLabels() {
+		if (this.measurements.length === 0) {return}
+		const width = this.container.clientWidth
+		const height = this.container.clientHeight
+		const projected = new THREE.Vector3()
+		for (const { label, middle } of this.measurements) {
+			projected.copy(middle).project(this.camera)
+			const visible = projected.z > -1 && projected.z < 1
+			label.style.display = visible ? '' : 'none'
+			if (visible) {
+				label.style.transform = `translate(${((projected.x + 1) / 2 * width).toFixed(1)}px, ${((1 - projected.y) / 2 * height).toFixed(1)}px) translate(-50%, -120%)`
+			}
+		}
+	}
+
+	// --- Plano de corte -----------------------------------------------------
+
+	// Rango del modelo en cada eje: 'x' (X de IFC), 'y' (norte-sur, Y de IFC) y 'z' (altura, Z de IFC)
+	getSectionRange(axis) {
+		if (!this.modelBox) {return [0, 1]}
+		const { min, max } = this.modelBox
+		if (axis === 'z') {return [min.y, max.y]}
+		if (axis === 'y') {return [-max.z, -min.z]}
+		return [min.x, max.x]
+	}
+
+	// offset: coordenada IFC del plano en ese eje. Por defecto se ve lo que queda por debajo (o a la
+	// izquierda / al sur); `flip` invierte el lado.
+	setSection({ enabled, axis, offset, flip }) {
+		const normal = axis === 'z' ? new THREE.Vector3(0, 1, 0)
+			: axis === 'y' ? new THREE.Vector3(0, 0, -1)
+				: new THREE.Vector3(1, 0, 0)
+		// `normal` apunta hacia los valores crecientes del eje IFC, así que normal·punto = coordenada IFC.
+		// Three recorta lo que queda a distancia negativa del plano.
+		if (flip) {
+			this.clipPlane.set(normal, -offset)
+		} else {
+			this.clipPlane.set(normal.clone().negate(), offset)
+		}
+		this.renderer.clippingPlanes = enabled ? [this.clipPlane] : []
+	}
+
+	isClipped(point) {
+		return this.renderer.clippingPlanes.length > 0 && this.clipPlane.distanceToPoint(point) < 0
 	}
 
 	// Norte real a partir de la dirección IFC (x, y); en la escena Y de IFC es -Z
@@ -449,7 +629,14 @@ export default class ThreeService {
         this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
         this.raycaster.setFromCamera(this.mouse,this.camera,)
         const intersections = this.raycaster.intersectObjects(this.scene.children, true)
-			.filter((hit) => hit.object.visible && !hit.object.userData.ghost)
+			.filter((hit) => hit.object.visible && !hit.object.userData.ghost && !hit.object.userData.measure
+				&& !this.isClipped(hit.point))
+
+		if (this.measureMode) {
+			// Con la regla activa los clics miden, no seleccionan
+			if (intersections.length > 0) {this.addMeasurePoint(intersections[0])}
+			return
+		}
         if (intersections.length === 0) {
 			// Clic en el vacío: se quita la selección
 			this.clearSelection()
@@ -475,6 +662,8 @@ export default class ThreeService {
 		if (this.animationId) {cancelAnimationFrame(this.animationId)}
 		if (this.resizeObserver) {this.resizeObserver.disconnect()}
 		if (this.controls) {this.controls.dispose()}
+		this.clearMeasurements()
+		this.labelLayer?.remove()
 		if (this.renderer) {this.renderer.dispose()}
 	}
 }

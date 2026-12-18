@@ -200,6 +200,90 @@
 		</div>
 
 		<button
+			v-if="spatialTree"
+			type="button"
+			class="tool-button tool-measure"
+			:class="{ active: activeTool === 'measure' }"
+			:title="t('measure')"
+			:aria-label="t('measure')"
+			:aria-pressed="String(activeTool === 'measure')"
+			@click="toggleTool('measure')">
+			<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M3.5 16.5l13-13 4 4-13 13z" />
+				<path d="M7 13l2 2M10 10l2 2M13 7l2 2" />
+			</svg>
+			<span v-if="measureCount > 0 || measuring" class="tool-dot" aria-hidden="true" />
+		</button>
+		<button
+			v-if="spatialTree"
+			type="button"
+			class="tool-button tool-section"
+			:class="{ active: activeTool === 'section' }"
+			:title="t('section')"
+			:aria-label="t('section')"
+			:aria-pressed="String(activeTool === 'section')"
+			@click="toggleTool('section')">
+			<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
+				<path d="M3 12h18" stroke-width="2.6" />
+			</svg>
+			<span v-if="section.enabled" class="tool-dot" aria-hidden="true" />
+		</button>
+
+		<section v-if="spatialTree && activeTool" class="tool-panel" :class="'tool-panel-' + activeTool">
+			<template v-if="activeTool === 'measure'">
+				<h3>{{ t('measure') }}</h3>
+				<p class="tool-hint">
+					{{ measurePending ? t('measureSecond') : t('measureHint') }}
+				</p>
+				<p class="tool-count">
+					{{ t('measureCount') }}: {{ measureCount }}
+				</p>
+				<div class="tool-actions">
+					<button type="button" :disabled="measureCount === 0 && !measurePending" @click="undoMeasurement">
+						{{ t('undo') }}
+					</button>
+					<button type="button" :disabled="measureCount === 0 && !measurePending" @click="clearMeasurements">
+						{{ t('clear') }}
+					</button>
+				</div>
+			</template>
+			<template v-else>
+				<h3>{{ t('section') }}</h3>
+				<label class="tool-check">
+					<input v-model="section.enabled" type="checkbox" @change="applySection">
+					{{ t('sectionEnable') }}
+				</label>
+				<div class="tool-axes" role="radiogroup">
+					<button
+						v-for="axis in sectionAxes"
+						:key="axis.id"
+						type="button"
+						role="radio"
+						:aria-checked="String(section.axis === axis.id)"
+						:class="{ active: section.axis === axis.id }"
+						@click="setSectionAxis(axis.id)">
+						{{ t(axis.label) }}
+					</button>
+				</div>
+				<label class="tool-slider">
+					<span>{{ t('sectionPosition') }}: <strong>{{ sectionValue }}</strong></span>
+					<input
+						v-model.number="section.offset"
+						type="range"
+						:min="sectionRange[0]"
+						:max="sectionRange[1]"
+						step="0.05"
+						@input="onSectionSlider">
+				</label>
+				<label class="tool-check">
+					<input v-model="section.flip" type="checkbox" @change="applySection">
+					{{ t('sectionFlip') }}
+				</label>
+			</template>
+		</section>
+
+		<button
 			type="button"
 			class="theme-button"
 			:title="t(theme === 'dark' ? 'lightTheme' : 'darkTheme')"
@@ -317,6 +401,17 @@ export default {
 			manualHidden: [],
 			isolated: null,
 			ghost: false,
+			activeTool: null,
+			measuring: false,
+			measureCount: 0,
+			measurePending: false,
+			section: { enabled: false, axis: 'z', offset: 0, flip: false },
+			sectionRange: [0, 1],
+			sectionAxes: [
+				{ id: 'z', label: 'sectionHorizontal' },
+				{ id: 'x', label: 'sectionAlongX' },
+				{ id: 'y', label: 'sectionAlongY' },
+			],
 			theme: initialTheme(),
 			status: t('loading'),
 			percent: null,
@@ -338,6 +433,21 @@ export default {
 			this.selectedTreeNode = null
 		}
 		this.viewer.three.onFrame = ({ angle, length }) => this.updateCompass(angle, length)
+		this.viewer.three.onMeasurementsChanged = ({ count, pending }) => {
+			this.measureCount = count
+			this.measurePending = pending
+		}
+		// Esc: primero cancela el punto a medias, después cierra la herramienta (y no cierra el visor)
+		this._onKeydown = (event) => {
+			if (event.key !== 'Escape' || !this.activeTool) { return }
+			event.stopPropagation()
+			if (this.measurePending) {
+				this.viewer.three.cancelPendingMeasure()
+			} else {
+				this.toggleTool(this.activeTool)
+			}
+		}
+		window.addEventListener('keydown', this._onKeydown, true)
 		this.viewer.ifc.onProgress = ({ phase, percent }) => {
 			if (phase === 'download') {
 				this.percent = percent
@@ -384,6 +494,7 @@ export default {
 	},
 
 	beforeDestroy() {
+		window.removeEventListener('keydown', this._onKeydown, true)
 		document.body.classList.remove('ifcviewer-open')
 		this.viewer?.three.dispose()
 	},
@@ -410,6 +521,10 @@ export default {
 
 		hasSelection() {
 			return this.selectionIds().length > 0
+		},
+
+		sectionValue() {
+			return `${Number(this.section.offset).toLocaleString(document.documentElement.lang || undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`
 		},
 
 		visActive() {
@@ -441,6 +556,57 @@ export default {
 			this.visOpen = !this.visOpen
 			if (this.visOpen) { this.viewsOpen = false }
 			if (this.visOpen && compactScreen()) { this.treeOpen = false; this.propsOpen = false }
+		},
+
+		// --- Herramientas: medición y plano de corte ----------------------
+
+		toggleTool(tool) {
+			this.activeTool = this.activeTool === tool ? null : tool
+			this.measuring = this.activeTool === 'measure'
+			const three = this.viewer?.three
+			three?.setMeasureMode(this.measuring)
+			if (this.activeTool === 'section') {
+				this.setSectionAxis(this.section.axis, true)
+			}
+			// Sitio para el panel en pantallas pequeñas
+			if (this.activeTool && compactScreen()) {
+				this.treeOpen = false
+				this.propsOpen = false
+				this.viewsOpen = false
+				this.visOpen = false
+			}
+		},
+
+		undoMeasurement() {
+			this.viewer?.three.undoMeasurement()
+		},
+
+		clearMeasurements() {
+			this.viewer?.three.clearMeasurements()
+		},
+
+		setSectionAxis(axis, keepOffset = false) {
+			const three = this.viewer?.three
+			if (!three) { return }
+			const [min, max] = three.getSectionRange(axis)
+			const changed = axis !== this.section.axis
+			this.sectionRange = [Number(min.toFixed(2)), Number(max.toFixed(2))]
+			this.section.axis = axis
+			// Al cambiar de eje o la primera vez, el plano arranca en el centro del modelo
+			if (changed || !keepOffset || this.section.offset < min || this.section.offset > max) {
+				this.section.offset = Number(((min + max) / 2).toFixed(2))
+			}
+			this.applySection()
+		},
+
+		onSectionSlider() {
+			// Mover el deslizador activa el corte
+			if (!this.section.enabled) { this.section.enabled = true }
+			this.applySection()
+		},
+
+		applySection() {
+			this.viewer?.three.setSection({ ...this.section })
 		},
 
 		// --- Visibilidad --------------------------------------------------
@@ -656,6 +822,142 @@ export default {
 
 .dropdown-tree { left: 12px; }
 .dropdown-props { right: 12px; }
+
+/* Herramientas (medir, cortar): columna de botones sobre la brújula */
+.ifcviewer-layout .tool-button {
+	position: absolute;
+	z-index: 1;
+	right: 12px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	min-height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--ifc-border);
+	border-radius: 50%;
+	background: var(--ifc-surface);
+	color: var(--ifc-text);
+	cursor: pointer;
+}
+
+.ifcviewer-layout .tool-measure { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 104px); }
+.ifcviewer-layout .tool-section { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 156px); }
+
+.ifcviewer-layout .tool-button.active {
+	border-color: var(--ifc-accent);
+	background: var(--ifc-accent);
+	color: var(--ifc-accent-text);
+}
+
+.tool-dot {
+	position: absolute;
+	top: 5px;
+	right: 5px;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: #ff6d00;
+}
+
+.ifcviewer-layout .tool-panel {
+	position: absolute;
+	z-index: 2;
+	right: 64px;
+	bottom: calc(max(12px, env(safe-area-inset-bottom)) + 104px);
+	box-sizing: border-box;
+	width: min(250px, calc(100vw - 80px));
+	padding: 10px 12px;
+	border: 1px solid var(--ifc-border);
+	border-radius: 10px;
+	background: var(--ifc-surface);
+	color: var(--ifc-text);
+	font-size: .9em;
+}
+
+.ifcviewer-layout .tool-panel-section {
+	bottom: calc(max(12px, env(safe-area-inset-bottom)) + 156px);
+}
+
+.ifcviewer-layout .tool-panel h3 {
+	margin: 0 0 6px;
+	padding: 0 0 3px;
+	border-bottom: 2px solid var(--ifc-accent);
+	font-size: .85em;
+	text-transform: uppercase;
+	letter-spacing: .05em;
+}
+
+.tool-hint,
+.tool-count {
+	margin: 4px 0;
+}
+
+.tool-hint { color: var(--ifc-muted); }
+
+.tool-actions,
+.tool-axes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 6px 0;
+}
+
+.ifcviewer-layout .tool-actions button,
+.ifcviewer-layout .tool-axes button {
+	flex: 1;
+	min-height: 0;
+	margin: 0;
+	padding: 5px 6px;
+	border: 1px solid var(--ifc-border);
+	border-radius: 7px;
+	background: transparent;
+	color: var(--ifc-text);
+	font-size: .85em;
+	line-height: 1.15;
+	cursor: pointer;
+}
+
+.ifcviewer-layout .tool-actions button:disabled {
+	opacity: .4;
+	cursor: default;
+}
+
+.ifcviewer-layout .tool-axes button.active {
+	border-color: var(--ifc-accent);
+	background: var(--ifc-accent);
+	color: var(--ifc-accent-text);
+}
+
+.ifcviewer-layout .tool-check {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 0;
+	margin: 6px 0;
+}
+
+.ifcviewer-layout .tool-check input[type='checkbox'] {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	min-height: 0;
+	margin: 0;
+	accent-color: var(--ifc-accent);
+}
+
+.ifcviewer-layout .tool-slider {
+	display: block;
+	margin: 8px 0;
+}
+
+.ifcviewer-layout .tool-slider input {
+	width: 100%;
+	margin: 4px 0 0;
+	accent-color: var(--ifc-accent);
+}
 
 /* Visibilidad: abajo, a la derecha de Vistas, se despliega hacia arriba */
 .dropdown-vis {
@@ -1170,5 +1472,34 @@ export default {
 /* Visor de Nextcloud: sin el botón de pase de diapositivas, que saltaría a otros IFC de la carpeta */
 body.ifcviewer-open .modal-header .play-pause-icons {
 	display: none !important;
+}
+
+.ifc-measure-layer {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.ifc-measure-label {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 2px 7px;
+	border: 1px solid #ff6d00;
+	border-radius: 6px;
+	background: rgba(20, 20, 20, .82);
+	color: #fff;
+	font: 600 12px/1.25 system-ui, sans-serif;
+	white-space: nowrap;
+}
+
+.ifc-measure-label span {
+	font-weight: 400;
+	font-size: 10.5px;
+	opacity: .85;
 }
 </style>
