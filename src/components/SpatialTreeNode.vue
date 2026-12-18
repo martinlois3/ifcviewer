@@ -6,12 +6,12 @@
                         @click="selectNode"
                         @dblclick="toggle"
                 >
-                        <span v-if="hasChildren" class="tree-arrow" @click.stop="toggle">
-                                {{ expanded ? '▼' : '▶' }}
-                        </span>
-                        <span v-else>
-                                •
-                        </span>
+                        <span
+                                v-if="hasChildren"
+                                class="tree-arrow"
+                                :class="{ expanded }"
+                                @click.stop="toggle" />
+                        <span v-else class="tree-dot" />
                         {{ node.name }}
                 </div>
 
@@ -45,7 +45,7 @@ export default {
         },
 
         data() {
-                return { expanded: true }
+                return { expanded: false }
         },
 
         computed: {
@@ -81,9 +81,42 @@ export default {
         cursor: pointer;
         white-space: nowrap;
 }
-.tree-arrow {
-        display: inline-block;
-        min-width: 1.4em;
+.tree-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 4px;
+}
+.tree-arrow,
+.tree-dot {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 16px;
+        height: 16px;
+}
+/* Flecha dibujada con CSS: el carácter ▶ se pinta como emoji azul en Windows */
+.tree-arrow::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border: solid currentColor;
+        border-width: 0 1.5px 1.5px 0;
+        opacity: .75;
+        transform: rotate(-45deg);
+        transition: transform .12s;
+}
+.tree-arrow.expanded::before {
+        transform: rotate(45deg);
+}
+.tree-dot::before {
+        content: '';
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: .5;
 }
 .tree-children {
         padding-left: 1rem;

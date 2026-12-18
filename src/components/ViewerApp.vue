@@ -280,7 +280,7 @@ export default {
 	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
-	width: 170px;
+	width: 130px;
 	max-height: calc(100% - 24px);
 	border: 1px solid var(--ifc-border);
 	border-radius: 10px;
@@ -290,7 +290,7 @@ export default {
 }
 
 .dropdown.open {
-	width: 300px;
+	width: 240px;
 }
 
 .dropdown-tree { left: 12px; }
@@ -304,9 +304,9 @@ export default {
 	gap: 8px;
 	box-sizing: border-box;
 	width: 100%;
-	min-height: 44px;
+	min-height: 34px;
 	margin: 0;
-	padding: 0 14px;
+	padding: 0 12px;
 	border: 0;
 	border-radius: 0;
 	background: transparent;
@@ -344,7 +344,7 @@ export default {
 .dropdown-body {
 	min-height: 0;
 	overflow: auto;
-	padding: 10px 14px 14px;
+	padding: 8px 10px 10px;
 }
 
 .ifcviewer-layout .dropdown-body dl {
@@ -436,7 +436,7 @@ export default {
 	.dropdown,
 	.dropdown.open {
 		width: calc(50% - 16px);
-		max-width: 200px;
+		max-width: 140px;
 		overflow: visible;
 	}
 
@@ -446,9 +446,9 @@ export default {
 
 	.dropdown-body {
 		position: absolute;
-		top: 52px;
+		top: 42px;
 		box-sizing: border-box;
-		width: min(340px, calc(100vw - 24px));
+		width: min(280px, calc(100vw - 24px));
 		max-height: 50vh;
 		border: 1px solid var(--ifc-border);
 		border-radius: 10px;
