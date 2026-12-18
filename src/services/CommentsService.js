@@ -19,7 +19,11 @@ export function newId() {
 export default class CommentsService {
 
 	constructor(sourceUrl) {
-		this.url = `${sourceUrl}.comentarios.json`
+		// Archivo oculto (empieza por punto) junto al IFC; `legacyUrl` es el nombre visible de la 0.9.0
+		const cut = sourceUrl.lastIndexOf('/') + 1
+		this.url = `${sourceUrl.slice(0, cut)}.${sourceUrl.slice(cut)}.comentarios.json`
+		this.legacyUrl = `${sourceUrl}.comentarios.json`
+		this.needsLegacyCleanup = false
 		// Todos los registros del archivo, incluidas las lápidas de los borrados (deleted: true)
 		this.all = []
 	}
@@ -28,12 +32,21 @@ export default class CommentsService {
 		return { requesttoken: requestToken(), 'X-Requested-With': 'XMLHttpRequest', ...extra }
 	}
 
-	async fetchAll() {
-		const response = await fetch(this.url, { credentials: 'same-origin', headers: this.headers(), cache: 'no-store' })
-		if (response.status === 404) { return [] }
+	async fetchFrom(url) {
+		const response = await fetch(url, { credentials: 'same-origin', headers: this.headers(), cache: 'no-store' })
+		if (response.status === 404) { return null }
 		if (!response.ok) { throw httpError(response.status) }
 		const data = await response.json()
 		return Array.isArray(data?.comments) ? data.comments : []
+	}
+
+	async fetchAll() {
+		const hidden = await this.fetchFrom(this.url)
+		// Un archivo visible de la 0.9.0 se funde y se retira en el siguiente guardado
+		const legacy = await this.fetchFrom(this.legacyUrl)
+		this.needsLegacyCleanup = legacy !== null
+		if (legacy === null) { return hidden ?? [] }
+		return mergeComments(hidden ?? [], legacy)
 	}
 
 	// Devuelve los comentarios visibles (vacío si todavía no existe el archivo)
@@ -59,6 +72,11 @@ export default class CommentsService {
 		})
 		if (!response.ok) { throw httpError(response.status) }
 		this.all = merged
+		if (this.needsLegacyCleanup) {
+			// Si no hay permiso para borrarlo no pasa nada: se vuelve a fundir sin duplicar (mismos id)
+			await fetch(this.legacyUrl, { method: 'DELETE', credentials: 'same-origin', headers: this.headers() }).catch(() => {})
+			this.needsLegacyCleanup = false
+		}
 		return merged.filter((c) => !c.deleted)
 	}
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2
+
+- Comentarios: el archivo es ahora oculto (`.nombre.ifc.comentarios.json`). Un archivo visible de la 0.9.0 se migra solo al siguiente guardado.
+
 ## 0.9.1
 
 - Comentarios: el segundo guardado ya no falla en el servidor (se fusiona con lo que haya en el archivo antes de escribir, sin usar `If-Match`); los borrados se conservan como lápidas para no resucitar al fusionar. El error muestra el código HTTP.
