@@ -30,6 +30,7 @@ export default class ThreeService {
 		this.theme = 'dark'
 		this.pointerDown = null
 		this.modelBox = null
+		this.ghostMaterials = new Map()
 		this.north = new THREE.Vector3(0, 0, -1)
 		this.onFrame = null
 		this.tween = null
@@ -290,6 +291,7 @@ export default class ThreeService {
 		const set = new Set()
 		for (const meshes of this.meshesByExpressID.values()) {
 			for (const mesh of meshes) {
+				if (mesh.userData.ghost) {continue}
 				set.add(mesh.material === this.highlightMaterial ? mesh.userData.originalMaterial : mesh.material)
 			}
 		}
@@ -311,6 +313,61 @@ export default class ThreeService {
 			material.depthWrite = on ? false : base.depthWrite
 			material.needsUpdate = true
 		}
+	}
+
+	// --- Visibilidad ----------------------------------------------------
+
+	ghostMaterialFor(base) {
+		let ghost = this.ghostMaterials.get(base)
+		if (!ghost) {
+			ghost = base.clone()
+			ghost.transparent = true
+			ghost.opacity = 0.07
+			ghost.depthWrite = false
+			this.ghostMaterials.set(base, ghost)
+		}
+		return ghost
+	}
+
+	// ¿Se puede ver y seleccionar el elemento? (ni oculto ni atenuado)
+	isPickable(expressID) {
+		const mesh = this.meshesByExpressID.get(expressID)?.[0]
+		return !!mesh && mesh.visible && !mesh.userData.ghost
+	}
+
+	// Muestra los elementos para los que `isVisible(id)` es true. El resto se oculta
+	// (mode 'hide') o se deja casi transparente (mode 'ghost'). Devuelve true si la
+	// selección actual ha quedado fuera y se ha quitado.
+	applyVisibility(isVisible, mode = 'hide') {
+		const selected = this.selectedExpressID
+		if (selected !== null) {this.clearSelection()}
+		for (const ghost of this.ghostMaterials.values()) {ghost.dispose()}
+		this.ghostMaterials.clear()
+		for (const [expressID, meshes] of this.meshesByExpressID) {
+			const show = isVisible(expressID)
+			for (const mesh of meshes) {
+				if (mesh.userData.ghost) {
+					mesh.material = mesh.userData.preGhost
+					mesh.userData.ghost = false
+				}
+				if (show) {
+					mesh.visible = true
+				} else if (mode === 'ghost') {
+					mesh.visible = true
+					mesh.userData.preGhost = mesh.material
+					mesh.userData.ghost = true
+					mesh.material = this.ghostMaterialFor(mesh.material)
+				} else {
+					mesh.visible = false
+				}
+			}
+		}
+		if (selected === null) {return false}
+		if (isVisible(selected)) {
+			this.selectExpressID(selected)
+			return false
+		}
+		return true
 	}
 
 	clearSelection() {
@@ -391,7 +448,8 @@ export default class ThreeService {
         this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
         this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
         this.raycaster.setFromCamera(this.mouse,this.camera,)
-        const intersections =this.raycaster.intersectObjects(this.scene.children, true)
+        const intersections = this.raycaster.intersectObjects(this.scene.children, true)
+			.filter((hit) => hit.object.visible && !hit.object.userData.ghost)
         if (intersections.length === 0) {
 			// Clic en el vacío: se quita la selección
 			this.clearSelection()

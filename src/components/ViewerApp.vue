@@ -13,9 +13,19 @@
 					<span class="chevron" aria-hidden="true" />
 				</button>
 				<div v-show="treeOpen" class="dropdown-body">
+					<input
+						v-model="treeQuery"
+						type="search"
+						class="tree-search"
+						:placeholder="t('searchTree')"
+						:aria-label="t('searchTree')">
+					<p v-if="treeMatches && treeMatches.size === 0" class="empty">
+						{{ t('noMatches') }}
+					</p>
 					<SpatialTreeNode
 						:node="spatialTree"
 						:selected-node="selectedTreeNode"
+						:visible-ids="treeMatches"
 						@node-selected="onTreeNodeSelected" />
 				</div>
 			</section>
@@ -69,6 +79,69 @@
 					<p v-else class="empty">
 						{{ t('selectElement') }}
 					</p>
+				</div>
+			</section>
+
+			<section class="dropdown dropdown-vis" :class="{ open: visOpen }">
+				<button
+					type="button"
+					class="dropdown-toggle"
+					:aria-expanded="String(visOpen)"
+					@click="toggleVis">
+					<span>{{ t('visibility') }}<span v-if="visActive" class="vis-dot" aria-hidden="true" /></span>
+					<span class="chevron" aria-hidden="true" />
+				</button>
+				<div v-show="visOpen" class="dropdown-body">
+					<div class="vis-actions">
+						<button type="button" :disabled="!hasSelection" @click="hideSelection">
+							{{ t('hideSelection') }}
+						</button>
+						<button type="button" :disabled="!hasSelection" @click="isolateSelection">
+							{{ t('isolateSelection') }}
+						</button>
+						<button type="button" :disabled="!visActive" @click="showAll">
+							{{ t('showAll') }}
+						</button>
+					</div>
+					<label class="vis-ghost">
+						<input v-model="ghost" type="checkbox" @change="applyVisibility">
+						{{ t('ghostOthers') }}
+					</label>
+					<div class="vis-tabs" role="tablist">
+						<button
+							v-for="tab in visTabs"
+							:key="tab.id"
+							type="button"
+							role="tab"
+							:aria-selected="String(visTab === tab.id)"
+							:class="{ active: visTab === tab.id }"
+							@click="visTab = tab.id">
+							{{ t(tab.label) }}
+						</button>
+					</div>
+					<div class="vis-bulk">
+						<button type="button" @click="setAllKeys(visTab, true)">
+							{{ t('all') }}
+						</button>
+						<button type="button" @click="setAllKeys(visTab, false)">
+							{{ t('none') }}
+						</button>
+					</div>
+					<ul class="vis-list">
+						<li v-for="item in visLists[visTab]" :key="visTab + '-' + item.key">
+							<label>
+								<input
+									type="checkbox"
+									:checked="!isKeyHidden(visTab, item.key)"
+									@change="toggleKey(visTab, item.key)">
+								<span class="vis-name">{{ visName(visTab, item) }}</span>
+								<span class="vis-count">{{ item.count }}</span>
+							</label>
+							<button type="button" class="vis-only" @click="onlyKey(visTab, item.key)">
+								{{ t('only') }}
+							</button>
+						</li>
+					</ul>
 				</div>
 			</section>
 
@@ -177,6 +250,7 @@ import SpatialTreeNode from './SpatialTreeNode.vue'
 import { t } from '../i18n'
 import { initialTheme, saveTheme } from '../services/theme'
 import { buildPropertyView } from '../services/PropertiesService'
+import { buildVisibilityIndex, classLabel } from '../services/VisibilityService'
 
 const SQUARE = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1"/>`
 const CUBE = '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/>'
@@ -192,6 +266,8 @@ const VIEWS = [
 	{ id: 'iso4', label: 'viewIso4', short: '4º', title: 'viewIso4', icon: CUBE },
 	{ id: 'fit', label: 'viewFit', icon: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>' },
 ]
+
+const normalizeText = (text) => String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 const compactScreen = () => window.matchMedia('(max-width: 899px), (max-height: 499px)').matches
 
@@ -228,6 +304,19 @@ export default {
 			propsOpen: false,
 			viewsOpen: false,
 			views: VIEWS,
+			treeQuery: '',
+			visOpen: false,
+			visTab: 'container',
+			visTabs: [
+				{ id: 'container', label: 'byLevel' },
+				{ id: 'type', label: 'byType' },
+				{ id: 'system', label: 'bySystem' },
+			],
+			visLists: { container: [], type: [], system: [] },
+			hiddenKeys: { container: [], type: [], system: [] },
+			manualHidden: [],
+			isolated: null,
+			ghost: false,
 			theme: initialTheme(),
 			status: t('loading'),
 			percent: null,
@@ -279,6 +368,9 @@ export default {
 				window.ifcModels[model.modelID] = model
 				this.viewer.three.setTheme(this.theme)
 				this.spatialTree = this.viewer.getSpatialTree()
+				const index = buildVisibilityIndex(model, this.spatialTree, new Set(this.viewer.three.meshesByExpressID.keys()))
+				this._visRecords = index.records // sin reactividad: puede tener miles de entradas
+				this.visLists = index.lists
 				this.status = null
 				this.$emit('update:loaded', true)
 			})
@@ -296,22 +388,146 @@ export default {
 		this.viewer?.three.dispose()
 	},
 
+	computed: {
+		// Ids de nodos del árbol que se muestran con la búsqueda actual (null = sin búsqueda)
+		treeMatches() {
+			const query = normalizeText(this.treeQuery.trim())
+			if (!query || !this.spatialTree) { return null }
+			const found = new Set()
+			const walk = (node, ancestorMatched) => {
+				const self = normalizeText(node.name).includes(query)
+				let any = false
+				for (const child of node.children) {
+					if (walk(child, ancestorMatched || self)) { any = true }
+				}
+				const include = self || ancestorMatched || any
+				if (include) { found.add(node.expressID) }
+				return include
+			}
+			walk(this.spatialTree, false)
+			return found
+		},
+
+		hasSelection() {
+			return this.selectionIds().length > 0
+		},
+
+		visActive() {
+			const keys = this.hiddenKeys
+			return keys.container.length + keys.type.length + keys.system.length + this.manualHidden.length > 0 || this.isolated !== null
+		},
+	},
+
 	methods: {
 		t,
 
 		toggleTree() {
 			this.treeOpen = !this.treeOpen
-			if (this.treeOpen && compactScreen()) { this.propsOpen = false; this.viewsOpen = false }
+			if (this.treeOpen && compactScreen()) { this.propsOpen = false; this.viewsOpen = false; this.visOpen = false }
 		},
 
 		toggleProps() {
 			this.propsOpen = !this.propsOpen
-			if (this.propsOpen && compactScreen()) { this.treeOpen = false; this.viewsOpen = false }
+			if (this.propsOpen && compactScreen()) { this.treeOpen = false; this.viewsOpen = false; this.visOpen = false }
 		},
 
 		toggleViews() {
 			this.viewsOpen = !this.viewsOpen
+			if (this.viewsOpen) { this.visOpen = false }
 			if (this.viewsOpen && compactScreen()) { this.treeOpen = false; this.propsOpen = false }
+		},
+
+		toggleVis() {
+			this.visOpen = !this.visOpen
+			if (this.visOpen) { this.viewsOpen = false }
+			if (this.visOpen && compactScreen()) { this.treeOpen = false; this.propsOpen = false }
+		},
+
+		// --- Visibilidad --------------------------------------------------
+
+		visName(tab, item) {
+			if (tab === 'type') { return classLabel(item.name) }
+			if (item.name) { return item.name }
+			return t(tab === 'system' ? 'noSystem' : 'noLevel')
+		},
+
+		isKeyHidden(tab, key) {
+			return this.hiddenKeys[tab].includes(key)
+		},
+
+		toggleKey(tab, key) {
+			const keys = this.hiddenKeys[tab]
+			this.hiddenKeys = { ...this.hiddenKeys, [tab]: keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key] }
+			this.applyVisibility()
+		},
+
+		onlyKey(tab, key) {
+			this.hiddenKeys = { ...this.hiddenKeys, [tab]: this.visLists[tab].map((i) => i.key).filter((k) => k !== key) }
+			this.applyVisibility()
+		},
+
+		setAllKeys(tab, visible) {
+			this.hiddenKeys = { ...this.hiddenKeys, [tab]: visible ? [] : this.visLists[tab].map((i) => i.key) }
+			this.applyVisibility()
+		},
+
+		// Elementos con geometría de la selección actual (un elemento, o todo lo que cuelga de un nodo del árbol)
+		selectionIds() {
+			const three = this.viewer?.three
+			if (!three) { return [] }
+			const node = this.selectedTreeNode
+			if (node?.children?.length) {
+				const ids = []
+				const walk = (n) => {
+					if (three.meshesByExpressID.has(n.expressID)) { ids.push(n.expressID) }
+					n.children?.forEach(walk)
+				}
+				walk(node)
+				return ids
+			}
+			const id = this.selectedEntity?.expressID ?? node?.expressID
+			return id !== undefined && three.meshesByExpressID.has(id) ? [id] : []
+		},
+
+		hideSelection() {
+			this.manualHidden = [...new Set([...this.manualHidden, ...this.selectionIds()])]
+			this.applyVisibility()
+		},
+
+		isolateSelection() {
+			this.isolated = this.selectionIds()
+			this.applyVisibility()
+		},
+
+		showAll() {
+			this.hiddenKeys = { container: [], type: [], system: [] }
+			this.manualHidden = []
+			this.isolated = null
+			this.applyVisibility()
+		},
+
+		applyVisibility() {
+			const three = this.viewer?.three
+			const records = this._visRecords
+			if (!three || !records) { return }
+			const hidden = {
+				container: new Set(this.hiddenKeys.container),
+				type: new Set(this.hiddenKeys.type),
+				system: new Set(this.hiddenKeys.system),
+			}
+			const manual = new Set(this.manualHidden)
+			const isolated = this.isolated ? new Set(this.isolated) : null
+			const isVisible = (id) => {
+				if (manual.has(id) || (isolated && !isolated.has(id))) { return false }
+				const r = records.get(id)
+				return !(r && (hidden.container.has(r.container) || hidden.type.has(r.type) || hidden.system.has(r.system)))
+			}
+			if (three.applyVisibility(isVisible, this.ghost ? 'ghost' : 'hide')) {
+				// La selección ha quedado oculta
+				this.selectedEntity = null
+				this.propertyView = null
+				this.selectedTreeNode = null
+			}
 		},
 
 		// Se actúa directamente sobre el DOM (cada fotograma) para no pasar por la reactividad de Vue
@@ -349,6 +565,7 @@ export default {
 			this.theme = this.theme === 'dark' ? 'light' : 'dark'
 			saveTheme(this.theme)
 			this.viewer?.three.setTheme(this.theme)
+			if (this.ghost && this.visActive) { this.applyVisibility() }
 		},
 
 		fail(error) {
@@ -362,7 +579,7 @@ export default {
 			this.showProperties(window.ifcModel.getProperties(node.expressID))
 			// Un elemento concreto se resalta y la cámara se acerca a él; plantas y demás contenedores no
 			const three = this.viewer.three
-			if (!node.children?.length && three.meshesByExpressID.has(node.expressID)) {
+			if (!node.children?.length && three.isPickable(node.expressID)) {
 				three.selectExpressID(node.expressID)
 				three.focusExpressID(node.expressID)
 			} else {
@@ -439,6 +656,169 @@ export default {
 
 .dropdown-tree { left: 12px; }
 .dropdown-props { right: 12px; }
+
+/* Visibilidad: abajo, a la derecha de Vistas, se despliega hacia arriba */
+.dropdown-vis {
+	top: auto;
+	bottom: max(12px, env(safe-area-inset-bottom));
+	left: 150px;
+	flex-direction: column-reverse;
+	width: 150px;
+}
+
+.dropdown-vis.open {
+	width: 300px;
+}
+
+.dropdown-vis .chevron {
+	transform: translateY(2px) rotate(225deg);
+}
+
+.dropdown-vis.open .chevron {
+	transform: translateY(-2px) rotate(45deg);
+}
+
+.vis-dot {
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	margin-left: 6px;
+	border-radius: 50%;
+	background: var(--ifc-accent);
+	vertical-align: middle;
+}
+
+.vis-actions {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 4px;
+}
+
+.ifcviewer-layout .vis-actions button,
+.ifcviewer-layout .vis-bulk button,
+.ifcviewer-layout .vis-tabs button,
+.ifcviewer-layout .vis-only {
+	min-height: 0;
+	margin: 0;
+	padding: 5px 6px;
+	border: 1px solid var(--ifc-border);
+	border-radius: 7px;
+	background: transparent;
+	color: var(--ifc-text);
+	font-size: .78em;
+	line-height: 1.15;
+	cursor: pointer;
+}
+
+.ifcviewer-layout .vis-actions button:hover:not(:disabled),
+.ifcviewer-layout .vis-bulk button:hover,
+.ifcviewer-layout .vis-only:hover {
+	border-color: var(--ifc-accent);
+}
+
+.ifcviewer-layout .vis-actions button:disabled {
+	opacity: .4;
+	cursor: default;
+}
+
+.ifcviewer-layout .vis-ghost {
+	min-height: 0;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 8px 0 6px;
+	font-size: .85em;
+}
+
+.vis-tabs {
+	display: flex;
+	gap: 4px;
+	margin: 6px 0;
+}
+
+.ifcviewer-layout .vis-tabs button {
+	flex: 1;
+}
+
+.ifcviewer-layout .vis-tabs button.active {
+	border-color: var(--ifc-accent);
+	background: var(--ifc-accent);
+	color: var(--ifc-accent-text);
+}
+
+.vis-bulk {
+	display: flex;
+	gap: 4px;
+	margin-bottom: 4px;
+}
+
+.vis-list {
+	margin: 0;
+	padding: 0;
+	max-height: 38vh;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.vis-list li {
+	margin: 0;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.ifcviewer-layout .vis-list label {
+	min-height: 0;
+	margin: 0;
+	display: flex;
+	flex: 1;
+	min-width: 0;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 0;
+	cursor: pointer;
+}
+
+.vis-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.vis-count {
+	color: var(--ifc-muted);
+	font-size: .8em;
+}
+
+.ifcviewer-layout .vis-only {
+	padding: 2px 6px;
+	font-size: .72em;
+}
+
+.ifcviewer-layout .tree-search {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 0;
+	margin: 0 0 8px;
+	padding: 6px 8px;
+	border: 1px solid var(--ifc-border);
+	border-radius: 7px;
+	background: transparent;
+	color: var(--ifc-text);
+	font-size: .9em;
+}
+
+.ifcviewer-layout .vis-list input[type='checkbox'],
+.ifcviewer-layout .vis-ghost input[type='checkbox'] {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	min-height: 0;
+	margin: 0;
+	accent-color: var(--ifc-accent);
+}
 
 /* Vistas: abajo a la izquierda, se despliega hacia arriba */
 .dropdown-views {
@@ -757,6 +1137,23 @@ export default {
 	.dropdown-views.open {
 		width: calc(50% - 16px);
 		max-width: 140px;
+	}
+
+	/* En pantallas pequeñas Visibilidad se coloca encima de Vistas */
+	.dropdown-vis,
+	.dropdown-vis.open {
+		left: 12px;
+		bottom: calc(max(12px, env(safe-area-inset-bottom)) + 46px);
+		width: calc(50% - 16px);
+		max-width: 140px;
+	}
+
+	.dropdown-vis .dropdown-body {
+		top: auto;
+		bottom: 42px;
+		left: -1px;
+		width: min(300px, calc(100vw - 24px));
+		max-height: none;
 	}
 
 	.dropdown-views .dropdown-body {

@@ -1,5 +1,5 @@
 <template>
-        <div class="tree-node">
+        <div v-if="shown" class="tree-node">
                 <div
                         class="tree-label"
                         :class="{ selected: isSelected }"
@@ -9,14 +9,14 @@
                         <span
                                 v-if="hasChildren"
                                 class="tree-arrow"
-                                :class="{ expanded }"
+                                :class="{ expanded: isExpanded }"
                                 @click.stop="toggle" />
                         <span v-else class="tree-dot" />
                         {{ node.name }}
                 </div>
 
                 <div
-                        v-if="expanded && hasChildren"
+                        v-if="isExpanded && hasChildren"
                         class="tree-children"
                 >
                         <SpatialTreeNode
@@ -24,6 +24,7 @@
                                 :key="child.expressID"
                                 :node="child"
                                 :selected-node="selectedNode"
+                                :visible-ids="visibleIds"
                                 @node-selected="$emit('node-selected', $event)"
                         />
                 </div>
@@ -42,6 +43,11 @@ export default {
                         type: Object,
                         default: null,
                 },
+                // Con una búsqueda activa: ids de los nodos que se muestran (null = sin búsqueda)
+                visibleIds: {
+                        type: Set,
+                        default: null,
+                },
         },
 
         data() {
@@ -49,6 +55,12 @@ export default {
         },
 
         computed: {
+                shown() {
+                        return !this.visibleIds || this.visibleIds.has(this.node.expressID)
+                },
+                isExpanded() {
+                        return this.visibleIds ? true : this.expanded
+                },
                 hasChildren() {
                         return this.node.children?.length > 0
                 },
@@ -62,7 +74,7 @@ export default {
 
         methods: {
                 toggle() {
-                        if (!this.hasChildren) { return }
+                        if (!this.hasChildren || this.visibleIds) { return }
                         this.expanded = !this.expanded
                 },
 
