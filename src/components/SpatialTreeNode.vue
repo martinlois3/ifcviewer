@@ -91,17 +91,19 @@ export default {
 <style scoped>
 .tree-label {
         cursor: pointer;
-        white-space: nowrap;
-}
-.tree-label {
+        /* Los nombres largos se parten en varias líneas: así el resalte de la selección abarca todo el texto */
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.3;
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 6px;
         padding: 3px 4px;
 }
 .tree-arrow,
 .tree-dot {
         flex: none;
+        margin-top: 1px;
         display: inline-flex;
         align-items: center;
         justify-content: center;

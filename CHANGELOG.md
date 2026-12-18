@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2
+
+- Estructura: los nombres largos se parten en varias líneas, de modo que el resalte del elemento seleccionado abarca siempre todo el texto.
+
 ## [0.8.1] - 2026-12-18
 
 ### Changed
