@@ -4,7 +4,6 @@ const messages = {
 	en: {
 		export: 'Export',
 		exportCsv: 'CSV',
-		exportSheet: 'Data sheet',
 		exportVisible: 'Export visible',
 		exporting: 'Exporting',
 		exportEsc: 'Esc to cancel',
@@ -80,7 +79,6 @@ const messages = {
 	es: {
 		export: 'Exportar',
 		exportCsv: 'CSV',
-		exportSheet: 'Hoja de datos',
 		exportVisible: 'Exportar lo visible',
 		exporting: 'Exportando',
 		exportEsc: 'Esc para cancelar',
@@ -156,7 +154,6 @@ const messages = {
 	gl: {
 		export: 'Exportar',
 		exportCsv: 'CSV',
-		exportSheet: 'Folla de datos',
 		exportVisible: 'Exportar o visible',
 		exporting: 'Exportando',
 		exportEsc: 'Esc para cancelar',

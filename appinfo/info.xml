@@ -8,7 +8,7 @@
     <summary>IFC model viewer</summary>
     <description>Viewer for IFC BIM models</description>
 
-    <version>0.8.0</version>
+    <version>0.8.1</version>
     <licence>agpl</licence>
 
     <namespace>IfcViewer</namespace>

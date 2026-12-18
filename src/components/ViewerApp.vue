@@ -46,11 +46,8 @@
 						</p>
 						<div class="export-row">
 							<span>{{ t('export') }}:</span>
-							<button type="button" @click="exportSelection('csv')">
+							<button type="button" @click="exportSelection()">
 								{{ t('exportCsv') }}
-							</button>
-							<button type="button" @click="exportSelection('sheet')">
-								{{ t('exportSheet') }}
 							</button>
 						</div>
 						<template v-for="group in propertyView.groups">
@@ -153,11 +150,8 @@
 					</ul>
 					<div class="export-row export-visible">
 						<span>{{ t('exportVisible') }}:</span>
-						<button type="button" :disabled="!!exporting" @click="exportVisible('csv')">
+						<button type="button" :disabled="!!exporting" @click="exportVisible()">
 							{{ t('exportCsv') }}
-						</button>
-						<button type="button" :disabled="!!exporting" @click="exportVisible('sheet')">
-							{{ t('exportSheet') }}
 						</button>
 					</div>
 				</div>
@@ -353,7 +347,7 @@ import { t } from '../i18n'
 import { initialTheme, saveTheme } from '../services/theme'
 import { buildPropertyView } from '../services/PropertiesService'
 import { buildVisibilityIndex, classLabel } from '../services/VisibilityService'
-import { elementsTable, saveTable, selectionTable } from '../services/ExportService'
+import { elementsTable, saveCsv, selectionTable } from '../services/ExportService'
 
 const SQUARE = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1"/>`
 const CUBE = '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/>'
@@ -590,13 +584,13 @@ export default {
 			return `${name}-${suffix}`.replace(/[^\p{L}\p{N} ._-]/gu, '')
 		},
 
-		exportSelection(format) {
+		exportSelection() {
 			if (!this.propertyView) { return }
 			const id = this.selectedEntity?.expressID ?? ''
-			saveTable(selectionTable(this.propertyView, t), format, this.exportBaseName(`${t('exportFileElement')}-${id}`), t('exportFileElement'))
+			saveCsv(selectionTable(this.propertyView, t), this.exportBaseName(`${t('exportFileElement')}-${id}`))
 		},
 
-		async exportVisible(format) {
+		async exportVisible() {
 			const records = this._visRecords
 			if (!records || this.exporting) { return }
 			const isVisible = this._isVisible
@@ -620,7 +614,7 @@ export default {
 					},
 					isCancelled: () => this._exportCancel,
 				})
-				if (table) { saveTable(table, format, this.exportBaseName(t('exportFileElements')), t('exportFileElements')) }
+				if (table) { saveCsv(table, this.exportBaseName(t('exportFileElements'))) }
 			} catch (error) {
 				console.error('Error exportando', error)
 			} finally {

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1] - 2026-12-18
+
+### Changed
+
+- Los elementos de cada planta se listan en orden alfabético natural (CI0-R.2 antes que CI0-R.10); la estructura (edificio, plantas) conserva el orden del modelo.
+- La exportación se simplifica a CSV (se retira la hoja de datos .xlsx).
+
 ## [0.8.0] - 2026-12-18
 
 ### Added

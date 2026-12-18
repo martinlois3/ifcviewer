@@ -47,17 +47,31 @@ export default class SpatialTreeService {
 		const childrenMap = this.buildMap(IFCRELAGGREGATES, 'RelatingObject', 'RelatedObjects')
 		const containedMap = this.buildMap(IFCRELCONTAINEDINSPATIALSTRUCTURE, 'RelatingStructure', 'RelatedElements')
 
+		// Orden alfabético "natural" (CI0-R.2 antes que CI0-R.10); los sin nombre, al final
+		const lang = (document.documentElement.lang || undefined)
+		const collator = new Intl.Collator(lang, { numeric: true, sensitivity: 'base' })
+		const byName = (a, b) => {
+			if (!a.name !== !b.name) { return a.name ? -1 : 1 }
+			return collator.compare(String(a.name), String(b.name)) || a.expressID - b.expressID
+		}
+
 		const buildChildren = (node) => {
 			for (const childID of childrenMap.get(node.expressID) ?? []) {
 				const childNode = this.createNode(this.model.getLine(childID))
 				node.children.push(childNode)
 				buildChildren(childNode)
 			}
+			// La estructura (edificio, plantas…) conserva el orden del modelo, que suele ser el de las
+			// cotas; los elementos contenidos se ordenan por nombre.
+			const elements = []
 			for (const elementID of containedMap.get(node.expressID) ?? []) {
 				const entity = this.model.getLine(elementID)
 				if (!entity) { continue }
-				node.children.push(this.createNode(entity))
+				const element = this.createNode(entity)
+				if (typeof element.name !== 'string') { element.name = '' }
+				elements.push(element)
 			}
+			node.children.push(...elements.sort(byName))
 		}
 		buildChildren(root)
 		return root
