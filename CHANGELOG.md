@@ -1,5 +1,58 @@
 # Changelog
 
+## [0.6.0] - 2026-12-18
+
+### Added
+
+- Panel "Visibilidad": filtros por plantas, tipos de elemento y sistemas (IfcSystem), con "solo", "Todos" y "Ninguno".
+- Ocultar, aislar y mostrar todo sobre la selección (un elemento o todo lo que cuelga de una planta); modo "atenuar en lugar de ocultar".
+- Búsqueda en el árbol de Estructura (sin distinguir mayúsculas ni acentos).
+
+## [0.5.2] - 2026-12-18
+
+### Fixed
+
+- Se leen también las propiedades definidas en el tipo del elemento (IfcRelDefinesByType).
+- La rueda de carga de Nextcloud Viewer ya no se queda al abrir un segundo IFC.
+
+## [0.5.1] - 2026-12-18
+
+### Added
+
+- Brújula del norte que gira con la cámara; usa `TrueNorth` del IFC (por defecto +Y).
+
+## [0.5.0] - 2026-12-18
+
+### Added
+
+- Desplegable "Vistas": planta, frente, posterior, izquierda, derecha, cuatro isométricas por cuadrante y encuadrar, con transición suave.
+- Al seleccionar un elemento en Estructura, la cámara se acerca a él con una transición suave y el resto del modelo se atenúa. Un clic en el vacío quita la selección.
+
+### Changed
+
+- Títulos del panel de Propiedades legibles en tema claro; flechas de los desplegables internos iguales a las del árbol.
+
+## [0.4.0] - 2026-12-17
+
+### Added
+
+- Propiedades por disciplina (electricidad, fontanería, saneamiento, climatización, iluminación, incendios, edificio), configurables en `src/config/properties.json` (ver `docs/properties-config.md`).
+- Se oculta el botón de reproducción del visor de Nextcloud mientras hay un IFC abierto.
+
+## [0.3.1] - 2026-12-16
+
+### Changed
+
+- Desplegables más compactos, árbol plegado al abrir y flechas dibujadas con CSS.
+
+## [0.3.0] - 2026-12-16
+
+### Added
+
+- Desplegables Estructura y Propiedades plegados, con aviso si no hay selección.
+- Paleta basada en el color principal de Nextcloud y botón de tema claro/oscuro.
+- Idiomas inglés, español y gallego según el idioma de Nextcloud.
+
 ## [0.2.1] - 2026-08-23
 
 ### Fixed
