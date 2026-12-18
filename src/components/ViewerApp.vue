@@ -891,7 +891,7 @@ export default {
 				return true
 			} catch (error) {
 				console.error('Error guardando comentarios', error)
-				this.commentsError = t('commentSaveError')
+				this.commentsError = `${t('commentSaveError')} (${error.status ? 'HTTP ' + error.status : error.message})`
 				return false
 			} finally {
 				this.savingComment = false
@@ -2003,6 +2003,7 @@ body.ifcviewer-open .modal-header .play-pause-icons {
 	pointer-events: auto;
 }
 
+.ifc-pin-layer.placing .ifc-pin { pointer-events: none; }
 .ifc-pin-layer .ifc-pin.resolved { background: #6b7280; }
 .ifc-pin-layer .ifc-pin.active { outline: 2px solid #ff6d00; outline-offset: 2px; }
 </style>

@@ -331,13 +331,15 @@ export default class ThreeService {
 	setCommentMode(on) {
 		this.commentMode = on
 		this.renderer.domElement.style.cursor = on ? 'crosshair' : ''
+		// Al colocar un comentario las chinchetas no deben tapar el clic
+		this.pinLayer?.classList.toggle('placing', on)
 	}
 
 	// list: [{ id, point:[x,y,z], resolved }]; activeId resalta una chincheta
 	setPins(list, activeId = null, onPinClick = null) {
 		if (!this.pinLayer) {
 			this.pinLayer = document.createElement('div')
-			this.pinLayer.className = 'ifc-pin-layer'
+			this.pinLayer.className = 'ifc-pin-layer' + (this.commentMode ? ' placing' : '')
 			this.container.appendChild(this.pinLayer)
 		}
 		this.pinLayer.replaceChildren()

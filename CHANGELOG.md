@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+- Comentarios: el segundo guardado ya no falla en el servidor (se fusiona con lo que haya en el archivo antes de escribir, sin usar `If-Match`); los borrados se conservan como lápidas para no resucitar al fusionar. El error muestra el código HTTP.
+
 ## 0.9.0
 
 - Comentarios con captura de cámara: botón nuevo en la columna de herramientas. Se hace clic en el modelo, se escribe el texto y se guarda con la vista de cámara, la miniatura y el elemento.

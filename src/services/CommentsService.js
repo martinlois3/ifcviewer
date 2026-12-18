@@ -20,67 +20,61 @@ export default class CommentsService {
 
 	constructor(sourceUrl) {
 		this.url = `${sourceUrl}.comentarios.json`
-		this.etag = null
+		// Todos los registros del archivo, incluidas las lápidas de los borrados (deleted: true)
+		this.all = []
 	}
 
 	headers(extra = {}) {
 		return { requesttoken: requestToken(), 'X-Requested-With': 'XMLHttpRequest', ...extra }
 	}
 
-	// Devuelve la lista de comentarios (vacía si todavía no existe el archivo)
-	async load() {
+	async fetchAll() {
 		const response = await fetch(this.url, { credentials: 'same-origin', headers: this.headers(), cache: 'no-store' })
-		if (response.status === 404) {
-			this.etag = null
-			return []
-		}
-		if (!response.ok) { throw new Error(`HTTP ${response.status}`) }
-		this.etag = response.headers.get('ETag')
+		if (response.status === 404) { return [] }
+		if (!response.ok) { throw httpError(response.status) }
 		const data = await response.json()
 		return Array.isArray(data?.comments) ? data.comments : []
 	}
 
-	async put(comments) {
-		const headers = this.headers({ 'Content-Type': 'application/json' })
-		// Si alguien más lo ha modificado desde que lo leímos, el servidor responde 412
-		if (this.etag) { headers['If-Match'] = this.etag } else { headers['If-None-Match'] = '*' }
-		return fetch(this.url, {
+	// Devuelve los comentarios visibles (vacío si todavía no existe el archivo)
+	async load() {
+		this.all = await this.fetchAll()
+		return this.all.filter((c) => !c.deleted)
+	}
+
+	// Guarda la lista. Antes de escribir se vuelve a leer el archivo y se funde con lo que haya,
+	// de modo que los comentarios que otra persona añadió a la vez no se pierden.
+	async save(next) {
+		const now = new Date().toISOString()
+		const tombstones = this.all
+			.filter((c) => !c.deleted && !next.some((n) => n.id === c.id))
+			.map((c) => ({ id: c.id, created: c.created, deleted: true, updated: now }))
+		const local = [...next, ...tombstones, ...this.all.filter((c) => c.deleted)]
+		const merged = mergeComments(await this.fetchAll(), local)
+		const response = await fetch(this.url, {
 			method: 'PUT',
 			credentials: 'same-origin',
-			headers,
-			body: JSON.stringify({ version: VERSION, comments }),
+			headers: this.headers({ 'Content-Type': 'application/json' }),
+			body: JSON.stringify({ version: VERSION, comments: merged }),
 		})
-	}
-
-	// Guarda la lista. Si hubo un cambio simultáneo, se funde con lo remoto (gana el más reciente por id).
-	async save(comments) {
-		let response = await this.put(comments)
-		if (response.status === 412) {
-			const remote = await this.load()
-			comments = mergeComments(remote, comments)
-			response = await this.put(comments)
-		}
-		if (!response.ok) { throw new Error(`HTTP ${response.status}`) }
-		// El ETag nuevo llega en la respuesta o, si no, se vuelve a pedir
-		this.etag = response.headers.get('ETag') || (await this.refreshEtag())
-		return comments
-	}
-
-	async refreshEtag() {
-		try {
-			const response = await fetch(this.url, { method: 'HEAD', credentials: 'same-origin', headers: this.headers() })
-			return response.headers.get('ETag')
-		} catch {
-			return null
-		}
+		if (!response.ok) { throw httpError(response.status) }
+		this.all = merged
+		return merged.filter((c) => !c.deleted)
 	}
 }
 
+function httpError(status) {
+	const error = new Error(`HTTP ${status}`)
+	error.status = status
+	return error
+}
+
+// Funde por id: gana el registro modificado más recientemente
 export function mergeComments(remote, local) {
 	const byId = new Map(remote.map((c) => [c.id, c]))
 	for (const comment of local) {
 		const other = byId.get(comment.id)
 		if (!other || (comment.updated || '') >= (other.updated || '')) { byId.set(comment.id, comment) }
 	}
-	return [...byId.values()].filter((c) => !c.deleted).sort((a, b) => (a.created || '').localeCompare(b.created || ''))
+	return [...byId.values()].sort((a, b) => (a.created || '').localeCompare(b.created || ''))
 }
