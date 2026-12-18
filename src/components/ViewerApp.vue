@@ -108,6 +108,24 @@
 			</section>
 		</template>
 
+		<div
+			ref="compass"
+			class="compass"
+			role="img"
+			:title="t('north')"
+			:aria-label="t('north')">
+			<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+				<circle class="compass-ring" cx="24" cy="24" r="22" />
+				<g ref="compassNeedle" class="compass-needle">
+					<path class="compass-north" d="M24 12 L29 26 L24 22.8 L19 26 Z" />
+					<path class="compass-south" d="M24 40 L29 26 L24 22.8 L19 26 Z" />
+				</g>
+				<g ref="compassLabel">
+					<text class="compass-label" x="24" y="9.4" text-anchor="middle">N</text>
+				</g>
+			</svg>
+		</div>
+
 		<button
 			type="button"
 			class="theme-button"
@@ -220,6 +238,7 @@ export default {
 			this.propertyView = null
 			this.selectedTreeNode = null
 		}
+		this.viewer.three.onFrame = ({ angle, length }) => this.updateCompass(angle, length)
 		this.viewer.ifc.onProgress = ({ phase, percent }) => {
 			if (phase === 'download') {
 				this.percent = percent
@@ -278,6 +297,19 @@ export default {
 		toggleViews() {
 			this.viewsOpen = !this.viewsOpen
 			if (this.viewsOpen && compactScreen()) { this.treeOpen = false; this.propsOpen = false }
+		},
+
+		// Se actúa directamente sobre el DOM (cada fotograma) para no pasar por la reactividad de Vue
+		updateCompass(angle, length) {
+			const needle = this.$refs.compassNeedle
+			if (!needle) { return }
+			const deg = (angle * 180 / Math.PI).toFixed(1)
+			// En vista en planta la aguja es completa; al mirar de canto se acorta y se atenúa
+			const scale = Math.max(0.35, length).toFixed(3)
+			needle.setAttribute('transform', `rotate(${deg} 24 24) translate(24 24) scale(1 ${scale}) translate(-24 -24)`)
+			// La "N" gira con el norte pero siempre se lee derecha
+			this.$refs.compassLabel?.setAttribute('transform', `rotate(${deg} 24 24) rotate(${(-angle * 180 / Math.PI).toFixed(1)} 24 7.5)`)
+			needle.style.opacity = String(0.45 + 0.55 * Math.min(1, length))
 		},
 
 		goToView(id) {
@@ -592,6 +624,39 @@ export default {
 .empty {
 	margin: 0;
 	color: var(--ifc-muted);
+}
+
+.ifcviewer-layout .compass {
+	position: absolute;
+	z-index: 1;
+	right: 12px;
+	bottom: calc(max(12px, env(safe-area-inset-bottom)) + 52px);
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	background: var(--ifc-surface);
+	color: var(--ifc-text);
+	pointer-events: none;
+}
+
+.compass-ring {
+	fill: none;
+	stroke: var(--ifc-border);
+	stroke-width: 1;
+}
+
+.compass-north {
+	fill: var(--ifc-accent);
+}
+
+.compass-south {
+	fill: var(--ifc-muted);
+	opacity: .55;
+}
+
+.compass-label {
+	fill: var(--ifc-text);
+	font: 700 6.5px/1 var(--font-face, system-ui, sans-serif);
 }
 
 .ifcviewer-layout .theme-button {

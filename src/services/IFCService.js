@@ -1,4 +1,4 @@
-import { IfcAPI } from 'web-ifc'
+import { IfcAPI, IFCGEOMETRICREPRESENTATIONCONTEXT } from 'web-ifc'
 
 import IFCModel from '../models/IFCModel'
 
@@ -191,6 +191,29 @@ export default class IFCService {
                         },
                 )
                 this.three.fitCamera()
+                this.three.setNorth(this.readTrueNorth(modelID))
                 return model
+        }
+
+        // Dirección del norte real (IfcGeometricRepresentationContext.TrueNorth) en el plano XY de IFC.
+        // Si el modelo no lo define, el norte es +Y de IFC.
+        readTrueNorth(modelID) {
+                try {
+                        const ids = this.api.GetLineIDsWithType(modelID, IFCGEOMETRICREPRESENTATIONCONTEXT)
+                        for (let i = 0; i < ids.size(); i++) {
+                                const ctx = this.api.GetLine(modelID, ids.get(i))
+                                const ratios = ctx?.TrueNorth?.DirectionRatios
+                                if (ratios && ratios.length >= 2) {
+                                        const x = Number(ratios[0].value)
+                                        const y = Number(ratios[1].value)
+                                        if (Number.isFinite(x) && Number.isFinite(y) && Math.hypot(x, y) > 1e-9) {
+                                                return [x, y]
+                                        }
+                                }
+                        }
+                } catch (error) {
+                        console.warn('ifcviewer: no se pudo leer TrueNorth', error)
+                }
+                return [0, 1]
         }
 }

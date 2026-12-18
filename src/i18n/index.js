@@ -2,6 +2,7 @@
 // o, en enlaces públicos, el del navegador. Si no está aquí, se usa inglés.
 const messages = {
 	en: {
+		north: 'North',
 		views: 'Views',
 		viewPlan: 'Plan',
 		viewFront: 'Front',
@@ -35,6 +36,7 @@ const messages = {
 		darkTheme: 'Switch to dark theme',
 	},
 	es: {
+		north: 'Norte',
 		views: 'Vistas',
 		viewPlan: 'Planta',
 		viewFront: 'Frente',
@@ -68,6 +70,7 @@ const messages = {
 		darkTheme: 'Cambiar a tema oscuro',
 	},
 	gl: {
+		north: 'Norte',
 		views: 'Vistas',
 		viewPlan: 'Planta',
 		viewFront: 'Fronte',

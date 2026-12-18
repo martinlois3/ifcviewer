@@ -30,6 +30,8 @@ export default class ThreeService {
 		this.theme = 'dark'
 		this.pointerDown = null
 		this.modelBox = null
+		this.north = new THREE.Vector3(0, 0, -1)
+		this.onFrame = null
 		this.tween = null
 		this.dimmed = false
 	}
@@ -170,6 +172,26 @@ export default class ThreeService {
 		this.stepTween()
 		if (this.controls) {this.controls.update()}
 		this.render()
+		if (this.onFrame) {this.onFrame(this.northOnScreen())}
+	}
+
+	// Norte real a partir de la dirección IFC (x, y); en la escena Y de IFC es -Z
+	setNorth([x, y]) {
+		this.north.set(x, 0, -y).normalize()
+	}
+
+	// Proyección del norte en pantalla: ángulo (rad, 0 = arriba, positivo = derecha) y
+	// longitud relativa (1 = en plano de pantalla, 0 = apunta hacia/desde el observador)
+	northOnScreen() {
+		this.camera.updateMatrixWorld()
+		const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0)
+		const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1)
+		const x = this.north.dot(right)
+		const y = this.north.dot(up)
+		const length = Math.hypot(x, y)
+		// Con el norte apuntando casi directo al observador el ángulo es ruido: se conserva el último válido
+		if (length > 0.02) {this.lastNorthAngle = Math.atan2(x, y)}
+		return { angle: this.lastNorthAngle ?? 0, length }
 	}
 
 	// --- Movimiento suave de cámara -------------------------------------
