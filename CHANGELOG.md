@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.0
+
+- Icono de guardado de «IFC unificado» más minimalista: círculo con marca en trazo fino, en verde.
+- Botón con un corazón junto al de tema: créditos y agradecimiento a los proyectos de código abierto usados (IfcOpenShell, web-ifc, Three.js, three-mesh-bvh, Vue, Nextcloud) y al ecosistema openBIM. Añadido al tutorial.
+
 ## 0.15.3
 
 - Corrige los atascos y los IFC rotos al cargar federaciones (`out of memory` de WebAssembly): Nextcloud Viewer monta también los visores de los archivos vecinos y cada uno cargaba sus IFC en la misma memoria compartida. Ahora un visor no carga su modelo hasta ser el activo.

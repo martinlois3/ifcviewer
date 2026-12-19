@@ -180,7 +180,11 @@
 					</template>
 					<div v-else class="file-result">
 						<p class="file-done-title">
-							✔ {{ t('unifyDone') }}
+							<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<circle cx="12" cy="12" r="9" />
+								<path d="M7.8 12.4l3 3 5.4-6" />
+							</svg>
+							{{ t('unifyDone') }}
 						</p>
 						<p class="file-done-name">
 							{{ unifyResult.name }}
@@ -640,6 +644,36 @@
 			</div>
 		</div>
 
+		<button
+			type="button"
+			class="credits-button"
+			:title="t('creditsTitle')"
+			:aria-label="t('creditsTitle')"
+			@click="creditsOpen = true">
+			<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" />
+			</svg>
+		</button>
+
+		<div v-if="creditsOpen" class="ifcviewer-modal" role="dialog" :aria-label="t('creditsTitle')" @click.self="creditsOpen = false">
+			<div class="ifcviewer-modal-card credits-card">
+				<h3>{{ t('creditsTitle') }}</h3>
+				<p>{{ t('creditsThanks') }}</p>
+				<ul class="credits-list">
+					<li v-for="item in credits" :key="item.name">
+						<a :href="item.url" target="_blank" rel="noopener noreferrer">{{ item.name }}</a>
+						<span class="credits-license">{{ item.license }}</span>
+						<span class="credits-what">{{ t(item.what) }}</span>
+					</li>
+				</ul>
+				<div class="tool-actions">
+					<button type="button" @click="creditsOpen = false">
+						{{ t('creditsClose') }}
+					</button>
+				</div>
+			</div>
+		</div>
+
 		<div v-if="notice" class="ifcviewer-notice" role="status" @click="notice = ''">
 			{{ notice }}
 		</div>
@@ -811,6 +845,16 @@ export default {
 			unifyResult: null,
 			unifyError: '',
 			notice: '',
+			creditsOpen: false,
+			credits: [
+				{ name: 'IfcOpenShell', url: 'https://ifcopenshell.org', license: 'LGPL-3.0', what: 'creditsIfcOpenShell' },
+				{ name: 'web-ifc (That Open Company)', url: 'https://github.com/ThatOpen/engine_web-ifc', license: 'MPL-2.0', what: 'creditsWebIfc' },
+				{ name: 'Three.js', url: 'https://threejs.org', license: 'MIT', what: 'creditsThree' },
+				{ name: 'three-mesh-bvh', url: 'https://github.com/gkjohnson/three-mesh-bvh', license: 'MIT', what: 'creditsBvh' },
+				{ name: 'Vue.js', url: 'https://vuejs.org', license: 'MIT', what: 'creditsVue' },
+				{ name: 'Nextcloud', url: 'https://nextcloud.com', license: 'AGPL-3.0', what: 'creditsNextcloud' },
+				{ name: 'buildingSMART / openBIM', url: 'https://www.buildingsmart.org/about/openbim/', license: '', what: 'creditsOpenBim' },
+			],
 			tourStep: null,
 			tourList: [],
 			tourBox: null,
@@ -841,6 +885,7 @@ export default {
 		}
 		// Esc: primero cancela el punto a medias, después cierra la herramienta (y no cierra el visor)
 		this._onKeydown = (event) => {
+			if (event.key === 'Escape' && this.creditsOpen) { this.creditsOpen = false; event.stopPropagation(); return }
 			if (event.key === 'Escape' && this.tourStep !== null) { this.endTour(); event.stopPropagation(); return }
 			if (event.key === 'Escape' && this.exporting) {
 				event.stopPropagation()
@@ -1707,6 +1752,7 @@ export default {
 				{ sel: '.tool-clashes', title: 'tourClashesTitle', text: 'tourClashesText' },
 				{ sel: '.compass', title: 'tourCompassTitle', text: 'tourCompassText' },
 				{ sel: '.theme-button', title: 'tourThemeTitle', text: 'tourThemeText' },
+				{ sel: '.credits-button', title: 'tourCreditsTitle', text: 'tourCreditsText' },
 				{ sel: '.tool-help', title: 'tourHelpTitle', text: 'tourHelpText' },
 			]
 			if (!force && (this.$el.closest?.('[inert]') || this.tourStep !== null || this.farOrigin)) { return }
@@ -1903,6 +1949,32 @@ export default {
 .dropdown-tree { left: 12px; }
 .ifcviewer-layout .tool-help { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 312px); }
 .ifcviewer-layout .tool-help.tool-help-fed { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 364px); }
+.ifcviewer-layout .credits-button {
+	position: absolute;
+	z-index: 1;
+	right: 64px;
+	bottom: max(12px, env(safe-area-inset-bottom));
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	min-height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--ifc-border);
+	border-radius: 50%;
+	background: var(--ifc-surface);
+	color: var(--ifc-text);
+	cursor: pointer;
+}
+.ifcviewer-layout .credits-button:hover { color: #e53935; }
+.credits-card { max-height: 85%; overflow: auto; }
+.credits-list { margin: 8px 0 12px; padding: 0; list-style: none; }
+.credits-list li { margin: 0 0 8px; line-height: 1.35; }
+.credits-list a { color: var(--ifc-accent); font-weight: 600; }
+.credits-license { margin-left: 6px; opacity: .65; font-size: .85em; }
+.credits-what { display: block; opacity: .85; font-size: .92em; }
 .tool-help-mark { font-size: 20px; font-weight: 700; line-height: 1; }
 .ifcviewer-notice {
 	position: absolute;
@@ -1974,7 +2046,7 @@ export default {
 }
 .file-error { color: #ef5350; margin: 6px 0 0; }
 .file-result { text-align: center; }
-.file-done-title { margin: 4px 0 0; font-size: 1.15em; font-weight: 700; color: #43a047; }
+.file-done-title { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 0; font-size: 1.1em; font-weight: 600; color: #43a047; }
 .file-done-name { margin: 2px 0 14px; word-break: break-word; }
 .ifcviewer-layout .file-item.file-item-done {
 	margin: 0 0 16px;
