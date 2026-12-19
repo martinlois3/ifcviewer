@@ -54,7 +54,7 @@ export default class ThreeService {
 		const materials = new Set()
 		for (const meshes of this.meshesByExpressID.values()) {
 			for (const mesh of meshes) {
-				materials.add(mesh.material === this.highlightMaterial
+				materials.add((mesh.material === this.highlightMaterial || mesh.material.userData.noDim)
 					? mesh.userData.originalMaterial
 					: mesh.material)
 			}
@@ -383,37 +383,13 @@ export default class ThreeService {
 		}
 	}
 
-	// Contorno de color alrededor de una malla (casco invertido: se ve la silueta, también en tuberías)
-	addOutline(mesh, material) {
-		const hull = new THREE.Mesh(mesh.geometry, material)
-		hull.matrixAutoUpdate = false
-		hull.raycast = () => {}
-		hull.userData.hull = true
-		mesh.add(hull)
-		hull.updateMatrixWorld(true)
-		this.clashHulls ??= []
-		this.clashHulls.push(hull)
-	}
-
-	outlineMaterial(color) {
-		const material = new THREE.ShaderMaterial({
-			uniforms: { color: { value: new THREE.Color(color) } },
-			vertexShader: 'void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); mv.xyz += n * (-mv.z) * 0.004; gl_Position = projectionMatrix * mv; }',
-			fragmentShader: 'uniform vec3 color; void main(){ gl_FragColor = vec4(color, 1.0); }',
-			side: THREE.BackSide,
-		})
-		this.clashMaterials ??= []
-		this.clashMaterials.push(material)
-		return material
-	}
-
-	// Resalta dos elementos a la vez (una colisión): relleno de distinto color y contorno,
+	// Resalta dos elementos a la vez (una colisión): relleno de distinto color ,
 	// y acerca la cámara al punto de contacto. El resto del modelo queda atenuado.
 	showClash(idA, idB, point, size = 0) {
 		this.clearSelection()
 		const sides = [
-			{ id: idA, fill: 0xff6d00, line: 0xffc107 },
-			{ id: idB, fill: 0x00acc1, line: 0x4dffea },
+			{ id: idA, fill: 0xff6d00 },
+			{ id: idB, fill: 0x00acc1 },
 		]
 		const meshes = []
 		this.clashMaterials ??= []
@@ -421,13 +397,12 @@ export default class ThreeService {
 			const fill = this.highlightMaterial.clone()
 			fill.color.set(side.fill)
 			fill.emissive.set(side.fill).multiplyScalar(0.3)
+			fill.userData = { noDim: true }
 			this.clashMaterials.push(fill)
-			const hullMaterial = this.outlineMaterial(side.line)
 			for (const mesh of this.meshesByExpressID.get(side.id) ?? []) {
 				mesh.userData.originalMaterial = mesh.material
 				mesh.material = fill
 				meshes.push(mesh)
-				this.addOutline(mesh, hullMaterial)
 			}
 		}
 		this.selectedMesh = meshes
@@ -441,9 +416,7 @@ export default class ThreeService {
 	}
 
 	clearClashHighlight() {
-		for (const hull of this.clashHulls ?? []) { hull.parent?.remove(hull) }
 		for (const material of this.clashMaterials ?? []) { material.dispose() }
-		this.clashHulls = null
 		this.clashMaterials = null
 	}
 
@@ -621,7 +594,7 @@ export default class ThreeService {
 		for (const meshes of this.meshesByExpressID.values()) {
 			for (const mesh of meshes) {
 				if (mesh.userData.ghost) {continue}
-				set.add(mesh.material === this.highlightMaterial ? mesh.userData.originalMaterial : mesh.material)
+				set.add((mesh.material === this.highlightMaterial || mesh.material.userData.noDim) ? mesh.userData.originalMaterial : mesh.material)
 			}
 		}
 		return set

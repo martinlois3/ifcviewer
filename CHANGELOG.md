@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.5
+
+- Arreglo: los dos elementos de una colisión quedaban atenuados junto con el resto del modelo (por eso se veían translúcidos y, con el contorno, "rayados"). Ahora se muestran sólidos, naranja y turquesa, sin atenuar.
+
+## 0.11.4
+
+- Colisiones: se elimina el contorno de silueta. Separaba las caras de los elementos (aspecto rayado o "explosionado") porque el modelo trae los vértices duplicados por cara. Los dos elementos se resaltan ahora como sólidos, igual que en la selección normal, uno naranja y otro turquesa.
+
 ## 0.11.3
 
 - Se retira el contorno más grueso de la 0.11.2 (parecía una separación de la geometría): la selección vuelve a no tener contorno y el de las colisiones vuelve a su grosor anterior.
