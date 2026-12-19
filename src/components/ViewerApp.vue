@@ -655,7 +655,7 @@
 			<span aria-hidden="true" class="tool-help-mark">?</span>
 		</button>
 
-		<div v-if="tourStep !== null && tourList[tourStep]" class="ifcviewer-tour" role="dialog" aria-modal="true" :aria-label="t('tourTitle')">
+		<div v-if="tourStep !== null && tourList[tourStep]" class="ifcviewer-tour" :aria-label="t('tourTitle')">
 			<div v-if="tourBox" class="tour-highlight" :style="tourBox" />
 			<div class="tour-card" :class="tourBox && tourBox.cardTop ? 'tour-card-top' : 'tour-card-bottom'">
 				<h3>{{ t(tourList[tourStep].title) }}</h3>
@@ -1718,6 +1718,10 @@ export default {
 		endTour() {
 			this.tourStep = null
 			this.tourBox = null
+			// Devuelve el control al visor: foco fuera del botón que desaparece y controles activos
+			try { document.activeElement?.blur?.() } catch { /* sin foco */ }
+			const controls = this.viewer?.three?.controls
+			if (controls) { controls.enabled = true }
 			try { localStorage.setItem('ifcviewer.tourDone', '1') } catch { /* sin almacenamiento */ }
 		},
 

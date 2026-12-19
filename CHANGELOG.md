@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1
+
+- Tutorial: al terminar se devuelve explícitamente el control al visor (foco y controles activos) y el cuadro ya no se declara modal.
+
 ## 0.15.0
 
 - Menú Archivo: tras guardar, el botón de guardar se sustituye por un resultado «✔ Guardado» con el nombre y el botón verde «Abrir el IFC unificado» (más «Guardar de nuevo»).
