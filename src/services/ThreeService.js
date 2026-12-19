@@ -335,19 +335,21 @@ export default class ThreeService {
 		this.pinLayer?.classList.toggle('placing', on)
 	}
 
-	// list: [{ id, point:[x,y,z], resolved }]; activeId resalta una chincheta
-	setPins(list, activeId = null, onPinClick = null) {
+	// list: [{ id, point:[x,y,z], resolved }]; activeId resalta una chincheta.
+	// `kind` separa los juegos de chinchetas (comentarios, colisiones) para que no se pisen.
+	setPins(list, activeId = null, onPinClick = null, kind = 'comment') {
 		if (!this.pinLayer) {
 			this.pinLayer = document.createElement('div')
 			this.pinLayer.className = 'ifc-pin-layer' + (this.commentMode ? ' placing' : '')
 			this.container.appendChild(this.pinLayer)
 		}
-		this.pinLayer.replaceChildren()
-		this.pins = list.map((item, index) => {
+		this.pinSets ??= {}
+		for (const old of this.pinSets[kind] ?? []) { old.element.remove() }
+		this.pinSets[kind] = list.map((item, index) => {
 			const button = document.createElement('button')
 			button.type = 'button'
-			button.className = 'ifc-pin' + (item.resolved ? ' resolved' : '') + (item.id === activeId ? ' active' : '')
-			button.textContent = String(index + 1)
+			button.className = 'ifc-pin' + (kind === 'clash' ? ' clash' : '') + (item.resolved ? ' resolved' : '') + (item.id === activeId ? ' active' : '')
+			button.textContent = String(item.label ?? index + 1)
 			button.addEventListener('click', (event) => {
 				event.stopPropagation()
 				if (onPinClick) { onPinClick(item.id) }
@@ -358,18 +360,38 @@ export default class ThreeService {
 	}
 
 	updatePins() {
-		if (!this.pins || this.pins.length === 0) {return}
+		if (!this.pinSets) {return}
 		const width = this.container.clientWidth
 		const height = this.container.clientHeight
 		const projected = new THREE.Vector3()
-		for (const { element, point } of this.pins) {
-			projected.copy(point).project(this.camera)
-			const visible = projected.z > -1 && projected.z < 1
-			element.style.display = visible ? '' : 'none'
-			if (visible) {
-				element.style.transform = `translate(${((projected.x + 1) / 2 * width).toFixed(1)}px, ${((1 - projected.y) / 2 * height).toFixed(1)}px) translate(-50%, -100%)`
+		for (const pins of Object.values(this.pinSets)) {
+			for (const { element, point } of pins) {
+				projected.copy(point).project(this.camera)
+				const visible = projected.z > -1 && projected.z < 1
+				element.style.display = visible ? '' : 'none'
+				if (visible) {
+					element.style.transform = `translate(${((projected.x + 1) / 2 * width).toFixed(1)}px, ${((1 - projected.y) / 2 * height).toFixed(1)}px) translate(-50%, -100%)`
+				}
 			}
 		}
+	}
+
+	// Resalta dos elementos a la vez (una colisión) y acerca la cámara al punto de contacto
+	showClash(idA, idB, point, size = 0) {
+		this.clearSelection()
+		const meshes = [...(this.meshesByExpressID.get(idA) ?? []), ...(this.meshesByExpressID.get(idB) ?? [])]
+		for (const mesh of meshes) {
+			mesh.userData.originalMaterial = mesh.material
+			mesh.material = this.highlightMaterial
+		}
+		this.selectedMesh = meshes
+		this.selectedExpressID = idA
+		this.setDimmed(true)
+		const center = new THREE.Vector3(...point)
+		const half = Math.max(size * 2, 0.8)
+		const box = new THREE.Box3(center.clone().subScalar(half), center.clone().addScalar(half))
+		const dir = this.camera.position.clone().sub(this.controls.target)
+		this.flyTo(center, dir, Math.max(this.frameDistance(box, dir), 1.2))
 	}
 
 	getCameraState() {

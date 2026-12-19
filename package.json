@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "three": "^0.185.0",
+    "three-mesh-bvh": "^0.9.18",
     "web-ifc": "^0.0.77"
   }
 }

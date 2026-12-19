@@ -274,6 +274,22 @@
 			</svg>
 		</button>
 
+		<button
+			v-if="spatialTree && federated && !publicSource"
+			type="button"
+			class="tool-button tool-clashes"
+			:class="{ active: activeTool === 'clashes' }"
+			:title="t('clashes')"
+			:aria-label="t('clashes')"
+			:aria-pressed="String(activeTool === 'clashes')"
+			@click="toggleTool('clashes')">
+			<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<rect x="3" y="9" width="12" height="6" rx="1" transform="rotate(-30 9 12)" />
+				<rect x="9" y="9" width="12" height="6" rx="1" transform="rotate(30 15 12)" />
+			</svg>
+			<span v-if="clashes.length > 0" class="tool-dot" aria-hidden="true" />
+		</button>
+
 		<section v-if="spatialTree && activeTool" class="tool-panel" :class="'tool-panel-' + activeTool">
 			<template v-if="activeTool === 'measure'">
 				<h3>{{ t('measure') }}</h3>
@@ -322,6 +338,73 @@
 						{{ t('federateOpen') }}
 					</button>
 				</div>
+			</template>
+			<template v-else-if="activeTool === 'clashes'">
+				<h3>{{ t('clashes') }}</h3>
+				<p class="tool-hint">
+					{{ t('clashHint') }}
+				</p>
+				<label class="clash-field">{{ t('clashFileA') }}
+					<select v-model="clashA" :disabled="clashRunning">
+						<option value="">{{ t('clashScopeAll') }}</option>
+						<option v-for="m in fedMembers" :key="m.modelID" :value="m.modelID">{{ m.name }}</option>
+					</select>
+				</label>
+				<label class="clash-field">{{ t('clashFileB') }}
+					<select v-model="clashB" :disabled="clashRunning">
+						<option value="">{{ t('clashScopeAll') }}</option>
+						<option v-for="m in fedMembers" :key="m.modelID" :value="m.modelID">{{ m.name }}</option>
+					</select>
+				</label>
+				<label class="clash-field">{{ t('clashTolerance') }}
+					<input v-model.number="clashTol" type="number" min="0" step="1" :disabled="clashRunning">
+				</label>
+				<div class="tool-actions">
+					<button v-if="!clashRunning" type="button" @click="runClashes">
+						{{ t('clashRun') }}
+					</button>
+					<button v-else type="button" @click="stopClashes">
+						{{ t('clashStop') }}
+					</button>
+					<button v-if="clashes.length > 0 && !clashRunning" type="button" @click="exportClashes">
+						{{ t('clashExport') }}
+					</button>
+				</div>
+				<p v-if="clashRunning" class="tool-hint">
+					{{ t('clashAnalyzing') }}… {{ clashProgress }}
+				</p>
+				<p v-else-if="clashSummary" class="tool-hint">
+					{{ clashSummary }}
+				</p>
+				<p v-if="clashError" class="tool-hint comment-error">
+					{{ clashError }}
+				</p>
+				<ul class="comment-list clash-list">
+					<li
+						v-for="clash in clashes"
+						:key="clash.id"
+						:class="{ active: clash.id === activeClashId }">
+						<button type="button" class="comment-open clash-open" @click="goToClash(clash)">
+							<span class="comment-num clash-num">{{ clash.n }}</span>
+						</button>
+						<div class="comment-body">
+							<div class="comment-element">
+								{{ clash.A.name || clash.A.type }} <span class="clash-file">· {{ clash.A.file }}</span>
+							</div>
+							<div class="comment-element">
+								{{ clash.B.name || clash.B.type }} <span class="clash-file">· {{ clash.B.file }}</span>
+							</div>
+							<div class="comment-meta">
+								{{ clash.A.type }} × {{ clash.B.type }} · {{ t('clashOverlap') }} {{ Math.round(clash.overlap * 1000) }} mm
+							</div>
+							<div v-if="commentsEnabled && canEditComments" class="comment-actions">
+								<button type="button" @click="commentClash(clash)">
+									{{ t('clashComment') }}
+								</button>
+							</div>
+						</div>
+					</li>
+				</ul>
 			</template>
 			<template v-else-if="activeTool === 'comments'">
 				<h3>{{ t('comments') }}</h3>
@@ -492,6 +575,7 @@ import { buildPropertyView } from '../services/PropertiesService'
 import { buildVisibilityIndex, classLabel } from '../services/VisibilityService'
 import { elementsTable, saveCsv, selectionTable } from '../services/ExportService'
 import CommentsService, { currentUser, newId } from '../services/CommentsService'
+import { detectClashes, describeElement } from '../services/ClashService'
 
 const SQUARE = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1"/>`
 const CUBE = '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/>'
@@ -556,6 +640,16 @@ export default {
 			visLists: { container: [], type: [], system: [], file: [] },
 			hiddenKeys: { container: [], type: [], system: [], file: [] },
 			federated: false,
+			fedMembers: [],
+			clashes: [],
+			clashA: '',
+			clashB: '',
+			clashTol: 10,
+			clashRunning: false,
+			clashProgress: '',
+			clashSummary: '',
+			clashError: '',
+			activeClashId: null,
 			fedFiles: [],
 			fedSelected: [],
 			fedName: '',
@@ -663,6 +757,7 @@ export default {
 				window.ifcModels = []
 				model.members().forEach((member) => { window.ifcModels[member.modelID] = member })
 				this.federated = model.members().length > 1
+				this.fedMembers = model.members().map((m) => ({ modelID: m.modelID, name: m.name }))
 				this.viewer.three.setTheme(this.theme)
 				this.initComments()
 				this.spatialTree = this.viewer.getSpatialTree()
@@ -924,6 +1019,122 @@ export default {
 				this.viewsOpen = false
 				this.visOpen = false
 			}
+		},
+
+		// --- Colisiones -----------------------------------------------------------
+
+		clashPairs() {
+			const a = this.clashA
+			const b = this.clashB
+			const ids = this.fedMembers.map((m) => m.modelID)
+			if (a === '' && b === '') { return null }
+			if (a !== '' && b !== '') { return a === b ? [] : [[a, b]] }
+			const fixed = a !== '' ? a : b
+			return ids.filter((id) => id !== fixed).map((id) => [fixed, id])
+		},
+
+		async runClashes() {
+			const three = this.viewer?.three
+			const model = window.ifcModel
+			if (!three || !model || this.clashRunning) { return }
+			this.clashRunning = true
+			this.clashError = ''
+			this.clashSummary = ''
+			this.clashes = []
+			this.activeClashId = null
+			three.clearSelection()
+			this.refreshClashPins()
+			this._clashControl = { cancelled: false }
+			try {
+				const result = await detectClashes({
+					meshesByExpressID: three.meshesByExpressID,
+					model,
+					tolerance: Math.max(0, Number(this.clashTol) || 0) / 1000,
+					pairs: this.clashPairs(),
+					control: this._clashControl,
+					onProgress: (done, total) => { this.clashProgress = `${done} / ${total}` },
+				})
+				const list = result.clashes.map((c) => {
+					const A = describeElement(model, c.a)
+					const B = describeElement(model, c.b)
+					return { ...c, A, B }
+				})
+				list.sort((p, q) => (p.A.file + p.B.file + p.A.type).localeCompare(q.A.file + q.B.file + q.A.type, undefined, { numeric: true }))
+				list.forEach((c, i) => { c.n = i + 1 })
+				this.clashes = list.map((c) => Object.freeze(c))
+				this.clashSummary = `${list.length > 0 ? list.length : 0} ${t('clashFound')} · ${result.candidates} ${t('clashChecked')}`
+					+ (result.cancelled ? ` · ${t('clashStopped')}` : '')
+				if (list.length === 0 && !result.cancelled) { this.clashSummary = `${t('clashNone')} (${result.candidates} ${t('clashChecked')})` }
+				this.refreshClashPins()
+			} catch (error) {
+				console.error('Error detectando colisiones', error)
+				this.clashError = String(error?.message || error)
+			} finally {
+				this.clashRunning = false
+			}
+		},
+
+		stopClashes() {
+			if (this._clashControl) { this._clashControl.cancelled = true }
+		},
+
+		refreshClashPins() {
+			this.viewer?.three.setPins(
+				this.clashes.map((c) => ({ id: c.id, point: c.point, label: c.n })),
+				this.activeClashId,
+				(id) => {
+					const clash = this.clashes.find((c) => c.id === id)
+					if (clash) {
+						if (this.activeTool !== 'clashes') { this.toggleTool('clashes') }
+						this.goToClash(clash)
+					}
+				},
+				'clash',
+			)
+		},
+
+		goToClash(clash) {
+			this.activeClashId = clash.id
+			this.viewer?.three.showClash(clash.a, clash.b, clash.point, clash.extent)
+			this.refreshClashPins()
+		},
+
+		exportClashes() {
+			const ifcPoint = (p) => [p[0], -p[2], p[1]].map((v) => Math.round(v * 1000) / 1000)
+			const table = [[
+				t('clashNum'), t('clashFileA'), t('clashGuidA'), t('clashNameA'), t('clashTypeA'), t('clashIdA'),
+				t('clashFileB'), t('clashGuidB'), t('clashNameB'), t('clashTypeB'), t('clashIdB'),
+				t('clashOverlapMm'), 'X (m)', 'Y (m)', 'Z (m)',
+			]]
+			for (const c of this.clashes) {
+				const [x, y, z] = ifcPoint(c.point)
+				table.push([
+					c.n, c.A.file, c.A.globalId, c.A.name, c.A.type, c.A.localID,
+					c.B.file, c.B.globalId, c.B.name, c.B.type, c.B.localID,
+					Math.round(c.overlap * 1000), x, y, z,
+				])
+			}
+			saveCsv(table, this.exportBaseName(t('clashFileName')))
+		},
+
+		commentClash(clash) {
+			const three = this.viewer?.three
+			if (!three) { return }
+			this.goToClash(clash)
+			// La cámara tarda ~1 s en llegar; la miniatura se toma ya encuadrada
+			setTimeout(() => {
+				this.draft = {
+					point: clash.point,
+					expressID: clash.a,
+					globalId: clash.A.globalId,
+					elementName: `${clash.A.name || clash.A.type} × ${clash.B.name || clash.B.type}`,
+					camera: three.getCameraState(),
+					thumbnail: three.captureThumbnail(),
+					text: `${t('clashCommentText')} ${clash.A.file} (${clash.A.name || clash.A.type}, ${clash.A.globalId}) × ${clash.B.file} (${clash.B.name || clash.B.type}, ${clash.B.globalId})`,
+				}
+				this.activeTool = null
+				this.toggleTool('comments')
+			}, 1000)
 		},
 
 		// --- Comentarios -----------------------------------------------------
@@ -1378,6 +1589,7 @@ export default {
 .ifcviewer-layout .tool-section { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 156px); }
 .ifcviewer-layout .tool-comments { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 208px); }
 .ifcviewer-layout .tool-federation { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 260px); }
+.ifcviewer-layout .tool-clashes { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 312px); }
 
 .ifcviewer-layout .tool-button.active {
 	border-color: var(--ifc-accent);
@@ -1429,6 +1641,31 @@ export default {
 	max-height: calc(100% - 260px);
 	overflow-y: auto;
 }
+
+.ifcviewer-layout .tool-panel-clashes {
+	bottom: calc(max(12px, env(safe-area-inset-bottom)) + 312px);
+	width: min(330px, calc(100vw - 80px));
+	max-height: calc(100% - 350px);
+	overflow-y: auto;
+}
+
+.clash-field { display: block; margin: 4px 0; font-size: .85em; color: var(--ifc-muted); }
+.ifcviewer-layout .clash-field select,
+.ifcviewer-layout .clash-field input {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	margin: 2px 0 0;
+	padding: 4px 6px;
+	border: 1px solid var(--ifc-border);
+	border-radius: 7px;
+	background: transparent;
+	color: var(--ifc-text);
+	font: inherit;
+}
+.ifcviewer-layout .clash-open { width: 26px; }
+.comment-num.clash-num { position: static; background: #d32f2f; }
+.clash-file { color: var(--ifc-muted); font-weight: 400; }
 
 .ifcviewer-layout .tool-panel-federation {
 	bottom: calc(max(12px, env(safe-area-inset-bottom)) + 260px);
@@ -2179,5 +2416,6 @@ body.ifcviewer-open .modal-header .play-pause-icons {
 
 .ifc-pin-layer.placing .ifc-pin { pointer-events: none; }
 .ifc-pin-layer .ifc-pin.resolved { background: #6b7280; }
+.ifc-pin-layer .ifc-pin.clash { background: #d32f2f; }
 .ifc-pin-layer .ifc-pin.active { outline: 2px solid #ff6d00; outline-offset: 2px; }
 </style>

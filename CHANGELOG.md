@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0
+
+- Detección de colisiones en federaciones: botón nuevo en la columna de herramientas (solo con varios IFC). Compara archivos distintos (todos entre sí, o un archivo contra otro) con una tolerancia en mm; descarta primero por cajas envolventes y comprueba después la intersección real de triángulos (three-mesh-bvh). Se ignoran los elementos ocultos y IfcSpace/IfcOpeningElement/IfcAnnotation.
+- Listado de colisiones numerado (elementos, archivos, tipos IFC y solape) con chinchetas rojas; al pulsar una se resaltan los dos elementos y la cámara vuela al punto.
+- "Descargar CSV": una fila por colisión con archivo, GlobalId, nombre, tipo y ExpressID de ambos elementos, solape (mm) y coordenadas del punto, para localizarlas y corregirlas en el software de modelado.
+- "Comentar": convierte una colisión en un comentario del visor (con miniatura y cámara).
+- Las chinchetas de comentarios y de colisiones conviven.
+
 ## 0.10.1
 
 - Carga más ligera: las geometrías repetidas comparten una sola malla y se libera cada geometría de WASM al copiarla (menos memoria y tiempo; evita "out of memory" al federar varios IFC grandes). Si aun así falta memoria, el aviso indica el archivo.
