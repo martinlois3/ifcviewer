@@ -516,11 +516,17 @@
 						<button type="button" @click="openDeck">
 							{{ t('deckSend') }}
 						</button>
+						<button v-if="deckLinkedCount > 0" type="button" :disabled="deckSyncing" @click="syncDeck(false)">
+							{{ t('deckSync') }}
+						</button>
 					</div>
 					<label v-if="resolvedCommentsCount > 0" class="tool-check">
 						<input v-model="showResolved" type="checkbox" @change="refreshPins">
 						{{ t('commentShowResolved') }} ({{ resolvedCommentsCount }})
 					</label>
+					<p v-if="deckSyncMessage" class="tool-hint">
+						{{ deckSyncMessage }}
+					</p>
 					<p v-if="commentsError" class="tool-hint comment-error">
 						{{ commentsError }}
 					</p>
@@ -539,6 +545,9 @@
 							<div class="comment-body">
 								<div class="comment-meta">
 									{{ comment.author }} · {{ formatDate(comment.created) }}
+								</div>
+								<div v-if="deckOtherCard(comment.id)" class="comment-deck">
+									Deck
 								</div>
 								<div v-if="comment.elementName" class="comment-element">
 									{{ comment.elementName }}
@@ -673,21 +682,23 @@
 					<p class="deck-done">
 						{{ deckResult.existed ? t('deckUpdated') : t('deckCreated') }} ({{ deckResult.count }})
 					</p>
-					<div class="tool-actions">
-						<a class="deck-open" :href="deckResult.url" target="_blank" rel="noopener noreferrer">{{ t('deckOpenCard') }}</a>
-						<button type="button" @click="closeDeck">
-							{{ t('creditsClose') }}
-						</button>
-					</div>
+					<a class="deck-open" :href="deckResult.url" target="_blank" rel="noopener noreferrer">{{ t('deckOpenCard') }}</a>
+					<button type="button" class="deck-close" @click="closeDeck">
+						{{ t('creditsClose') }}
+					</button>
 				</template>
 				<template v-else>
 					<p v-if="deckBoards.length === 0" class="tool-hint">
 						{{ t('deckNoBoards') }}
 					</p>
 					<template v-else>
-						<p v-if="deckLinked" class="tool-hint">
-							{{ t('deckLinkedHint') }}
-						</p>
+						<label v-if="deckExisting.length" class="deck-field">
+							<span>{{ t('deckTarget') }}</span>
+							<select v-model="deckTarget" @change="onDeckTarget">
+								<option value="new">{{ t('deckTargetNew') }}</option>
+								<option v-for="e in deckExisting" :key="e.link.cardId" :value="String(e.link.cardId)">{{ t('deckTargetUpdate') }}: {{ e.title }}</option>
+							</select>
+						</label>
 						<label class="deck-field">
 							<span>{{ t('deckBoard') }}</span>
 							<select v-model="deckForm.boardId" :disabled="deckLinked" @change="onDeckBoard">
@@ -722,11 +733,11 @@
 						<div class="deck-comments">
 							<label v-for="(c, i) in comments" :key="c.id" class="tool-check">
 								<input v-model="deckForm.selected" type="checkbox" :value="c.id">
-								<span>{{ i + 1 }}. {{ c.text }}<em v-if="c.resolved"> ({{ t('deckDoneMark') }})</em></span>
+								<span>{{ i + 1 }}. {{ c.text }}<em v-if="c.resolved"> ({{ t('deckDoneMark') }})</em><em v-if="deckOtherCard(c.id)"> · {{ t('deckInOther') }}</em></span>
 							</label>
 						</div>
 						<div class="tool-actions">
-							<button type="button" :disabled="deckSending || !deckForm.stackId || deckForm.selected.length === 0 || !deckForm.title.trim()" @click="sendToDeck">
+							<button type="button" class="deck-primary" :disabled="deckSending || !deckForm.stackId || deckForm.selected.length === 0 || !deckForm.title.trim()" @click="sendToDeck">
 								{{ deckLinked ? t('deckUpdate') : t('deckCreate') }}
 							</button>
 							<button type="button" @click="closeDeck">
@@ -808,7 +819,7 @@ import { initialTheme, saveTheme } from '../services/theme'
 import { buildPropertyView } from '../services/PropertiesService'
 import { buildVisibilityIndex, classLabel } from '../services/VisibilityService'
 import { elementsTable, saveCsv, saveCsvToFolder, selectionTable } from '../services/ExportService'
-import { buildDescription, cardUrl, getCard, listBoards, listStacks, sendCard } from '../services/DeckService'
+import { buildDescription, cardUrl, getCard, listBoards, listStacks, parseChecks, sendCard, setCheckbox } from '../services/DeckService'
 import CommentsService, { currentUser, newId } from '../services/CommentsService'
 import { detectClashes, describeElement } from '../services/ClashService'
 
@@ -933,7 +944,11 @@ export default {
 			deckError: '',
 			deckBoards: [],
 			deckStacks: [],
-			deckLinked: false,
+			deckTarget: 'new',
+			deckExisting: [],
+			deckSyncing: false,
+			deckSyncMessage: '',
+			deckTick: 0,
 			deckSending: false,
 			deckResult: null,
 			deckForm: { boardId: null, stackId: null, userId: '', due: '', title: '', selected: [] },
@@ -1080,6 +1095,13 @@ export default {
 			const map = {}
 			for (const c of this.comments) { if (c.clashKey) { map[c.clashKey] = c } }
 			return map
+		},
+		deckLinked() {
+			return this.deckTarget !== 'new'
+		},
+		deckLinkedCount() {
+			this.deckTick // eslint-disable-line no-unused-expressions
+			return (this.commentsService?.decks || []).filter((d) => Array.isArray(d.ids)).length
 		},
 		deckUsers() {
 			return this.deckBoards.find((b) => b.id === this.deckForm.boardId)?.users || []
@@ -1520,6 +1542,11 @@ export default {
 
 		// --- Enviar comentarios a Deck ---------------------------------------
 
+		deckOtherCard(commentId) {
+			this.deckTick // eslint-disable-line no-unused-expressions
+			return (this.commentsService?.decks || []).some((d) => Array.isArray(d.ids) && d.ids.includes(commentId))
+		},
+
 		async openDeck() {
 			this.deckOpen = true
 			this.deckError = ''
@@ -1527,37 +1554,49 @@ export default {
 			this.deckLoading = true
 			try {
 				this.deckBoards = await listBoards()
-				const link = this.commentsService?.deck || null
-				const fileName = this.fileInfo?.basename || this.file?.basename || ''
-				this.deckForm = {
-					boardId: this.deckBoards[0]?.id ?? null,
-					stackId: null,
-					userId: '',
-					due: '',
-					title: `${t('deckCardPrefix')} ${fileName}`.trim(),
-					selected: this.comments.map((c) => c.id),
-				}
-				this.deckLinked = false
-				if (link) {
-					const card = await getCard(link)
-					if (card && this.deckBoards.some((b) => b.id === link.boardId)) {
-						this.deckLinked = true
-						this.deckForm.boardId = link.boardId
-						this.deckForm.title = card.title || this.deckForm.title
-						this.deckForm.due = card.duedate ? String(card.duedate).slice(0, 10) : ''
-						this.deckForm.userId = card.assignedUsers?.[0]?.participant?.uid || ''
-						this.deckStacks = [{ id: card.stackId, title: '' }]
-						this.deckForm.stackId = card.stackId
-					}
-				}
-				if (!this.deckLinked) { await this.onDeckBoard() }
-				else { this.deckStacks = await listStacks(this.deckForm.boardId) }
+				// Tarjetas ya enviadas que siguen existiendo (las borradas en Deck se descartan)
+				const decks = this.commentsService?.decks || []
+				const cards = await Promise.all(decks.map((d) => getCard(d).catch(() => null)))
+				this.deckExisting = decks
+					.map((link, i) => ({ link, card: cards[i], title: cards[i]?.title || '' }))
+					.filter((e) => e.card && this.deckBoards.some((b) => b.id === e.link.boardId))
+				this.deckTarget = 'new'
+				await this.onDeckTarget()
 			} catch (error) {
 				console.error('Deck no disponible', error)
 				this.deckError = error.status === 404 ? t('deckUnavailable') : `${t('deckError')} (${error.status ? 'HTTP ' + error.status : error.message})`
 			} finally {
 				this.deckLoading = false
 			}
+		},
+
+		async onDeckTarget() {
+			const fileName = this.fileInfo?.basename || this.file?.basename || ''
+			const existing = this.deckExisting.find((e) => String(e.link.cardId) === this.deckTarget)
+			if (!existing) {
+				// Tarjeta nueva: por defecto los comentarios que aún no están en ninguna tarjeta
+				const pending = this.comments.filter((c) => !this.deckOtherCard(c.id)).map((c) => c.id)
+				this.deckForm = {
+					boardId: this.deckForm.boardId ?? this.deckBoards[0]?.id ?? null,
+					stackId: null,
+					userId: '',
+					due: '',
+					title: `${t('deckCardPrefix')} ${fileName}`.trim(),
+					selected: pending.length ? pending : this.comments.map((c) => c.id),
+				}
+				await this.onDeckBoard()
+				return
+			}
+			const { link, card } = existing
+			this.deckForm = {
+				boardId: link.boardId,
+				stackId: card.stackId,
+				userId: card.assignedUsers?.[0]?.participant?.uid || '',
+				due: card.duedate ? String(card.duedate).slice(0, 10) : '',
+				title: card.title || '',
+				selected: (link.ids || []).filter((id) => this.comments.some((c) => c.id === id)),
+			}
+			this.deckStacks = await listStacks(link.boardId)
 		},
 
 		async onDeckBoard() {
@@ -1578,6 +1617,8 @@ export default {
 			this.deckSending = true
 			this.deckError = ''
 			try {
+				// Primero se traen los cambios hechos en Deck para no pisarlos
+				if (this.deckLinked) { await this.syncDeck(true) }
 				const chosen = this.comments.filter((c) => this.deckForm.selected.includes(c.id))
 				const fileId = this.fileInfo?.fileid || this.fileInfo?.id
 				const fileUrl = fileId ? `${window.location.origin}${window.OC?.generateUrl?.('/f/{id}', { id: fileId }) || ''}` : ''
@@ -1587,9 +1628,9 @@ export default {
 					fileUrl,
 					t,
 				})
-				const link = this.commentsService?.deck || null
+				const existing = this.deckExisting.find((e) => String(e.link.cardId) === this.deckTarget)
 				const result = await sendCard({
-					link: this.deckLinked ? link : null,
+					link: existing ? existing.link : null,
 					boardId: this.deckForm.boardId,
 					stackId: this.deckForm.stackId,
 					title: this.deckForm.title.trim(),
@@ -1597,13 +1638,68 @@ export default {
 					due: this.deckForm.due,
 					userId: this.deckForm.userId,
 				})
-				await this.commentsService.saveDeckLink({ boardId: result.boardId, stackId: result.stackId, cardId: result.cardId })
+				const entry = { boardId: result.boardId, stackId: result.stackId, cardId: result.cardId, ids: chosen.map((c) => c.id) }
+				const decks = (this.commentsService.decks || []).filter((d) => d.cardId !== entry.cardId)
+				// Un comentario va en una sola tarjeta: se quita de las demás
+				for (const d of decks) { if (Array.isArray(d.ids)) { d.ids = d.ids.filter((id) => !entry.ids.includes(id)) } }
+				await this.commentsService.saveDecks([...decks, entry])
+				this.deckTick++
 				this.deckResult = { url: cardUrl(result), existed: result.existed, count: chosen.length }
 			} catch (error) {
 				console.error('Error enviando a Deck', error)
 				this.deckError = `${t('deckError')} (${error.status ? 'HTTP ' + error.status : error.message})`
 			} finally {
 				this.deckSending = false
+			}
+		},
+
+		// Deck → visor: las casillas marcadas en Deck resuelven el comentario (y al revés).
+		// En las casillas manda Deck; los cambios del visor se envían al instante (pushCheckbox).
+		async syncDeck(silent) {
+			const decks = (this.commentsService?.decks || []).filter((d) => Array.isArray(d.ids))
+			if (decks.length === 0 || this.deckSyncing) { return }
+			this.deckSyncing = true
+			this.deckSyncMessage = ''
+			try {
+				const now = new Date().toISOString()
+				const want = new Map()
+				let missing = 0
+				for (const link of decks) {
+					const card = await getCard(link)
+					if (!card) { missing++; continue }
+					const checks = parseChecks(card.description)
+					link.ids.forEach((id, i) => {
+						if (checks[i + 1] !== undefined) { want.set(id, checks[i + 1]) }
+					})
+				}
+				let changed = 0
+				const next = this.comments.map((c) => {
+					if (want.has(c.id) && !!c.resolved !== want.get(c.id)) {
+						changed++
+						return { ...c, resolved: want.get(c.id), updated: now }
+					}
+					return c
+				})
+				if (changed > 0 && await this.persistComments(next)) { this.refreshPins() }
+				if (!silent) {
+					this.deckSyncMessage = changed > 0 ? `${t('deckSynced')}: ${changed}` : (missing ? t('deckMissing') : t('deckUpToDate'))
+				}
+			} catch (error) {
+				console.error('Sincronización con Deck', error)
+				if (!silent) { this.deckSyncMessage = `${t('deckError')} (${error.status ? 'HTTP ' + error.status : error.message})` }
+			} finally {
+				this.deckSyncing = false
+			}
+		},
+
+		async pushCheckbox(commentId, checked) {
+			const link = (this.commentsService?.decks || []).find((d) => Array.isArray(d.ids) && d.ids.includes(commentId))
+			if (!link) { return }
+			try {
+				await setCheckbox(link, link.ids.indexOf(commentId) + 1, checked)
+			} catch (error) {
+				console.error('No se pudo actualizar la casilla en Deck', error)
+				this.commentsError = `${t('deckError')} (${error.status ? 'HTTP ' + error.status : error.message})`
 			}
 		},
 
@@ -1619,6 +1715,8 @@ export default {
 				this.comments = await this.commentsService.load()
 				this.commentsEnabled = true
 				this.refreshPins()
+				this.deckTick++
+				this.syncDeck(true)
 			} catch (error) {
 				console.error('Comentarios no disponibles', error)
 				// Sin acceso WebDAV al archivo no se ofrece la herramienta
@@ -1712,7 +1810,10 @@ export default {
 		async toggleResolved(comment) {
 			const now = new Date().toISOString()
 			const next = this.comments.map((c) => (c.id === comment.id ? { ...c, resolved: !c.resolved, updated: now } : c))
-			if (await this.persistComments(next)) { this.refreshPins() }
+			if (await this.persistComments(next)) {
+				this.refreshPins()
+				await this.pushCheckbox(comment.id, !comment.resolved)
+			}
 		},
 
 		async removeComment(comment) {
@@ -2163,8 +2264,22 @@ export default {
 .deck-soon { opacity: .5; }
 .deck-comments { max-height: 160px; overflow: auto; margin: 8px 0; padding: 4px 6px; border: 1px solid var(--ifc-border, rgba(128,128,128,.4)); border-radius: 6px; }
 .deck-comments .tool-check { display: flex; gap: 6px; align-items: flex-start; margin: 4px 0; }
-.deck-done { color: #43a047; font-weight: 600; }
-.deck-open { color: var(--ifc-accent); font-weight: 600; align-self: center; }
+.deck-done { color: #43a047; font-weight: 600; text-align: center; margin: 10px 0; }
+.ifcviewer-layout a.deck-open {
+	display: block;
+	margin: 6px 0 10px;
+	padding: 11px 12px;
+	border-radius: 8px;
+	background: #43a047;
+	color: #fff;
+	font-weight: 600;
+	text-align: center;
+	text-decoration: none;
+}
+.ifcviewer-layout a.deck-open:hover { filter: brightness(1.1); }
+.ifcviewer-layout .deck-close { display: block; width: 100%; }
+.ifcviewer-layout .tool-actions button.deck-primary:not(:disabled) { background: var(--ifc-accent); border-color: var(--ifc-accent); color: var(--ifc-accent-text); font-weight: 600; }
+.comment-deck { display: inline-block; margin: 2px 0; padding: 0 6px; border-radius: 8px; border: 1px solid var(--ifc-border); font-size: .75em; opacity: .8; }
 .credits-list { margin: 8px 0 12px; padding: 0; list-style: none; }
 .credits-list li { margin: 0 0 8px; line-height: 1.35; }
 .credits-list a { color: var(--ifc-accent); font-weight: 600; }

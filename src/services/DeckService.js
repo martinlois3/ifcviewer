@@ -127,3 +127,36 @@ export function buildDescription({ comments, fileName, fileUrl, t }) {
 	})
 	return lines.join('\n')
 }
+
+// Estado de las casillas de la descripción: {1: true, 2: false, ...} según el número de línea
+export function parseChecks(description) {
+	const checks = {}
+	for (const line of String(description || '').split('\n')) {
+		const m = line.match(/^\s*[-*] \[([ xX])\] (\d+)\./)
+		if (m) { checks[Number(m[2])] = m[1] !== ' ' }
+	}
+	return checks
+}
+
+// Cambia solo una casilla de la descripción (conserva lo que se haya editado en Deck)
+export async function setCheckbox(link, number, checked) {
+	const card = await getCard(link)
+	if (!card) { return false }
+	const re = new RegExp(`^(\\s*[-*] \\[)[ xX](\\] ${number}\\.)`, 'm')
+	const current = card.description || ''
+	if (!re.test(current)) { return false }
+	const description = current.replace(re, `$1${checked ? 'x' : ' '}$2`)
+	if (description === current) { return true }
+	await call(`/boards/${link.boardId}/stacks/${card.stackId}/cards/${card.id}`, {
+		method: 'PUT',
+		body: {
+			title: card.title,
+			description,
+			type: card.type || 'plain',
+			owner: card.owner?.uid || card.owner,
+			order: card.order || 0,
+			duedate: card.duedate || null,
+		},
+	})
+	return true
+}

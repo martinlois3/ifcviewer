@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.1
+
+- Deck: el botón «Abrir tarjeta en Deck» es ahora un botón verde grande, bien visible.
+- Varias tarjetas por archivo: en el diálogo se elige «Tarjeta nueva» o «Actualizar» una de las ya enviadas. Para una tarjeta nueva se proponen solo los comentarios que aún no están en ninguna; cada comentario va en una sola tarjeta y lo indica una etiqueta «Deck».
+- Sincronización con Deck: las casillas marcadas en Deck resuelven el comentario en el visor (al abrir los comentarios y con el botón «Actualizar desde Deck»), y resolver o reabrir en el visor marca o desmarca la casilla en Deck, conservando lo que se haya editado en la tarjeta. En las casillas manda Deck.
+
 ## 0.17.0
 
 - Comentarios → Deck: botón «Enviar a Deck» en el panel de comentarios. Se elige tablero, lista, responsable, fecha límite y qué comentarios incluir; se crea UNA tarjeta cuya descripción es una lista de tareas en markdown (`- [ ]`, y `- [x]` para los resueltos) con enlace al modelo.

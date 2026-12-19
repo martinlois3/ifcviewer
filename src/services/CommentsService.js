@@ -26,8 +26,8 @@ export default class CommentsService {
 		this.needsLegacyCleanup = false
 		// Todos los registros del archivo, incluidas las lápidas de los borrados (deleted: true)
 		this.all = []
-		// Enlace con la tarjeta de Deck (tablero, columna y tarjeta) del conjunto de comentarios
-		this.deck = null
+		// Tarjetas de Deck enviadas: [{boardId, stackId, cardId, ids: [id de comentario por línea]}]
+		this.decks = []
 	}
 
 	headers(extra = {}) {
@@ -39,7 +39,10 @@ export default class CommentsService {
 		if (response.status === 404) { return null }
 		if (!response.ok) { throw httpError(response.status) }
 		const data = await response.json()
-		if (url === this.url && data?.deck && typeof data.deck === 'object') { this.deck = data.deck }
+		if (url === this.url) {
+			if (Array.isArray(data?.decks)) { this.decks = data.decks }
+			else if (data?.deck && typeof data.deck === 'object') { this.decks = [{ ...data.deck, ids: null }] }
+		}
 		return Array.isArray(data?.comments) ? data.comments : []
 	}
 
@@ -58,9 +61,9 @@ export default class CommentsService {
 		return this.all.filter((c) => !c.deleted)
 	}
 
-	// Guarda (o borra, con null) el enlace con la tarjeta de Deck
-	async saveDeckLink(deck) {
-		this.deck = deck
+	// Guarda la lista de tarjetas de Deck enlazadas
+	async saveDecks(decks) {
+		this.decks = decks
 		return this.save(this.all.filter((c) => !c.deleted))
 	}
 
@@ -72,12 +75,17 @@ export default class CommentsService {
 			.filter((c) => !c.deleted && !next.some((n) => n.id === c.id))
 			.map((c) => ({ id: c.id, created: c.created, deleted: true, updated: now }))
 		const local = [...next, ...tombstones, ...this.all.filter((c) => c.deleted)]
+		// fetchAll() sustituye this.decks por lo que hay en el archivo: se funde con lo local (gana lo local)
+		const localDecks = this.decks
 		const merged = mergeComments(await this.fetchAll(), local)
+		const byCard = new Map(this.decks.map((d) => [d.cardId, d]))
+		for (const d of localDecks) { byCard.set(d.cardId, d) }
+		this.decks = [...byCard.values()]
 		const response = await fetch(this.url, {
 			method: 'PUT',
 			credentials: 'same-origin',
 			headers: this.headers({ 'Content-Type': 'application/json' }),
-			body: JSON.stringify({ version: VERSION, comments: merged, ...(this.deck ? { deck: this.deck } : {}) }),
+			body: JSON.stringify({ version: VERSION, comments: merged, ...(this.decks.length ? { decks: this.decks } : {}) }),
 		})
 		if (!response.ok) { throw httpError(response.status) }
 		this.all = merged
