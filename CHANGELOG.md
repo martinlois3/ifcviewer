@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.15.3
+
+- Corrige los atascos y los IFC rotos al cargar federaciones (`out of memory` de WebAssembly): Nextcloud Viewer monta también los visores de los archivos vecinos y cada uno cargaba sus IFC en la misma memoria compartida. Ahora un visor no carga su modelo hasta ser el activo.
+- Al cerrar el visor se cierran los modelos en web-ifc y se libera su memoria (antes se acumulaba al abrir y cerrar archivos).
+
 ## 0.15.2
 
 - Unificar IFC: si ya existe `Nombre (unificado).ifc` se crea `Nombre (unificado) (1).ifc`, `(2)`... en lugar de dar error.

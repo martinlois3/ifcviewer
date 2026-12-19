@@ -884,8 +884,12 @@ export default {
 		}
 
 		this._sourceUrl = source
-		this.loadSource(source)
+		// Nextcloud Viewer monta también los visores de los archivos vecinos (con `inert`): no se carga el
+		// modelo hasta que el visor es el activo, para no llenar la memoria de WebAssembly con IFC que
+		// nadie está mirando.
+		this.whenActive(() => this.loadSource(source)
 			.then((model) => {
+				if (this._destroyed) { this.viewer?.disposeModels(); return }
 				const tPost = performance.now()
 				// Registro global por modelID (único por instancia de web-ifc); no se vacía porque Nextcloud
 				// Viewer puede montar a la vez varios visores (archivos vecinos).
@@ -908,16 +912,20 @@ export default {
 			.catch((error) => {
 				this.fail(error)
 				this.$emit('update:loaded', true)
-			})
+			}))
 
 		this.$emit('update:loaded', true)
 		this.$nextTick(() => this.$emit('update:loaded', true))
 	},
 
 	beforeDestroy() {
+		this._destroyed = true
+		clearTimeout(this._activeTimer)
 		window.removeEventListener('keydown', this._onKeydown, true)
 		document.body.classList.remove('ifcviewer-open')
 		this.viewer?.three.dispose()
+		// Libera la memoria de WebAssembly de los modelos de este visor
+		this.viewer?.disposeModels()
 	},
 
 	computed: {
@@ -1665,6 +1673,21 @@ export default {
 			saveTheme(this.theme)
 			this.viewer?.three.setTheme(this.theme)
 			if (this.ghost && this.visActive) { this.applyVisibility() }
+		},
+
+		// Ejecuta `start` cuando este visor es el activo (no está dentro de un elemento `inert`)
+		whenActive(start) {
+			if (this.publicSource) { start(); return }
+			const check = () => {
+				if (this._destroyed) { return }
+				if (this.$el.closest?.('[inert]')) {
+					this._activeTimer = setTimeout(check, 300)
+					return
+				}
+				start()
+			}
+			// Margen para que Nextcloud Viewer marque como inertes los visores que no se muestran
+			this._activeTimer = setTimeout(check, 350)
 		},
 
 		// --- Tutorial -----------------------------------------------------

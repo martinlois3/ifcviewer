@@ -119,4 +119,15 @@ export default class ViewerController {
         getSpatialTree() {
                 return this.spatialTreeData
         }
+
+        // Cierra los modelos en web-ifc (libera su memoria WASM, que es compartida por toda la página)
+        disposeModels() {
+                const members = this.model?.members?.() ?? []
+                for (const member of members) {
+                        try { this.ifc.api?.CloseModel(member.modelID) } catch { /* ya cerrado */ }
+                        if (window.ifcModels) { window.ifcModels[member.modelID] = undefined }
+                }
+                this.model = null
+        }
+
 }
