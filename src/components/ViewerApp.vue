@@ -570,6 +570,27 @@
 			</svg>
 		</button>
 
+		<div v-if="farOrigin" class="ifcviewer-modal" role="alertdialog" aria-modal="true" :aria-label="t('farTitle')">
+			<div class="ifcviewer-modal-card">
+				<h3>{{ t('farTitle') }}</h3>
+				<p v-if="farOrigin.far">
+					<strong>{{ farOrigin.name }}</strong>: {{ t('farBody') }}
+					<span class="far-coords">X ≈ {{ farFormat(farOrigin.x) }} m · Y ≈ {{ farFormat(farOrigin.y) }} m<template v-if="farOrigin.crs"> ({{ farOrigin.crs }})</template></span>
+				</p>
+				<p v-if="farOrigin.mismatch">
+					{{ t('farMismatch') }} <strong>{{ farOrigin.previousName }}</strong> / <strong>{{ farOrigin.name }}</strong>
+				</p>
+				<div class="tool-actions">
+					<button type="button" @click="answerFarOrigin(true)">
+						{{ t('farContinue') }}
+					</button>
+					<button type="button" @click="answerFarOrigin(false)">
+						{{ t('farCancel') }}
+					</button>
+				</div>
+			</div>
+		</div>
+
 		<div v-if="status" class="ifcviewer-status" role="status">
 			<p>{{ status }}</p>
 			<div v-if="!failed" class="bar">
@@ -703,12 +724,17 @@ export default {
 			status: t('loading'),
 			percent: null,
 			failed: false,
+			farOrigin: null,
 		}
 	},
 
 	mounted() {
 		document.body.classList.add('ifcviewer-open')
 		this.viewer = new ViewerController(this.$refs.viewerContainer)
+		this.viewer.ifc.onFarOrigin = (info) => new Promise((resolve) => {
+			this.status = null
+			this.farOrigin = { ...info, resolve }
+		})
 		this.viewer.onElementSelected = (entity) => {
 			if (entity) {
 				this.showProperties(entity)
@@ -1527,7 +1553,22 @@ export default {
 			if (this.ghost && this.visActive) { this.applyVisibility() }
 		},
 
+		farFormat(value) {
+			return Math.round(value).toLocaleString(document.documentElement.lang || undefined)
+		},
+
+		answerFarOrigin(accept) {
+			const pending = this.farOrigin
+			this.farOrigin = null
+			pending?.resolve(accept)
+		},
+
 		fail(error) {
+			if (error?.cancelled) {
+				this.failed = true
+				this.status = t('loadCancelled')
+				return
+			}
 			console.error('Error cargando IFC', error)
 			this.failed = true
 			this.status = this._loadingEntry && /memory/i.test(String(error?.message ?? error))
@@ -2364,6 +2405,28 @@ export default {
 	text-align: center;
 	color: var(--ifc-text);
 }
+
+.ifcviewer-modal {
+	position: absolute;
+	inset: 0;
+	z-index: 30;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, .55);
+}
+.ifcviewer-modal-card {
+	width: min(440px, 90%);
+	padding: 16px 18px;
+	border: 1px solid var(--ifc-border);
+	border-radius: 12px;
+	background: var(--ifc-panel, #2b2b2b);
+	color: var(--ifc-text);
+	box-shadow: 0 8px 30px rgba(0, 0, 0, .4);
+}
+.ifcviewer-modal-card h3 { margin: 0 0 8px; }
+.ifcviewer-modal-card p { margin: 6px 0; line-height: 1.4; }
+.far-coords { display: block; margin-top: 4px; color: var(--ifc-muted); font-variant-numeric: tabular-nums; }
 
 .bar {
 	margin-top: 10px;

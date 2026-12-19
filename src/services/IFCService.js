@@ -1,4 +1,4 @@
-import { IfcAPI, IFCGEOMETRICREPRESENTATIONCONTEXT } from 'web-ifc'
+import { IfcAPI, IFCGEOMETRICREPRESENTATIONCONTEXT, IFCCARTESIANPOINT, IFCSIUNIT, IFCPROJECTEDCRS } from 'web-ifc'
 
 import IFCModel from '../models/IFCModel'
 
@@ -18,6 +18,9 @@ export default class IFCService {
 		this.geometryBuilder = new GeometryBuilder()
                 this.materials = new Map()
                 this.onProgress = () => {}
+                // Aviso antes de visualizar un IFC lejos del origen: async (info) => true (abrir) | false (cancelar)
+                this.onFarOrigin = null
+                this.originInfos = []
         }
 
         getMaterial(color) {
@@ -113,6 +116,8 @@ export default class IFCService {
                         modelID,
                         meta,
                 )
+
+                await this.checkOrigin(modelID, model, meta)
 
                 const t1 = performance.now()
                 let tGeom = 0
@@ -216,6 +221,65 @@ export default class IFCService {
                 this.three.fitCamera()
                 if (!meta.skipNorth) { this.three.setNorth(this.readTrueNorth(modelID)) }
                 return model
+        }
+
+        // Detecta modelos situados muy lejos del origen (p. ej. coordenadas UTM del catastro)
+        inspectOrigin(modelID) {
+                const FAR = 100000 // metros
+                let scale = 1
+                try {
+                        const units = this.api.GetLineIDsWithType(modelID, IFCSIUNIT)
+                        for (let i = 0; i < units.size(); i++) {
+                                const unit = this.api.GetLine(modelID, units.get(i))
+                                if (unit?.UnitType?.value === 'LENGTHUNIT') {
+                                        scale = { MILLI: 0.001, CENTI: 0.01, DECI: 0.1, KILO: 1000 }[unit.Prefix?.value] ?? 1
+                                }
+                        }
+                } catch { /* unidad por defecto: metros */ }
+                const ids = this.api.GetLineIDsWithType(modelID, IFCCARTESIANPOINT)
+                const total = ids.size()
+                const step = Math.max(1, Math.floor(total / 20000))
+                let sampled = 0
+                let farCount = 0
+                let sx = 0
+                let sy = 0
+                for (let i = 0; i < total; i += step) {
+                        try {
+                                const c = this.api.GetLine(modelID, ids.get(i)).Coordinates
+                                const x = Number(c[0]?.value) * scale
+                                const y = Number(c[1]?.value) * scale
+                                sampled++
+                                if (Math.max(Math.abs(x), Math.abs(y)) >= FAR) { farCount++; sx += x; sy += y }
+                        } catch { /* punto ilegible */ }
+                }
+                const far = farCount >= Math.max(10, sampled * 0.02)
+                let crs = ''
+                try {
+                        const crsIds = this.api.GetLineIDsWithType(modelID, IFCPROJECTEDCRS)
+                        if (crsIds.size() > 0) {
+                                const line = this.api.GetLine(modelID, crsIds.get(0))
+                                crs = [line.Name?.value, line.Description?.value].filter(Boolean).join(' · ')
+                        }
+                } catch { /* sin sistema de coordenadas */ }
+                return { far, x: far ? sx / farCount : 0, y: far ? sy / farCount : 0, crs }
+        }
+
+        // Pregunta al usuario antes de cargar la geometría si el modelo está lejos del origen o no
+        // coincide con los ya cargados de la misma federación.
+        async checkOrigin(modelID, model, meta) {
+                let info
+                try { info = this.inspectOrigin(modelID) } catch (error) { console.warn('ifcviewer: no se pudo comprobar el origen', error); return }
+                const previous = this.originInfos.at(-1)
+                const mismatch = !!previous && (previous.far !== info.far || (info.far && Math.hypot(previous.x - info.x, previous.y - info.y) > 1000))
+                this.originInfos.push({ ...info, name: meta.name })
+                const ask = this.onFarOrigin && ((info.far && !this.originAccepted) || mismatch)
+                if (!ask) { return }
+                const ok = await this.onFarOrigin({ ...info, name: meta.name, mismatch, previousName: previous?.name })
+                if (!ok) {
+                        this.api.CloseModel(modelID)
+                        throw Object.assign(new Error('Carga cancelada'), { cancelled: true })
+                }
+                this.originAccepted = true
         }
 
         // Dirección del norte real (IfcGeometricRepresentationContext.TrueNorth) en el plano XY de IFC.

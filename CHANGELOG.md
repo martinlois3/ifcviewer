@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+
+- Aviso antes de visualizar un IFC situado muy lejos del origen de coordenadas (más de 100 km, típico de modelos georreferenciados en UTM): ventana con las coordenadas aproximadas y el sistema de referencia del IFC (si lo trae), con "Abrir de todos modos" o "Cancelar". Se comprueba antes de generar la geometría.
+- En federaciones, además se avisa si un archivo usa un origen distinto al anterior (cerca/lejos o a más de 1 km), porque no se superpondrán.
+
 ## 0.12.1
 
 - Se retira la descarga adelantada de 0.12.0: los IFC de una federación vuelven a cargarse uno a uno, cada uno con su porcentaje de descarga y apareciendo en cuanto está listo. Se mantiene el arreglo del modelo por instancia.

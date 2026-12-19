@@ -60,6 +60,8 @@ export default class ViewerController {
                         this.started = true
                 }
 
+                this.ifc.originInfos = []
+                this.ifc.originAccepted = false
                 this.model = await this.ifc.open(url,)
 
                 // Construcción de la jerarquía espacial IFC
@@ -80,6 +82,8 @@ export default class ViewerController {
                         this.started = true
                 }
 
+                this.ifc.originInfos = []
+                this.ifc.originAccepted = false
                 const models = []
                 const tStart = performance.now()
                 // Uno a uno: cada IFC aparece en cuanto se carga, con su porcentaje de descarga
