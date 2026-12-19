@@ -128,13 +128,22 @@ export function buildDescription({ comments, fileName, fileUrl, t }) {
 	return lines.join('\n')
 }
 
-// Estado de las casillas de la descripción: {1: true, 2: false, ...} según el número de línea
+// Casillas de la descripción, en orden. El editor de Deck puede reescribir el markdown
+// (`* [x]`, `1\.` con la barra, saltos CRLF…), así que se acepta cualquier viñeta y el número
+// con o sin barra. Devuelve [{n, checked}] (n = número de línea o null si no lo trae).
 export function parseChecks(description) {
-	const checks = {}
-	for (const line of String(description || '').split('\n')) {
-		const m = line.match(/^\s*[-*] \[([ xX])\] (\d+)\./)
-		if (m) { checks[Number(m[2])] = m[1] !== ' ' }
+	const items = []
+	for (const raw of String(description || '').split(/\r?\n/)) {
+		const m = raw.match(/^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s*(?:(\d+)\s*\\?\.)?/)
+		if (m) { items.push({ n: m[2] ? Number(m[2]) : null, checked: m[1] !== ' ' }) }
 	}
+	return items
+}
+
+// Estado por posición del comentario (1, 2, …): {1: true, 2: false}
+export function checksByNumber(description) {
+	const checks = {}
+	parseChecks(description).forEach((item, i) => { checks[item.n ?? i + 1] = item.checked })
 	return checks
 }
 
@@ -142,7 +151,7 @@ export function parseChecks(description) {
 export async function setCheckbox(link, number, checked) {
 	const card = await getCard(link)
 	if (!card) { return false }
-	const re = new RegExp(`^(\\s*[-*] \\[)[ xX](\\] ${number}\\.)`, 'm')
+	const re = new RegExp(`^(\\s*(?:[-*+]|\\d+[.)])\\s+\\[)[ xX](\\]\\s*${number}\\s*\\\\?\\.)`, 'm')
 	const current = card.description || ''
 	if (!re.test(current)) { return false }
 	const description = current.replace(re, `$1${checked ? 'x' : ' '}$2`)

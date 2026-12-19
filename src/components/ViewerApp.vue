@@ -248,9 +248,12 @@
 		<div
 			ref="compass"
 			class="compass"
-			role="img"
-			:title="t('north')"
-			:aria-label="t('north')">
+			role="button"
+			tabindex="0"
+			:title="t('northAlign')"
+			:aria-label="t('northAlign')"
+			@click="viewer && viewer.three.alignNorth()"
+			@keydown.enter.prevent="viewer && viewer.three.alignNorth()">
 			<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
 				<circle class="compass-ring" cx="24" cy="24" r="22" />
 				<g ref="compassNeedle" class="compass-needle">
@@ -819,7 +822,7 @@ import { initialTheme, saveTheme } from '../services/theme'
 import { buildPropertyView } from '../services/PropertiesService'
 import { buildVisibilityIndex, classLabel } from '../services/VisibilityService'
 import { elementsTable, saveCsv, saveCsvToFolder, selectionTable } from '../services/ExportService'
-import { buildDescription, cardUrl, getCard, listBoards, listStacks, parseChecks, sendCard, setCheckbox } from '../services/DeckService'
+import { buildDescription, cardUrl, getCard, listBoards, listStacks, checksByNumber, sendCard, setCheckbox } from '../services/DeckService'
 import CommentsService, { currentUser, newId } from '../services/CommentsService'
 import { detectClashes, describeElement } from '../services/ClashService'
 
@@ -1667,7 +1670,7 @@ export default {
 				for (const link of decks) {
 					const card = await getCard(link)
 					if (!card) { missing++; continue }
-					const checks = parseChecks(card.description)
+					const checks = checksByNumber(card.description)
 					link.ids.forEach((id, i) => {
 						if (checks[i + 1] !== undefined) { want.set(id, checks[i + 1]) }
 					})
@@ -1682,7 +1685,7 @@ export default {
 				})
 				if (changed > 0 && await this.persistComments(next)) { this.refreshPins() }
 				if (!silent) {
-					this.deckSyncMessage = changed > 0 ? `${t('deckSynced')}: ${changed}` : (missing ? t('deckMissing') : t('deckUpToDate'))
+					this.deckSyncMessage = changed > 0 ? `${t('deckSynced')}: ${changed}` : (missing ? t('deckMissing') : (want.size === 0 ? t('deckNoChecks') : t('deckUpToDate')))
 				}
 			} catch (error) {
 				console.error('Sincronización con Deck', error)
@@ -2279,7 +2282,7 @@ export default {
 .ifcviewer-layout a.deck-open:hover { filter: brightness(1.1); }
 .ifcviewer-layout .deck-close { display: block; width: 100%; }
 .ifcviewer-layout .tool-actions button.deck-primary:not(:disabled) { background: var(--ifc-accent); border-color: var(--ifc-accent); color: var(--ifc-accent-text); font-weight: 600; }
-.comment-deck { display: inline-block; margin: 2px 0; padding: 0 6px; border-radius: 8px; border: 1px solid var(--ifc-border); font-size: .75em; opacity: .8; }
+.comment-deck { display: inline-block; margin: 2px 0; padding: 1px 7px; border-radius: 8px; background: #0082c9; color: #fff; font-size: .75em; font-weight: 600; }
 .credits-list { margin: 8px 0 12px; padding: 0; list-style: none; }
 .credits-list li { margin: 0 0 8px; line-height: 1.35; }
 .credits-list a { color: var(--ifc-accent); font-weight: 600; }
@@ -3076,8 +3079,9 @@ export default {
 	border-radius: 50%;
 	background: var(--ifc-surface);
 	color: var(--ifc-text);
-	pointer-events: none;
+	cursor: pointer;
 }
+.ifcviewer-layout .compass:hover { filter: brightness(1.25); }
 
 .compass-ring {
 	fill: none;

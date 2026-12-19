@@ -526,6 +526,17 @@ export default class ThreeService {
 		this.north.set(x, 0, -y).normalize()
 	}
 
+	// Gira la cámara alrededor del objetivo (misma altura y distancia) hasta que el norte quede arriba en pantalla
+	alignNorth() {
+		const offset = this.camera.position.clone().sub(this.controls.target)
+		const dist = offset.length()
+		if (dist === 0) { return }
+		const horizontal = Math.max(Math.hypot(offset.x, offset.z), dist * 0.02)
+		const dir = new THREE.Vector3(-this.north.x * horizontal, offset.y, -this.north.z * horizontal)
+		this.flyTo(this.controls.target.clone(), dir, dist, 600)
+		this.invalidate?.(900)
+	}
+
 	// Proyección del norte en pantalla: ángulo (rad, 0 = arriba, positivo = derecha) y
 	// longitud relativa (1 = en plano de pantalla, 0 = apunta hacia/desde el observador)
 	northOnScreen() {

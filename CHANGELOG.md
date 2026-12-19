@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.2
+
+- Deck: corregida la sincronización cuando se marcan casillas en Deck. El editor de Deck reescribe el markdown de la descripción (viñetas `*`, números con barra `1\.`, saltos de línea de Windows) y el visor no las reconocía. Ahora se aceptan esos formatos; si no se encuentra la lista de casillas, el botón «Actualizar desde Deck» lo avisa en vez de decir que todo está al día.
+- La etiqueta «Deck» de los comentarios es ahora azul Nextcloud.
+- La brújula se puede pulsar: gira la cámara (misma altura y distancia) hasta dejar el norte arriba en pantalla.
+
 ## 0.17.1
 
 - Deck: el botón «Abrir tarjeta en Deck» es ahora un botón verde grande, bien visible.

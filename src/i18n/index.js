@@ -2,6 +2,7 @@
 // o, en enlaces públicos, el del navegador. Si no está aquí, se usa inglés.
 const messages = {
 	en: {
+		deckNoChecks: 'No checklist found in the card description.',
 		deckTarget: 'Destination',
 		deckTargetNew: 'New card',
 		deckTargetUpdate: 'Update',
@@ -207,6 +208,7 @@ const messages = {
 		searchTree: 'Search the tree…',
 		noMatches: 'No results',
 		north: 'North',
+		northAlign: 'North: click to align the view',
 		views: 'Views',
 		viewPlan: 'Plan',
 		viewFront: 'Front',
@@ -240,6 +242,7 @@ const messages = {
 		darkTheme: 'Switch to dark theme',
 	},
 	es: {
+		deckNoChecks: 'No se encontró la lista de casillas en la descripción de la tarjeta.',
 		deckTarget: 'Destino',
 		deckTargetNew: 'Tarjeta nueva',
 		deckTargetUpdate: 'Actualizar',
@@ -445,6 +448,7 @@ const messages = {
 		searchTree: 'Buscar en la estructura…',
 		noMatches: 'Sin resultados',
 		north: 'Norte',
+		northAlign: 'Norte: pulsa para alinear la vista',
 		views: 'Vistas',
 		viewPlan: 'Planta',
 		viewFront: 'Frente',
@@ -478,6 +482,7 @@ const messages = {
 		darkTheme: 'Cambiar a tema oscuro',
 	},
 	gl: {
+		deckNoChecks: 'Non se atopou a lista de caselas na descrición da tarxeta.',
 		deckTarget: 'Destino',
 		deckTargetNew: 'Tarxeta nova',
 		deckTargetUpdate: 'Actualizar',
@@ -683,6 +688,7 @@ const messages = {
 		searchTree: 'Buscar na estrutura…',
 		noMatches: 'Sen resultados',
 		north: 'Norte',
+		northAlign: 'Norte: preme para aliñar a vista',
 		views: 'Vistas',
 		viewPlan: 'Planta',
 		viewFront: 'Fronte',
