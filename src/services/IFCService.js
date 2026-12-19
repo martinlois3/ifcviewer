@@ -107,8 +107,12 @@ export default class IFCService {
 		)
 
                 const t0 = performance.now()
+                // COORDINATE_TO_ORIGIN evita perder precisión (float32) en modelos lejos del origen; el
+                // desplazamiento se deshace en la matriz de cada malla (en doble precisión), de modo que
+                // las coordenadas del mundo siguen siendo las del IFC.
                 const modelID = this.api.OpenModel(
                         data,
+                        { COORDINATE_TO_ORIGIN: true },
                 )
 
                 const model = new IFCModel(
@@ -127,6 +131,8 @@ export default class IFCService {
                 this.webIfc.streamAllMeshes(
                         model.getID(),
                         (mesh) => {
+                                const coord = this.api.GetCoordinationMatrix(modelID)
+                                const restore = new THREE.Matrix4().fromArray(coord).invert()
                                 for (
                                         let i = 0;
                                         i < mesh.geometries.size();
@@ -205,7 +211,7 @@ export default class IFCService {
 
 				threeMesh.matrix.copy(
 				        matrix,
-				)
+				).premultiply(restore)
 
 				threeMesh.updateMatrixWorld(
 				        true,

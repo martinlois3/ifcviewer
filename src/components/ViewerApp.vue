@@ -574,7 +574,8 @@
 			<div class="ifcviewer-modal-card">
 				<h3>{{ t('farTitle') }}</h3>
 				<p v-if="farOrigin.far">
-					<strong>{{ farOrigin.name }}</strong>: {{ t('farBody') }}
+					<strong v-if="farOrigin.name">{{ farOrigin.name }}</strong>
+					{{ t('farBody') }}
 					<span class="far-coords">X ≈ {{ farFormat(farOrigin.x) }} m · Y ≈ {{ farFormat(farOrigin.y) }} m<template v-if="farOrigin.crs"> ({{ farOrigin.crs }})</template></span>
 				</p>
 				<p v-if="farOrigin.mismatch">
@@ -733,7 +734,7 @@ export default {
 		this.viewer = new ViewerController(this.$refs.viewerContainer)
 		this.viewer.ifc.onFarOrigin = (info) => new Promise((resolve) => {
 			this.status = null
-			this.farOrigin = { ...info, resolve }
+			this.farOrigin = { ...info, name: info.name || this.fileInfo?.basename || this.file?.basename || '', resolve }
 		})
 		this.viewer.onElementSelected = (entity) => {
 			if (entity) {
@@ -1565,8 +1566,11 @@ export default {
 
 		fail(error) {
 			if (error?.cancelled) {
+				// Cancelado por el usuario: se vuelve a Archivos cerrando el visor de Nextcloud
 				this.failed = true
 				this.status = t('loadCancelled')
+				const viewer = window.OCA?.Viewer
+				if (viewer?.close) { this.$nextTick(() => viewer.close()) }
 				return
 			}
 			console.error('Error cargando IFC', error)

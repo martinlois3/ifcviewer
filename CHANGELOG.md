@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.1
+
+- Aviso de origen lejano: texto empieza por "Este modelo…" y muestra el nombre del archivo solo si se conoce. Al cancelar la carga se cierra el visor y se vuelve a Archivos.
+- Menos temblor en modelos lejos del origen: la geometría se carga recentrada y el desplazamiento se aplica en la matriz de cada pieza en doble precisión (las coordenadas del mundo no cambian).
+
 ## 0.13.0
 
 - Aviso antes de visualizar un IFC situado muy lejos del origen de coordenadas (más de 100 km, típico de modelos georreferenciados en UTM): ventana con las coordenadas aproximadas y el sistema de referencia del IFC (si lo trae), con "Abrir de todos modos" o "Cancelar". Se comprueba antes de generar la geometría.
