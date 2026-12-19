@@ -7,6 +7,7 @@ export function registerViewer() {
 		group: '3d',
 		mimes: [
 			'application/x-step',
+			'application/x-ifcfed',
 		],
 		component: ViewerApp,
 	}

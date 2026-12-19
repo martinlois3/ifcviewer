@@ -1,23 +1,20 @@
 import { IFCRELASSIGNSTOGROUP } from 'web-ifc'
 
-// Índice para los filtros de visibilidad: para cada elemento con geometría se guarda
-// su contenedor espacial (planta…), su clase IFC y su sistema (IfcSystem / grupo).
-// `tree` es el árbol espacial de SpatialTreeService; `ids` los elementos que tienen mallas.
-export function buildVisibilityIndex(model, tree, ids) {
-	const api = model.api
-	const modelID = model.modelID
-
+// Índice de un archivo: para cada elemento con geometría se guarda su contenedor espacial (planta…),
+// su clase IFC, su sistema (IfcSystem / grupo) y el archivo. `keyByName` agrupa las plantas de
+// distintos archivos por nombre ("Planta baja" de todas las disciplinas es una sola entrada).
+function indexModel(model, tree, ids, keyByName) {
 	const systemOf = new Map()
 	try {
-		const rels = api.GetLineIDsWithType(modelID, IFCRELASSIGNSTOGROUP)
-		for (let i = 0; i < rels.size(); i++) {
-			const rel = model.getLine(rels.get(i))
+		for (const relID of model.lineIDsWithType(IFCRELASSIGNSTOGROUP)) {
+			const rel = model.getLocal(relID)
 			const groupID = rel?.RelatingGroup?.value
-			const group = groupID ? model.getLine(groupID) : null
+			const group = groupID ? model.getLocal(groupID) : null
 			const name = group?.Name?.value
 			if (!name) { continue }
 			for (const ref of rel.RelatedObjects ?? []) {
-				if (!systemOf.has(ref.value)) { systemOf.set(ref.value, name) }
+				const gid = model.gid(ref.value)
+				if (!systemOf.has(gid)) { systemOf.set(gid, name) }
 			}
 		}
 	} catch (error) {
@@ -26,11 +23,12 @@ export function buildVisibilityIndex(model, tree, ids) {
 
 	const records = new Map()
 	const containerNames = new Map([[-1, '']])
-	const typeName = (id) => {
-		const name = api.GetNameFromTypeCode(api.GetLineType(modelID, id)) ?? ''
-		return name.replace(/^Ifc/, '')
-	}
-	const record = (id, container) => ({ container, type: typeName(id), system: systemOf.get(id) ?? '' })
+	const record = (id, container) => ({
+		container,
+		type: model.typeName(id).replace(/^Ifc/, ''),
+		system: systemOf.get(id) ?? '',
+		file: model.name,
+	})
 
 	const walk = (node, container) => {
 		let current = container
@@ -38,7 +36,7 @@ export function buildVisibilityIndex(model, tree, ids) {
 			if (!records.has(node.expressID)) { records.set(node.expressID, record(node.expressID, container)) }
 		} else if (node.children?.length) {
 			// Un nodo sin geometría con hijos (planta, edificio…) pasa a ser el contenedor de lo que cuelga de él
-			current = node.expressID
+			current = keyByName ? node.name : node.expressID
 			containerNames.set(current, node.name)
 		}
 		for (const child of node.children ?? []) { walk(child, current) }
@@ -47,8 +45,24 @@ export function buildVisibilityIndex(model, tree, ids) {
 	for (const id of ids) {
 		if (!records.has(id)) { records.set(id, record(id, -1)) }
 	}
+	return { records, containerNames }
+}
 
-	const lists = { container: new Map(), type: new Map(), system: new Map() }
+// `tree` es el árbol espacial; si el modelo es una federación, su raíz tiene un hijo por archivo.
+export function buildVisibilityIndex(model, tree, ids) {
+	const members = model.members()
+	const federated = members.length > 1
+	const records = new Map()
+	const containerNames = new Map([[-1, '']])
+	members.forEach((member, index) => {
+		const own = new Set([...ids].filter((id) => model.of ? model.of(id) === member : true))
+		const memberTree = federated ? tree?.children?.[index] : tree
+		const result = indexModel(member, memberTree, own, federated)
+		for (const [id, r] of result.records) { records.set(id, r) }
+		for (const [key, name] of result.containerNames) { containerNames.set(key, name) }
+	})
+
+	const lists = { container: new Map(), type: new Map(), system: new Map(), file: new Map() }
 	const add = (category, key, name) => {
 		const entry = lists[category].get(key) ?? { key, name, count: 0 }
 		entry.count++
@@ -58,6 +72,7 @@ export function buildVisibilityIndex(model, tree, ids) {
 		add('container', r.container, containerNames.get(r.container) ?? '')
 		add('type', r.type, r.type)
 		add('system', r.system, r.system)
+		add('file', r.file, r.file)
 	}
 	const sorted = (map) => [...map.values()].sort((a, b) => {
 		// "sin sistema / sin planta" (nombre vacío) al final
@@ -66,16 +81,16 @@ export function buildVisibilityIndex(model, tree, ids) {
 	})
 	return {
 		records,
+		federated,
 		lists: {
 			container: sorted(lists.container),
 			type: sorted(lists.type),
 			system: sorted(lists.system),
+			file: sorted(lists.file),
 		},
 	}
 }
 
-// Nombres legibles de las clases IFC más habituales (es, gl); en inglés y para el resto de clases
-// se muestra el nombre IFC separado en palabras.
 const CLASS_LABELS = {
 	es: {
 		FlowSegment: 'Tramos', FlowFitting: 'Accesorios', FlowTerminal: 'Terminales',

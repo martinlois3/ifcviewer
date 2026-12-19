@@ -55,7 +55,8 @@ const yieldToUi = () => new Promise((resolve) => setTimeout(resolve))
 // Una fila por elemento: datos fijos + una columna por cada propiedad de Identificación/Características
 // que aparezca en algún elemento (las numéricas salen como número, con la unidad en la cabecera).
 export async function elementsTable({ model, ids, records, containerNames, t, onProgress, isCancelled }) {
-	const fixed = ['ExpressID', 'GlobalId', t('name'), t('ifcType'), t('discipline'), t('level'), t('system')]
+	const federated = model.members().length > 1
+	const fixed = ['ExpressID', ...(federated ? [t('file')] : []), 'GlobalId', t('name'), t('ifcType'), t('discipline'), t('level'), t('system')]
 	const columns = new Map() // clave de columna -> índice dentro de las propiedades
 	const dataRows = []
 	let done = 0
@@ -76,7 +77,7 @@ export async function elementsTable({ model, ids, records, containerNames, t, on
 		}
 		dataRows.push({
 			fixed: [
-				id, entity.GlobalId?.value ?? null, entity.Name?.value ?? null, view.className,
+				entity.localID ?? id, ...(federated ? [model.fileName(id)] : []), entity.GlobalId?.value ?? null, entity.Name?.value ?? null, view.className,
 				view.discipline, containerNames.get(record?.container) || null, record?.system || null,
 			],
 			values,

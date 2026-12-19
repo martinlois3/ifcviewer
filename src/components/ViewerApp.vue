@@ -115,7 +115,7 @@
 					</label>
 					<div class="vis-tabs" role="tablist">
 						<button
-							v-for="tab in visTabs"
+							v-for="tab in visTabsShown"
 							:key="tab.id"
 							type="button"
 							role="tab"
@@ -258,6 +258,22 @@
 			<span v-if="openCommentsCount > 0" class="tool-dot" aria-hidden="true" />
 		</button>
 
+		<button
+			v-if="spatialTree && !publicSource"
+			type="button"
+			class="tool-button tool-federation"
+			:class="{ active: activeTool === 'federation' }"
+			:title="t('federate')"
+			:aria-label="t('federate')"
+			:aria-pressed="String(activeTool === 'federation')"
+			@click="toggleFederation">
+			<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M12 3l8 4-8 4-8-4z" />
+				<path d="M4 12l8 4 8-4" />
+				<path d="M4 16.5l8 4 8-4" />
+			</svg>
+		</button>
+
 		<section v-if="spatialTree && activeTool" class="tool-panel" :class="'tool-panel-' + activeTool">
 			<template v-if="activeTool === 'measure'">
 				<h3>{{ t('measure') }}</h3>
@@ -273,6 +289,37 @@
 					</button>
 					<button type="button" :disabled="measureCount === 0 && !measurePending" @click="clearMeasurements">
 						{{ t('clear') }}
+					</button>
+				</div>
+			</template>
+			<template v-else-if="activeTool === 'federation'">
+				<h3>{{ t('federate') }}</h3>
+				<p class="tool-hint">
+					{{ t('federateHint') }}
+				</p>
+				<p v-if="fedLoading" class="tool-hint">
+					{{ t('loading') }}
+				</p>
+				<ul v-else class="fed-list">
+					<li v-for="file in fedFiles" :key="file">
+						<label class="tool-check">
+							<input v-model="fedSelected" type="checkbox" :value="file">
+							<span class="vis-name">{{ file }}</span>
+						</label>
+					</li>
+				</ul>
+				<input v-model="fedName" class="comment-text fed-name" type="text" :placeholder="t('federateName')">
+				<div class="tool-actions">
+					<button type="button" :disabled="fedSelected.length < 2 || !fedName.trim() || fedSaving" @click="createFederation">
+						{{ t('federateCreate') }}
+					</button>
+				</div>
+				<p v-if="fedMessage" class="tool-hint" :class="{ 'comment-error': fedError }">
+					{{ fedMessage }}
+				</p>
+				<div v-if="fedCreatedPath" class="tool-actions">
+					<button type="button" @click="openFederation">
+						{{ t('federateOpen') }}
 					</button>
 				</div>
 			</template>
@@ -506,8 +553,17 @@ export default {
 				{ id: 'type', label: 'byType' },
 				{ id: 'system', label: 'bySystem' },
 			],
-			visLists: { container: [], type: [], system: [] },
-			hiddenKeys: { container: [], type: [], system: [] },
+			visLists: { container: [], type: [], system: [], file: [] },
+			hiddenKeys: { container: [], type: [], system: [], file: [] },
+			federated: false,
+			fedFiles: [],
+			fedSelected: [],
+			fedName: '',
+			fedLoading: false,
+			fedSaving: false,
+			fedMessage: '',
+			fedError: false,
+			fedCreatedPath: '',
 			manualHidden: [],
 			isolated: null,
 			ghost: false,
@@ -601,17 +657,19 @@ export default {
 		}
 
 		this._sourceUrl = source
-		this.viewer.open(source)
+		this.loadSource(source)
 			.then((model) => {
 				window.ifcModel = model
-				window.ifcModels ??= []
-				window.ifcModels[model.modelID] = model
+				window.ifcModels = []
+				model.members().forEach((member) => { window.ifcModels[member.modelID] = member })
+				this.federated = model.members().length > 1
 				this.viewer.three.setTheme(this.theme)
 				this.initComments()
 				this.spatialTree = this.viewer.getSpatialTree()
 				const index = buildVisibilityIndex(model, this.spatialTree, new Set(this.viewer.three.meshesByExpressID.keys()))
 				this._visRecords = index.records // sin reactividad: puede tener miles de entradas
 				this.visLists = index.lists
+				if (this.federated) { this.visTab = 'file' }
 				this.status = null
 				this.$emit('update:loaded', true)
 			})
@@ -631,6 +689,9 @@ export default {
 	},
 
 	computed: {
+		visTabsShown() {
+			return this.federated ? [{ id: 'file', label: 'byFile' }, ...this.visTabs] : this.visTabs
+		},
 		visibleComments() {
 			return this.comments.filter((c) => this.showResolved || !c.resolved)
 		},
@@ -690,6 +751,102 @@ export default {
 			this.viewsOpen = !this.viewsOpen
 			if (this.viewsOpen) { this.visOpen = false }
 			if (this.viewsOpen && compactScreen()) { this.treeOpen = false; this.propsOpen = false }
+		},
+
+		async loadSource(source) {
+			if (!/\.ifcfed(\?|$)/i.test(source)) { return this.viewer.open(source) }
+			// Definición de federación: JSON con la lista de IFC (rutas relativas a su carpeta)
+			const base = new URL(source, window.location.href)
+			const response = await fetch(base.href, { credentials: 'same-origin', headers: { requesttoken: window.OC?.requestToken || '' } })
+			if (!response.ok) { throw new Error(`HTTP ${response.status}`) }
+			const definition = await response.json()
+			const stem = (path) => decodeURIComponent(path.split('/').pop()).replace(/\.[^.]+$/, '')
+			const entries = (definition.models ?? []).filter((m) => m?.path).map((m) => ({
+				url: new URL(m.path.split('/').map(encodeURIComponent).join('/'), base).href,
+				name: m.name || stem(m.path),
+				discipline: m.discipline || '',
+			}))
+			if (entries.length === 0) { throw new Error('Federación vacía') }
+			return this.viewer.openFederation(entries, definition.name || stem(base.pathname), (index, total, entry) => {
+				this.status = `${t('loadingFile')} ${index + 1} / ${total}: ${entry.name}`
+				this.percent = null
+			})
+		},
+
+		// --- Crear una federación (archivo .ifcfed junto a los IFC) -----------------
+
+		async toggleFederation() {
+			this.toggleTool('federation')
+			if (this.activeTool !== 'federation' || this.fedFiles.length) { return }
+			this.fedLoading = true
+			try {
+				const base = new URL(this._sourceUrl, window.location.href)
+				const dir = new URL('./', base)
+				const response = await fetch(dir.href, {
+					method: 'PROPFIND',
+					credentials: 'same-origin',
+					headers: { Depth: '1', requesttoken: window.OC?.requestToken || '', 'Content-Type': 'application/xml' },
+					body: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>',
+				})
+				if (!response.ok && response.status !== 207) { throw new Error(`HTTP ${response.status}`) }
+				const xml = new DOMParser().parseFromString(await response.text(), 'application/xml')
+				const names = [...xml.getElementsByTagNameNS('DAV:', 'href')]
+					.map((node) => decodeURIComponent(node.textContent.replace(/\/$/, '').split('/').pop()))
+					.filter((name) => /\.ifc$/i.test(name))
+					.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+				this.fedFiles = names
+				const current = decodeURIComponent(base.pathname.split('/').pop())
+				this.fedSelected = names.includes(current) ? [current] : []
+				this.fedName = current.replace(/\.[^.]+$/, '') + ' (federado)'
+			} catch (error) {
+				console.error('No se pudo listar la carpeta', error)
+				this.fedMessage = t('federateListError')
+				this.fedError = true
+			} finally {
+				this.fedLoading = false
+			}
+		},
+
+		async createFederation() {
+			this.fedSaving = true
+			this.fedMessage = ''
+			this.fedError = false
+			try {
+				const base = new URL(this._sourceUrl, window.location.href)
+				const fileName = `${this.fedName.trim().replace(/[\\/:*?"<>|]/g, '')}.ifcfed`
+				const target = new URL(encodeURIComponent(fileName), new URL('./', base))
+				const body = JSON.stringify({
+					version: 1,
+					name: this.fedName.trim(),
+					models: this.fedSelected.map((path) => ({ path, name: path.replace(/\.[^.]+$/, ''), discipline: '' })),
+				}, null, 2)
+				const response = await fetch(target.href, {
+					method: 'PUT',
+					credentials: 'same-origin',
+					headers: { requesttoken: window.OC?.requestToken || '', 'Content-Type': 'application/json', 'If-None-Match': '*' },
+					body,
+				})
+				if (response.status === 412) { throw new Error(t('federateExists')) }
+				if (!response.ok) { throw new Error(`HTTP ${response.status}`) }
+				// Ruta dentro de los archivos del usuario, para poder abrirla con el visor
+				const path = decodeURIComponent(target.pathname).replace(/^.*?\/remote\.php\/dav\/files\/[^/]+/, '')
+				this.fedCreatedPath = path
+				this.fedMessage = `${t('federateCreated')}: ${fileName}`
+			} catch (error) {
+				console.error('No se pudo crear la federación', error)
+				this.fedMessage = `${t('federateError')} ${error.message}`
+				this.fedError = true
+			} finally {
+				this.fedSaving = false
+			}
+		},
+
+		openFederation() {
+			try {
+				window.OCA?.Viewer?.open({ path: this.fedCreatedPath })
+			} catch (error) {
+				console.error('No se pudo abrir la federación', error)
+			}
 		},
 
 		toggleVis() {
@@ -826,7 +983,7 @@ export default {
 			const three = this.viewer.three
 			this.cancelPlacing()
 			let line = null
-			try { line = window.ifcModels?.[0]?.getLine(expressID, false) } catch { /* sin datos del elemento */ }
+			try { line = window.ifcModel?.getLine(expressID) } catch { /* sin datos del elemento */ }
 			this.draft = {
 				point,
 				expressID,
@@ -940,6 +1097,7 @@ export default {
 
 		visName(tab, item) {
 			if (tab === 'type') { return classLabel(item.name) }
+			if (tab === 'file') { return item.name }
 			if (item.name) { return item.name }
 			return t(tab === 'system' ? 'noSystem' : 'noLevel')
 		},
@@ -1007,13 +1165,14 @@ export default {
 				container: new Set(this.hiddenKeys.container),
 				type: new Set(this.hiddenKeys.type),
 				system: new Set(this.hiddenKeys.system),
+				file: new Set(this.hiddenKeys.file),
 			}
 			const manual = new Set(this.manualHidden)
 			const isolated = this.isolated ? new Set(this.isolated) : null
 			const isVisible = (id) => {
 				if (manual.has(id) || (isolated && !isolated.has(id))) { return false }
 				const r = records.get(id)
-				return !(r && (hidden.container.has(r.container) || hidden.type.has(r.type) || hidden.system.has(r.system)))
+				return !(r && (hidden.container.has(r.container) || hidden.type.has(r.type) || hidden.system.has(r.system) || hidden.file.has(r.file)))
 			}
 			this._isVisible = isVisible
 			if (three.applyVisibility(isVisible, this.ghost ? 'ghost' : 'hide')) {
@@ -1070,6 +1229,7 @@ export default {
 
 		onTreeNodeSelected(node) {
 			this.selectedTreeNode = node
+			if (node.virtual) { this.viewer.three.clearSelection(); return }
 			this.showProperties(window.ifcModel.getProperties(node.expressID))
 			// Un elemento concreto se resalta y la cámara se acerca a él; plantas y demás contenedores no
 			const three = this.viewer.three
@@ -1214,6 +1374,7 @@ export default {
 .ifcviewer-layout .tool-measure { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 104px); }
 .ifcviewer-layout .tool-section { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 156px); }
 .ifcviewer-layout .tool-comments { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 208px); }
+.ifcviewer-layout .tool-federation { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 260px); }
 
 .ifcviewer-layout .tool-button.active {
 	border-color: var(--ifc-accent);
@@ -1265,6 +1426,16 @@ export default {
 	max-height: calc(100% - 260px);
 	overflow-y: auto;
 }
+
+.ifcviewer-layout .tool-panel-federation {
+	bottom: calc(max(12px, env(safe-area-inset-bottom)) + 260px);
+	width: min(310px, calc(100vw - 80px));
+	max-height: calc(100% - 300px);
+	overflow-y: auto;
+}
+
+.fed-list { margin: 4px 0; padding: 0; list-style: none; }
+.ifcviewer-layout .fed-name { margin-top: 4px; }
 
 .comment-thumb {
 	display: block;

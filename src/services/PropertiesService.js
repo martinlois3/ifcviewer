@@ -25,10 +25,10 @@ function rawValue(prop) {
 async function readPropertySets(model, expressID) {
 	// Propiedades del propio elemento y, además, las definidas en su tipo (IfcRelDefinesByType),
 	// que es donde las deja el software de origen en muchos objetos de catálogo.
-	const own = await model.api.properties.getPropertySets(model.modelID, expressID, true)
+	const own = await model.propertySets(expressID, false)
 	let typed = []
 	try {
-		typed = await model.api.properties.getPropertySets(model.modelID, expressID, true, true)
+		typed = await model.propertySets(expressID, true)
 	} catch (error) {
 		typed = []
 	}
@@ -91,7 +91,7 @@ function detectDiscipline(map, psets) {
 export async function buildPropertyView(model, entity, t) {
 	const { psets, map } = await readPropertySets(model, entity.expressID)
 	const discipline = detectDiscipline(map, psets)
-	const className = model.api.GetNameFromTypeCode(entity.type) || String(entity.type)
+	const className = model.className(entity.type)
 
 	// `number` y `unit` permiten exportar los valores numéricos como números (ya con la escala aplicada)
 	const toRows = (fields, hideZero) => fields
@@ -128,7 +128,8 @@ export async function buildPropertyView(model, entity, t) {
 	others.push({
 		name: 'IFC',
 		rows: [
-			['ExpressID', entity.expressID],
+			['ExpressID', entity.localID ?? entity.expressID],
+			[t('file'), model.fileName?.(entity.expressID)],
 			[t('name'), entity.Name?.value],
 			[t('ifcType'), className],
 			['GlobalId', entity.GlobalId?.value],

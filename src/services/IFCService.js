@@ -34,20 +34,24 @@ export default class IFCService {
 
         async open(
                 source,
+                meta = {},
         ) {
 
                 if (source instanceof ArrayBuffer) {
                         return this.load(
                                 source,
+                                meta,
                         )
                 }
                 return this.loadFromUrl(
                         source,
+                        meta,
                 )
         }
 
         async loadFromUrl(
                 url,
+                meta = {},
         ) {
                 const response = await fetch(
                         url,
@@ -64,6 +68,7 @@ export default class IFCService {
                 await new Promise((resolve) => setTimeout(resolve, 50))
                 return this.load(
                         buffer,
+                        meta,
                 )
         }
 
@@ -89,7 +94,7 @@ export default class IFCService {
                 return new Blob(chunks).arrayBuffer()
         }
 
-        async load(buffer) {
+        async load(buffer, meta = {}) {
                 if (!this.api) {
                         this.api = await this.webIfc.get()
                 }
@@ -105,6 +110,7 @@ export default class IFCService {
                 const model = new IFCModel(
                         this.api,
                         modelID,
+                        meta,
                 )
 
                 this.webIfc.streamAllMeshes(
@@ -147,12 +153,12 @@ export default class IFCService {
                                         material,
                                 )
                                 
-                                threeMesh.userData.expressID = mesh.expressID
+                                threeMesh.userData.expressID = model.gid(mesh.expressID)
                                 threeMesh.userData.modelID = model.modelID
                                 threeMesh.userData.geometryExpressID = placedGeometry.geometryExpressID
                                 
                                 const expressID =
-                                        mesh.expressID
+                                        model.gid(mesh.expressID)
                                 if (
                                         !this.three.meshesByExpressID.has(
                                                 expressID,
@@ -191,7 +197,7 @@ export default class IFCService {
                         },
                 )
                 this.three.fitCamera()
-                this.three.setNorth(this.readTrueNorth(modelID))
+                if (!meta.skipNorth) { this.three.setNorth(this.readTrueNorth(modelID)) }
                 return model
         }
 

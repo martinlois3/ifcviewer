@@ -1,5 +1,8 @@
 {
     "ifc": [
         "application/x-step"
+    ],
+    "ifcfed": [
+        "application/x-ifcfed"
     ]
 }

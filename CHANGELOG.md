@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0
+
+- Federación de IFC: varios archivos IFC se abren juntos desde un archivo `.ifcfed` (JSON con la lista de IFC de la misma carpeta). El árbol muestra un nodo por archivo; Visibilidad gana la pestaña "Archivos" (ocultar/aislar por disciplina) y las plantas de distintos archivos con el mismo nombre se agrupan.
+- Botón "Federar archivos IFC" en la columna de herramientas: lista los IFC de la carpeta, se eligen dos o más y se crea el `.ifcfed`.
+- Propiedades y exportación CSV indican el archivo de cada elemento.
+- Internamente, los elementos se identifican con un identificador global (modelo + expressID) para que no choquen entre archivos.
+- Requiere añadir `"ifcfed": ["application/x-ifcfed"]` a `config/mimetypemapping.json` del servidor.
+
 ## 0.9.2
 
 - Comentarios: el archivo es ahora oculto (`.nombre.ifc.comentarios.json`). Un archivo visible de la 0.9.0 se migra solo al siguiente guardado.

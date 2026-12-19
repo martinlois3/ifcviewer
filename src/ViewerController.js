@@ -6,6 +6,8 @@ import IFCService from './services/IFCService'
 
 import SpatialTreeService from './services/SpatialTreeService'
 
+import FederatedModel from './models/FederatedModel'
+
 export default class ViewerController {
 
         constructor(
@@ -63,9 +65,46 @@ export default class ViewerController {
                 // Construcción de la jerarquía espacial IFC
                 this.spatialTree = new SpatialTreeService(this.model)
                 this.spatialTreeData = this.spatialTree.build()
-                
+
                 return this.model
         }
+
+        // Federación: varios IFC a la vez. `entries`: [{ url, name, discipline }].
+        // `onStep(i, total, entry)` avisa antes de cargar cada archivo.
+        async openFederation(entries, name, onStep) {
+
+                if (!this.started) {
+
+                        this.three.start()
+
+                        this.started = true
+                }
+
+                const models = []
+                for (let i = 0; i < entries.length; i++) {
+                        onStep?.(i, entries.length, entries[i])
+                        const meta = { name: entries[i].name, discipline: entries[i].discipline, skipNorth: i > 0 }
+                        models.push(await this.ifc.open(entries[i].url, meta))
+                }
+
+                this.model = new FederatedModel(models, name)
+
+                // Raíz virtual con un nodo de proyecto por archivo
+                const children = models.map((member) => {
+                        const tree = new SpatialTreeService(member).build()
+                        if (tree) { tree.name = `${member.name}` }
+                        return tree ?? { expressID: member.gid(0), localID: 0, name: member.name, children: [] }
+                })
+                this.spatialTreeData = {
+                        expressID: -2,
+                        virtual: true,
+                        name,
+                        children,
+                }
+
+                return this.model
+        }
+
         // Devuelve la jerarquía espacial ya construida
         getSpatialTree() {
                 return this.spatialTreeData

@@ -10,9 +10,11 @@ export default class SpatialTreeService {
 		this.model = model
 	}
 
+	// `expressID` del nodo es el gid; `localID` el del archivo (las relaciones IFC usan ids locales)
 	createNode(entity) {
 		return {
-			expressID: entity.expressID,
+			expressID: this.model.gid(entity.expressID),
+			localID: entity.expressID,
 			type: entity.type,
 			name: entity.Name?.value ?? entity.type,
 			children: [],
@@ -22,9 +24,8 @@ export default class SpatialTreeService {
 	// parentExpressID -> [childExpressIDs], leyendo solo las referencias
 	buildMap(relationType, parentKey, childrenKey) {
 		const map = new Map()
-		const ids = this.model.api.GetLineIDsWithType(this.model.modelID, relationType)
-		for (let i = 0; i < ids.size(); i++) {
-			const relation = this.model.getLine(ids.get(i))
+		for (const id of this.model.lineIDsWithType(relationType)) {
+			const relation = this.model.getLocal(id)
 			const parentID = relation[parentKey]?.value
 			if (!parentID) { continue }
 			const children = map.get(parentID) ?? []
@@ -37,13 +38,10 @@ export default class SpatialTreeService {
 	}
 
 	build() {
-		const projectIDs = this.model.api.GetLineIDsWithType(
-			this.model.modelID,
-			IFCPROJECT,
-		)
-		if (projectIDs.size() === 0) { return null }
+		const projectIDs = this.model.lineIDsWithType(IFCPROJECT)
+		if (projectIDs.length === 0) { return null }
 
-		const root = this.createNode(this.model.getLine(projectIDs.get(0)))
+		const root = this.createNode(this.model.getLocal(projectIDs[0]))
 		const childrenMap = this.buildMap(IFCRELAGGREGATES, 'RelatingObject', 'RelatedObjects')
 		const containedMap = this.buildMap(IFCRELCONTAINEDINSPATIALSTRUCTURE, 'RelatingStructure', 'RelatedElements')
 
@@ -52,20 +50,20 @@ export default class SpatialTreeService {
 		const collator = new Intl.Collator(lang, { numeric: true, sensitivity: 'base' })
 		const byName = (a, b) => {
 			if (!a.name !== !b.name) { return a.name ? -1 : 1 }
-			return collator.compare(String(a.name), String(b.name)) || a.expressID - b.expressID
+			return collator.compare(String(a.name), String(b.name)) || a.localID - b.localID
 		}
 
 		const buildChildren = (node) => {
-			for (const childID of childrenMap.get(node.expressID) ?? []) {
-				const childNode = this.createNode(this.model.getLine(childID))
+			for (const childID of childrenMap.get(node.localID) ?? []) {
+				const childNode = this.createNode(this.model.getLocal(childID))
 				node.children.push(childNode)
 				buildChildren(childNode)
 			}
 			// La estructura (edificio, plantas…) conserva el orden del modelo, que suele ser el de las
 			// cotas; los elementos contenidos se ordenan por nombre.
 			const elements = []
-			for (const elementID of containedMap.get(node.expressID) ?? []) {
-				const entity = this.model.getLine(elementID)
+			for (const elementID of containedMap.get(node.localID) ?? []) {
+				const entity = this.model.getLocal(elementID)
 				if (!entity) { continue }
 				const element = this.createNode(entity)
 				if (typeof element.name !== 'string') { element.name = '' }
