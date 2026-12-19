@@ -157,6 +157,44 @@
 				</div>
 			</section>
 
+			<section v-if="federated && !publicSource" class="dropdown dropdown-file" :class="{ open: fileOpen }">
+				<button
+					type="button"
+					class="dropdown-toggle"
+					:aria-expanded="String(fileOpen)"
+					@click="fileOpen = !fileOpen">
+					<span>{{ t('fileMenu') }}</span>
+					<span class="chevron" aria-hidden="true" />
+				</button>
+				<div v-show="fileOpen" class="dropdown-body">
+					<button type="button" class="file-item" :disabled="unifying" @click="unifyFederation">
+						{{ unifying ? t('unifying') : t('unifySave') }}
+					</button>
+					<p v-if="!unifying && !unifyResult" class="hint">
+						{{ t('unifyHint') }}
+					</p>
+					<p v-if="unifyError" class="file-error">
+						{{ unifyError }}
+					</p>
+					<div v-if="unifyResult" class="file-result">
+						<p>{{ t('unifyDone') }}: <strong>{{ unifyResult.name }}</strong></p>
+						<button v-if="canOpenViewer" type="button" class="file-item" @click="openUnified">
+							{{ t('unifyOpen') }}
+						</button>
+						<template v-if="unifyResult.warnings.length">
+							<p class="file-warn-title">
+								{{ t('unifyWarnings') }} ({{ unifyResult.warnings.length }}):
+							</p>
+							<ul class="file-warnings">
+								<li v-for="(warning, index) in unifyResult.warnings" :key="index">
+									{{ warning.message }}
+								</li>
+							</ul>
+						</template>
+					</div>
+				</div>
+			</section>
+
 			<section class="dropdown dropdown-views" :class="{ open: viewsOpen }">
 				<button
 					type="button"
@@ -726,6 +764,10 @@ export default {
 			percent: null,
 			failed: false,
 			farOrigin: null,
+			fileOpen: false,
+			unifying: false,
+			unifyResult: null,
+			unifyError: '',
 		}
 	},
 
@@ -831,6 +873,9 @@ export default {
 	},
 
 	computed: {
+		canOpenViewer() {
+			return typeof window.OCA?.Viewer?.open === 'function'
+		},
 		visTabsShown() {
 			return this.federated ? [{ id: 'file', label: 'byFile' }, ...this.visTabs] : this.visTabs
 		},
@@ -1554,6 +1599,45 @@ export default {
 			if (this.ghost && this.visActive) { this.applyVisibility() }
 		},
 
+		// Ruta de la federación dentro de los archivos del usuario (para el servidor)
+		federationPath() {
+			const match = /\/remote\.php\/dav\/files\/[^/]+(\/[^?#]*)/.exec(new URL(this._sourceUrl, window.location.href).pathname)
+			return match ? decodeURIComponent(match[1]) : null
+		},
+
+		async unifyFederation() {
+			const path = this.federationPath()
+			this.unifyResult = null
+			this.unifyError = ''
+			if (!path) { this.unifyError = t('unifyErrorGeneric'); return }
+			this.unifying = true
+			try {
+				const response = await fetch(window.OC.generateUrl('/apps/ifcviewer/unify'), {
+					method: 'POST',
+					credentials: 'same-origin',
+					headers: { requesttoken: window.OC?.requestToken || '', 'Content-Type': 'application/json' },
+					body: JSON.stringify({ path }),
+				})
+				const data = await response.json().catch(() => ({}))
+				if (!response.ok || !data.ok) {
+					const known = ['exists', 'notInstalled', 'busy', 'timeout', 'missingModel', 'tooLarge', 'notWritable']
+					const key = known.includes(data.error) ? 'unifyError_' + data.error : 'unifyErrorGeneric'
+					this.unifyError = t(key) + (data.name ? ` (${data.name})` : data.file ? ` (${data.file})` : '')
+					return
+				}
+				this.unifyResult = data
+			} catch (error) {
+				console.error('ifcviewer: unificar', error)
+				this.unifyError = t('unifyErrorGeneric')
+			} finally {
+				this.unifying = false
+			}
+		},
+
+		openUnified() {
+			window.OCA?.Viewer?.open?.({ path: this.unifyResult.path })
+		},
+
 		farFormat(value) {
 			return Math.round(value).toLocaleString(document.documentElement.lang || undefined)
 		},
@@ -1662,6 +1746,26 @@ export default {
 }
 
 .dropdown-tree { left: 12px; }
+/* Archivo: arriba, centrado */
+.dropdown-file {
+	left: 50%;
+	margin-left: -65px;
+	width: 130px;
+}
+.dropdown-file.open {
+	margin-left: -150px;
+	width: 300px;
+}
+.file-item {
+	width: 100%;
+	margin: 0 0 6px;
+	text-align: left;
+}
+.file-error { color: #ef5350; margin: 6px 0 0; }
+.file-warn-title { margin: 8px 0 4px; font-weight: 600; }
+.file-warnings { margin: 0; padding-left: 18px; }
+.file-warnings li { margin: 2px 0; }
+.dropdown-file .hint { margin: 4px 0 0; opacity: .75; font-size: .9em; }
 .dropdown-props { right: 12px; }
 
 .export-row {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0
+
+- Menú «Archivo» en el visor (federaciones): «Guardar federación como un solo IFC». Crea `Nombre (unificado).ifc` junto al `.ifcfed`, sin sobrescribir nunca un archivo existente.
+- La unión la hace IfcOpenShell (`bin/unify_ifc.py`, venv en `/opt/ifcviewer-venv`) con baja prioridad (`nice`), límite de 15 min y un solo proceso a la vez. Conserva todos los GlobalId; deja un único IfcSite, un IfcBuilding por nombre y una planta por nombre y edificio.
+- Avisos tras unir: plantas que no existen en todos los archivos, plantas con cotas distintas (>1 cm) y plantas con nombres distintos a la misma cota.
+- Nuevo endpoint `POST /apps/ifcviewer/unify`. Ajuste opcional: `occ config:app:set ifcviewer python --value=/ruta/python`.
+
 ## 0.13.1
 
 - Aviso de origen lejano: texto empieza por "Este modelo…" y muestra el nombre del archivo solo si se conoce. Al cancelar la carga se cierra el visor y se vuelve a Archivos.
