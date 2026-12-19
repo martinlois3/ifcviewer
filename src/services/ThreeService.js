@@ -376,6 +376,30 @@ export default class ThreeService {
 		}
 	}
 
+	// Contorno de color alrededor de una malla (casco invertido: se ve la silueta, también en tuberías)
+	addOutline(mesh, material) {
+		const hull = new THREE.Mesh(mesh.geometry, material)
+		hull.matrixAutoUpdate = false
+		hull.raycast = () => {}
+		hull.userData.hull = true
+		mesh.add(hull)
+		hull.updateMatrixWorld(true)
+		this.clashHulls ??= []
+		this.clashHulls.push(hull)
+	}
+
+	outlineMaterial(color) {
+		const material = new THREE.ShaderMaterial({
+			uniforms: { color: { value: new THREE.Color(color) } },
+			vertexShader: 'void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); mv.xyz += n * (-mv.z) * 0.007; gl_Position = projectionMatrix * mv; }',
+			fragmentShader: 'uniform vec3 color; void main(){ gl_FragColor = vec4(color, 1.0); }',
+			side: THREE.BackSide,
+		})
+		this.clashMaterials ??= []
+		this.clashMaterials.push(material)
+		return material
+	}
+
 	// Resalta dos elementos a la vez (una colisión): relleno de distinto color y contorno,
 	// y acerca la cámara al punto de contacto. El resto del modelo queda atenuado.
 	showClash(idA, idB, point, size = 0) {
@@ -385,31 +409,18 @@ export default class ThreeService {
 			{ id: idB, fill: 0x00acc1, line: 0x4dffea },
 		]
 		const meshes = []
-		this.clashHulls = []
-		this.clashMaterials = []
+		this.clashMaterials ??= []
 		for (const side of sides) {
 			const fill = this.highlightMaterial.clone()
 			fill.color.set(side.fill)
 			fill.emissive.set(side.fill).multiplyScalar(0.3)
 			this.clashMaterials.push(fill)
-			const hullMaterial = new THREE.ShaderMaterial({
-				uniforms: { color: { value: new THREE.Color(side.line) } },
-				vertexShader: 'void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); mv.xyz += n * (-mv.z) * 0.004; gl_Position = projectionMatrix * mv; }',
-				fragmentShader: 'uniform vec3 color; void main(){ gl_FragColor = vec4(color, 1.0); }',
-				side: THREE.BackSide,
-			})
-			this.clashMaterials.push(hullMaterial)
+			const hullMaterial = this.outlineMaterial(side.line)
 			for (const mesh of this.meshesByExpressID.get(side.id) ?? []) {
 				mesh.userData.originalMaterial = mesh.material
 				mesh.material = fill
 				meshes.push(mesh)
-				const hull = new THREE.Mesh(mesh.geometry, hullMaterial)
-				hull.matrixAutoUpdate = false
-				hull.raycast = () => {}
-				hull.userData.hull = true
-				mesh.add(hull)
-				hull.updateMatrixWorld(true)
-				this.clashHulls.push(hull)
+				this.addOutline(mesh, hullMaterial)
 			}
 		}
 		this.selectedMesh = meshes
@@ -744,10 +755,13 @@ export default class ThreeService {
 
         this.selectedMesh = meshes
         this.selectedExpressID = expressID
+        this.clearClashHighlight()
 
+        const outline = this.outlineMaterial(this.theme === 'light' ? 0x1b1b1b : 0xffffff)
         for (const currentMesh of meshes) {
             currentMesh.userData.originalMaterial = currentMesh.material
             currentMesh.material = this.highlightMaterial
+            this.addOutline(currentMesh, outline)
         }
         // El resto del modelo se atenúa para que el elemento destaque
         this.setDimmed(true)

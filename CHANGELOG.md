@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.2
+
+- Contorno más grueso en los elementos de una colisión y también en el elemento seleccionado (blanco en tema oscuro, negro en claro).
+- "Comentar" una colisión abre el borrador al instante; si la colisión ya estaba seleccionada, la miniatura también es inmediata.
+- Los CSV descargados llevan el nombre del archivo abierto (por ejemplo `Electricidad Baja Tensión (federado) - colisiones.csv`), también en las federaciones.
+
 ## 0.11.1
 
 - Colisiones: una colisión ya comentada se marca como "Comentada" (o "Resuelta" si su comentario está resuelto) y su botón pasa a "Ver comentario". El vínculo es por la pareja de GlobalId, así que sobrevive entre sesiones.

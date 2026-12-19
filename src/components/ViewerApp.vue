@@ -965,8 +965,12 @@ export default {
 		// --- Exportación --------------------------------------------------
 
 		exportBaseName(suffix) {
-			const name = (this.fileInfo?.basename || this.file?.basename || 'ifcviewer').replace(/\.[^.]+$/, '')
-			return `${name}-${suffix}`.replace(/[^\p{L}\p{N} ._-]/gu, '')
+			let source = this.fileInfo?.basename || this.file?.basename || ''
+			if (!source && this._sourceUrl) {
+				try { source = decodeURIComponent(new URL(this._sourceUrl, window.location.href).pathname.split('/').pop()) } catch { /* sin nombre */ }
+			}
+			const name = (source || 'ifcviewer').replace(/\.[^.]+$/, '')
+			return `${name} - ${suffix}`.replace(/[^\p{L}\p{N} ()._-]/gu, '')
 		},
 
 		exportSelection() {
@@ -1162,22 +1166,29 @@ export default {
 		commentClash(clash) {
 			const three = this.viewer?.three
 			if (!three) { return }
-			this.goToClash(clash)
-			// La cámara tarda ~1 s en llegar; la miniatura se toma ya encuadrada
-			setTimeout(() => {
-				this.draft = {
-					point: clash.point,
-					expressID: clash.a,
-					globalId: clash.A.globalId,
-					elementName: `${clash.A.name || clash.A.type} × ${clash.B.name || clash.B.type}`,
-					camera: three.getCameraState(),
-					thumbnail: three.captureThumbnail(),
-					clashKey: clash.key,
-					text: `${t('clashCommentText')} ${clash.A.file} (${clash.A.name || clash.A.type}, ${clash.A.globalId}) × ${clash.B.file} (${clash.B.name || clash.B.type}, ${clash.B.globalId})`,
-				}
-				this.activeTool = null
-				this.toggleTool('comments')
-			}, 1000)
+			const already = this.activeClashId === clash.id
+			if (!already) { this.goToClash(clash) }
+			// El borrador se abre al instante; la miniatura se toma cuando la cámara ya está encuadrada
+			const draft = {
+				point: clash.point,
+				expressID: clash.a,
+				globalId: clash.A.globalId,
+				elementName: `${clash.A.name || clash.A.type} × ${clash.B.name || clash.B.type}`,
+				camera: three.getCameraState(),
+				thumbnail: already ? three.captureThumbnail() : null,
+				clashKey: clash.key,
+				text: `${t('clashCommentText')} ${clash.A.file} (${clash.A.name || clash.A.type}, ${clash.A.globalId}) × ${clash.B.file} (${clash.B.name || clash.B.type}, ${clash.B.globalId})`,
+			}
+			this.draft = draft
+			this.activeTool = null
+			this.toggleTool('comments')
+			if (!already) {
+				setTimeout(() => {
+					if (this.draft !== draft) { return }
+					this.$set(this.draft, 'camera', three.getCameraState())
+					this.$set(this.draft, 'thumbnail', three.captureThumbnail())
+				}, 950)
+			}
 		},
 
 		// --- Comentarios -----------------------------------------------------
