@@ -167,18 +167,25 @@
 					<span class="chevron" aria-hidden="true" />
 				</button>
 				<div v-show="fileOpen" class="dropdown-body">
-					<button type="button" class="file-item" :disabled="unifying" @click="unifyFederation">
-						{{ unifying ? t('unifying') : t('unifySave') }}
-					</button>
-					<p v-if="!unifying && !unifyResult" class="hint">
-						{{ t('unifyHint') }}
-					</p>
-					<p v-if="unifyError" class="file-error">
-						{{ unifyError }}
-					</p>
-					<div v-if="unifyResult" class="file-result">
-						<p>{{ t('unifyDone') }}: <strong>{{ unifyResult.name }}</strong></p>
-						<button v-if="canOpenViewer" type="button" class="file-item" @click="openUnified">
+					<template v-if="!unifyResult">
+						<button type="button" class="file-item" :disabled="unifying" @click="unifyFederation">
+							{{ unifying ? t('unifying') : t('unifySave') }}
+						</button>
+						<p v-if="!unifying" class="hint">
+							{{ t('unifyHint') }}
+						</p>
+						<p v-if="unifyError" class="file-error">
+							{{ unifyError }}
+						</p>
+					</template>
+					<div v-else class="file-result">
+						<p class="file-done-title">
+							✔ {{ t('unifyDone') }}
+						</p>
+						<p class="file-done-name">
+							{{ unifyResult.name }}
+						</p>
+						<button v-if="canOpenViewer" type="button" class="file-item file-item-done" @click="openUnified">
 							{{ t('unifyOpen') }}
 						</button>
 						<template v-if="unifyResult.warnings.length">
@@ -191,6 +198,9 @@
 								</li>
 							</ul>
 						</template>
+						<button type="button" class="file-link" @click="unifyResult = null">
+							{{ t('unifyAgain') }}
+						</button>
 					</div>
 				</div>
 			</section>
@@ -630,6 +640,38 @@
 			</div>
 		</div>
 
+		<div v-if="notice" class="ifcviewer-notice" role="status" @click="notice = ''">
+			{{ notice }}
+		</div>
+
+		<button
+			v-if="spatialTree"
+			type="button"
+			class="tool-button tool-help"
+			:class="{ 'tool-help-fed': federated }"
+			:title="t('tourHelp')"
+			:aria-label="t('tourHelp')"
+			@click="startTour(true)">
+			<span aria-hidden="true" class="tool-help-mark">?</span>
+		</button>
+
+		<div v-if="tourStep !== null && tourList[tourStep]" class="ifcviewer-tour" role="dialog" aria-modal="true" :aria-label="t('tourTitle')">
+			<div v-if="tourBox" class="tour-highlight" :style="tourBox" />
+			<div class="tour-card" :class="tourBox && tourBox.cardTop ? 'tour-card-top' : 'tour-card-bottom'">
+				<h3>{{ t(tourList[tourStep].title) }}</h3>
+				<p>{{ t(tourList[tourStep].text) }}</p>
+				<div class="tour-actions">
+					<span class="tour-count">{{ tourStep + 1 }} / {{ tourList.length }}</span>
+					<button type="button" class="tour-cancel" @click="endTour">
+						{{ t('tourCancel') }}
+					</button>
+					<button type="button" class="tour-next" @click="nextTour">
+						{{ tourStep + 1 >= tourList.length ? t('tourFinish') : t('tourNext') }}
+					</button>
+				</div>
+			</div>
+		</div>
+
 		<div v-if="status" class="ifcviewer-status" role="status">
 			<p>{{ status }}</p>
 			<div v-if="!failed" class="bar">
@@ -649,7 +691,7 @@ import { t } from '../i18n'
 import { initialTheme, saveTheme } from '../services/theme'
 import { buildPropertyView } from '../services/PropertiesService'
 import { buildVisibilityIndex, classLabel } from '../services/VisibilityService'
-import { elementsTable, saveCsv, selectionTable } from '../services/ExportService'
+import { elementsTable, saveCsv, saveCsvToFolder, selectionTable } from '../services/ExportService'
 import CommentsService, { currentUser, newId } from '../services/CommentsService'
 import { detectClashes, describeElement } from '../services/ClashService'
 
@@ -768,6 +810,10 @@ export default {
 			unifying: false,
 			unifyResult: null,
 			unifyError: '',
+			notice: '',
+			tourStep: null,
+			tourList: [],
+			tourBox: null,
 		}
 	},
 
@@ -795,6 +841,7 @@ export default {
 		}
 		// Esc: primero cancela el punto a medias, después cierra la herramienta (y no cierra el visor)
 		this._onKeydown = (event) => {
+			if (event.key === 'Escape' && this.tourStep !== null) { this.endTour(); event.stopPropagation(); return }
 			if (event.key === 'Escape' && this.exporting) {
 				event.stopPropagation()
 				this._exportCancel = true
@@ -854,6 +901,7 @@ export default {
 				this.visLists = index.lists
 				if (this.federated) { this.visTab = 'file' }
 				this.status = null
+				this.maybeStartTour()
 				console.debug('ifcviewer tiempos post-carga', Math.round(performance.now() - tPost))
 				this.$emit('update:loaded', true)
 			})
@@ -1062,10 +1110,30 @@ export default {
 			return `${name} - ${suffix}`.replace(/[^\p{L}\p{N} ()._-]/gu, '')
 		},
 
+		// Guarda el CSV junto al IFC (carpeta de Nextcloud); si no se puede, lo descarga
+		async saveTable(table, baseName) {
+			let saved = null
+			if (!this.publicSource && this._sourceUrl) {
+				try { saved = await saveCsvToFolder(this._sourceUrl, table, baseName) } catch (error) { console.warn('ifcviewer: CSV a la carpeta', error) }
+			}
+			if (saved) {
+				this.showNotice(`${t('csvSavedFolder')}: ${saved}`)
+			} else {
+				saveCsv(table, baseName)
+				this.showNotice(t('csvDownloaded'))
+			}
+		},
+
+		showNotice(text) {
+			this.notice = text
+			clearTimeout(this._noticeTimer)
+			this._noticeTimer = setTimeout(() => { this.notice = '' }, 8000)
+		},
+
 		exportSelection() {
 			if (!this.propertyView) { return }
 			const id = this.selectedEntity?.expressID ?? ''
-			saveCsv(selectionTable(this.propertyView, t), this.exportBaseName(`${t('exportFileElement')}-${id}`))
+			this.saveTable(selectionTable(this.propertyView, t), this.exportBaseName(`${t('exportFileElement')}-${id}`))
 		},
 
 		async exportVisible() {
@@ -1092,7 +1160,7 @@ export default {
 					},
 					isCancelled: () => this._exportCancel,
 				})
-				if (table) { saveCsv(table, this.exportBaseName(t('exportFileElements'))) }
+				if (table) { await this.saveTable(table, this.exportBaseName(t('exportFileElements'))) }
 			} catch (error) {
 				console.error('Error exportando', error)
 			} finally {
@@ -1270,7 +1338,7 @@ export default {
 					Math.round(c.overlap * 1000), x, y, z,
 				])
 			}
-			saveCsv(table, this.exportBaseName(t('clashFileName')))
+			this.saveTable(table, this.exportBaseName(t('clashFileName')))
 		},
 
 		commentClash(clash) {
@@ -1599,6 +1667,66 @@ export default {
 			if (this.ghost && this.visActive) { this.applyVisibility() }
 		},
 
+		// --- Tutorial -----------------------------------------------------
+
+		startTour(force = false) {
+			const defs = [
+				{ sel: null, title: 'tourWelcomeTitle', text: 'tourWelcomeText' },
+				{ sel: '.dropdown-tree', title: 'tourTreeTitle', text: 'tourTreeText' },
+				{ sel: '.dropdown-props', title: 'tourPropsTitle', text: 'tourPropsText' },
+				{ sel: '.dropdown-views', title: 'tourViewsTitle', text: 'tourViewsText' },
+				{ sel: '.dropdown-vis', title: 'tourVisTitle', text: 'tourVisText' },
+				{ sel: '.dropdown-file', title: 'tourFileTitle', text: 'tourFileText' },
+				{ sel: '.tool-measure', title: 'tourMeasureTitle', text: 'tourMeasureText' },
+				{ sel: '.tool-section', title: 'tourSectionTitle', text: 'tourSectionText' },
+				{ sel: '.tool-comments', title: 'tourCommentsTitle', text: 'tourCommentsText' },
+				{ sel: '.tool-federation', title: 'tourFederationTitle', text: 'tourFederationText' },
+				{ sel: '.tool-clashes', title: 'tourClashesTitle', text: 'tourClashesText' },
+				{ sel: '.compass', title: 'tourCompassTitle', text: 'tourCompassText' },
+				{ sel: '.theme-button', title: 'tourThemeTitle', text: 'tourThemeText' },
+				{ sel: '.tool-help', title: 'tourHelpTitle', text: 'tourHelpText' },
+			]
+			if (!force && (this.$el.closest?.('[inert]') || this.tourStep !== null || this.farOrigin)) { return }
+			this.tourList = defs.filter((step) => !step.sel || this.$el.querySelector(step.sel))
+			this.activeTool = null
+			this.tourStep = 0
+			this.$nextTick(() => this.placeTour())
+		},
+
+		placeTour() {
+			const step = this.tourList[this.tourStep]
+			const target = step?.sel ? this.$el.querySelector(step.sel) : null
+			if (!target) { this.tourBox = null; return }
+			const root = this.$el.getBoundingClientRect()
+			const rect = target.getBoundingClientRect()
+			const pad = 6
+			this.tourBox = {
+				left: `${rect.left - root.left - pad}px`,
+				top: `${rect.top - root.top - pad}px`,
+				width: `${rect.width + pad * 2}px`,
+				height: `${rect.height + pad * 2}px`,
+				cardTop: (rect.top + rect.height / 2 - root.top) > root.height / 2,
+			}
+		},
+
+		nextTour() {
+			if (this.tourStep + 1 >= this.tourList.length) { this.endTour(); return }
+			this.tourStep++
+			this.$nextTick(() => this.placeTour())
+		},
+
+		endTour() {
+			this.tourStep = null
+			this.tourBox = null
+			try { localStorage.setItem('ifcviewer.tourDone', '1') } catch { /* sin almacenamiento */ }
+		},
+
+		maybeStartTour() {
+			let done = false
+			try { done = localStorage.getItem('ifcviewer.tourDone') === '1' } catch { /* sin almacenamiento */ }
+			if (!done) { setTimeout(() => this.startTour(false), 900) }
+		},
+
 		// Ruta de la federación dentro de los archivos del usuario (para el servidor)
 		federationPath() {
 			const match = /\/remote\.php\/dav\/files\/[^/]+(\/[^?#]*)/.exec(new URL(this._sourceUrl, window.location.href).pathname)
@@ -1746,6 +1874,62 @@ export default {
 }
 
 .dropdown-tree { left: 12px; }
+.ifcviewer-layout .tool-help { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 312px); }
+.ifcviewer-layout .tool-help.tool-help-fed { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 364px); }
+.tool-help-mark { font-size: 20px; font-weight: 700; line-height: 1; }
+.ifcviewer-notice {
+	position: absolute;
+	z-index: 25;
+	left: 50%;
+	bottom: 70px;
+	transform: translateX(-50%);
+	max-width: min(520px, 90%);
+	padding: 10px 16px;
+	border: 1px solid var(--ifc-border);
+	border-radius: 10px;
+	background: var(--ifc-surface);
+	color: var(--ifc-text);
+	box-shadow: 0 6px 24px rgba(0, 0, 0, .35);
+	cursor: pointer;
+}
+.ifcviewer-tour {
+	position: absolute;
+	inset: 0;
+	z-index: 40;
+}
+.tour-highlight {
+	position: absolute;
+	border: 2px solid var(--ifc-accent);
+	border-radius: 12px;
+	box-shadow: 0 0 0 9999px rgba(0, 0, 0, .6);
+	pointer-events: none;
+}
+.ifcviewer-tour:not(:has(.tour-highlight)) { background: rgba(0, 0, 0, .6); }
+.tour-card {
+	position: absolute;
+	left: 50%;
+	transform: translateX(-50%);
+	width: min(380px, 90%);
+	box-sizing: border-box;
+	padding: 14px 16px;
+	border: 1px solid var(--ifc-border);
+	border-radius: 12px;
+	background: var(--ifc-surface);
+	color: var(--ifc-text);
+	box-shadow: 0 8px 30px rgba(0, 0, 0, .45);
+}
+.tour-card-top { top: 70px; }
+.tour-card-bottom { bottom: 70px; }
+.tour-card h3 { margin: 0 0 6px; }
+.tour-card p { margin: 0 0 12px; line-height: 1.45; }
+.tour-actions { display: flex; align-items: center; gap: 8px; }
+.tour-count { margin-right: auto; opacity: .7; }
+.ifcviewer-layout .tour-next {
+	border-color: var(--ifc-accent);
+	background: var(--ifc-accent);
+	color: var(--ifc-accent-text);
+	font-weight: 600;
+}
 /* Archivo: arriba, centrado */
 .dropdown-file {
 	left: 50%;
@@ -1762,6 +1946,28 @@ export default {
 	text-align: left;
 }
 .file-error { color: #ef5350; margin: 6px 0 0; }
+.file-result { text-align: center; }
+.file-done-title { margin: 4px 0 0; font-size: 1.15em; font-weight: 700; color: #43a047; }
+.file-done-name { margin: 2px 0 14px; word-break: break-word; }
+.ifcviewer-layout .file-item.file-item-done {
+	margin: 0 0 16px;
+	text-align: center;
+	border-color: #43a047;
+	background: #43a047;
+	color: #fff;
+	font-weight: 600;
+}
+.ifcviewer-layout .file-link {
+	display: block;
+	width: 100%;
+	margin: 12px 0 0;
+	border: 0;
+	background: transparent;
+	color: var(--ifc-text);
+	opacity: .7;
+	text-decoration: underline;
+	cursor: pointer;
+}
 .file-warn-title { margin: 8px 0 4px; font-weight: 600; }
 .file-warnings { margin: 0; padding-left: 18px; }
 .file-warnings li { margin: 2px 0; }

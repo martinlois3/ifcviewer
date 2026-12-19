@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0
+
+- Menú Archivo: tras guardar, el botón de guardar se sustituye por un resultado «✔ Guardado» con el nombre y el botón verde «Abrir el IFC unificado» (más «Guardar de nuevo»).
+- Tutorial guiado la primera vez que se abre el visor (14 pasos, «Siguiente» / «Cancelar tutorial», Esc cancela); botón «?» para repetirlo.
+- Los CSV (colisiones, elementos visibles, propiedades) se guardan ahora junto al IFC en Nextcloud, sin sobrescribir (añade « (2)» si ya existe), con aviso en pantalla; si no es posible (página pública), se descargan.
+
 ## 0.14.0
 
 - Menú «Archivo» en el visor (federaciones): «Guardar federación como un solo IFC». Crea `Nombre (unificado).ifc` junto al `.ifcfed`, sin sobrescribir nunca un archivo existente.

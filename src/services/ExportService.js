@@ -94,3 +94,25 @@ export async function elementsTable({ model, ids, records, containerNames, t, on
 		...dataRows.map((r) => [...r.fixed, ...keys.map((key) => r.values.get(key) ?? null)]),
 	]
 }
+
+// Guarda el CSV en la misma carpeta de Nextcloud que el archivo abierto (WebDAV), sin sobrescribir:
+// si el nombre existe añade " (2)", " (3)"... Devuelve el nombre guardado o null si no es posible.
+export async function saveCsvToFolder(sourceUrl, table, baseName) {
+	const base = new URL(sourceUrl, window.location.href)
+	if (!/\/remote\.php\/dav\/files\//.test(base.pathname)) { return null }
+	const folder = new URL('./', base)
+	const body = new Blob([toCsv(table)], { type: 'text/csv;charset=utf-8' })
+	for (let n = 1; n <= 50; n++) {
+		const name = n === 1 ? `${baseName}.csv` : `${baseName} (${n}).csv`
+		const response = await fetch(new URL(encodeURIComponent(name), folder).href, {
+			method: 'PUT',
+			credentials: 'same-origin',
+			headers: { requesttoken: window.OC?.requestToken || '', 'Content-Type': 'text/csv;charset=utf-8', 'If-None-Match': '*' },
+			body,
+		})
+		if (response.status === 412) { continue }
+		if (!response.ok) { throw new Error(`HTTP ${response.status}`) }
+		return name
+	}
+	return null
+}
