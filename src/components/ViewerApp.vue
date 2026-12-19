@@ -512,6 +512,11 @@
 						{{ pinsHidden ? t('pinsShow') : t('pinsHide') }}
 					</button>
 				</div>
+					<div v-if="canEditComments && comments.length > 0" class="tool-actions">
+						<button type="button" @click="openDeck">
+							{{ t('deckSend') }}
+						</button>
+					</div>
 					<label v-if="resolvedCommentsCount > 0" class="tool-check">
 						<input v-model="showResolved" type="checkbox" @change="refreshPins">
 						{{ t('commentShowResolved') }} ({{ resolvedCommentsCount }})
@@ -655,6 +660,83 @@
 			</svg>
 		</button>
 
+		<div v-if="deckOpen" class="ifcviewer-modal" role="dialog" :aria-label="t('deckTitle')" @click.self="closeDeck">
+			<div class="ifcviewer-modal-card deck-card">
+				<h3>{{ t('deckTitle') }}</h3>
+				<p v-if="deckLoading" class="tool-hint">
+					{{ t('deckLoading') }}
+				</p>
+				<p v-else-if="deckError" class="comment-error">
+					{{ deckError }}
+				</p>
+				<template v-else-if="deckResult">
+					<p class="deck-done">
+						{{ deckResult.existed ? t('deckUpdated') : t('deckCreated') }} ({{ deckResult.count }})
+					</p>
+					<div class="tool-actions">
+						<a class="deck-open" :href="deckResult.url" target="_blank" rel="noopener noreferrer">{{ t('deckOpenCard') }}</a>
+						<button type="button" @click="closeDeck">
+							{{ t('creditsClose') }}
+						</button>
+					</div>
+				</template>
+				<template v-else>
+					<p v-if="deckBoards.length === 0" class="tool-hint">
+						{{ t('deckNoBoards') }}
+					</p>
+					<template v-else>
+						<p v-if="deckLinked" class="tool-hint">
+							{{ t('deckLinkedHint') }}
+						</p>
+						<label class="deck-field">
+							<span>{{ t('deckBoard') }}</span>
+							<select v-model="deckForm.boardId" :disabled="deckLinked" @change="onDeckBoard">
+								<option v-for="b in deckBoards" :key="b.id" :value="b.id">{{ b.title }}</option>
+							</select>
+						</label>
+						<label class="deck-field">
+							<span>{{ t('deckStack') }}</span>
+							<select v-model="deckForm.stackId" :disabled="deckLinked">
+								<option v-for="st in deckStacks" :key="st.id" :value="st.id">{{ st.title }}</option>
+							</select>
+						</label>
+						<label class="deck-field">
+							<span>{{ t('deckUser') }}</span>
+							<select v-model="deckForm.userId">
+								<option value="">{{ t('deckNoUser') }}</option>
+								<option v-for="u in deckUsers" :key="u.id" :value="u.id">{{ u.name }}</option>
+							</select>
+						</label>
+						<label class="deck-field">
+							<span>{{ t('deckDue') }}</span>
+							<input v-model="deckForm.due" type="date">
+						</label>
+						<label class="deck-field">
+							<span>{{ t('deckCardTitle') }}</span>
+							<input v-model="deckForm.title" type="text">
+						</label>
+						<div class="deck-mode">
+							<label><input type="radio" checked> {{ t('deckModeOne') }}</label>
+							<label class="deck-soon"><input type="radio" disabled> {{ t('deckModeEach') }}</label>
+						</div>
+						<div class="deck-comments">
+							<label v-for="(c, i) in comments" :key="c.id" class="tool-check">
+								<input v-model="deckForm.selected" type="checkbox" :value="c.id">
+								<span>{{ i + 1 }}. {{ c.text }}<em v-if="c.resolved"> ({{ t('deckDoneMark') }})</em></span>
+							</label>
+						</div>
+						<div class="tool-actions">
+							<button type="button" :disabled="deckSending || !deckForm.stackId || deckForm.selected.length === 0 || !deckForm.title.trim()" @click="sendToDeck">
+								{{ deckLinked ? t('deckUpdate') : t('deckCreate') }}
+							</button>
+							<button type="button" @click="closeDeck">
+								{{ t('cancel') }}
+							</button>
+						</div>
+					</template>
+				</template>
+			</div>
+		</div>
 		<div v-if="creditsOpen" class="ifcviewer-modal" role="dialog" :aria-label="t('creditsTitle')" @click.self="creditsOpen = false">
 			<div class="ifcviewer-modal-card credits-card">
 				<h3>{{ t('creditsTitle') }}</h3>
@@ -726,6 +808,7 @@ import { initialTheme, saveTheme } from '../services/theme'
 import { buildPropertyView } from '../services/PropertiesService'
 import { buildVisibilityIndex, classLabel } from '../services/VisibilityService'
 import { elementsTable, saveCsv, saveCsvToFolder, selectionTable } from '../services/ExportService'
+import { buildDescription, cardUrl, getCard, listBoards, listStacks, sendCard } from '../services/DeckService'
 import CommentsService, { currentUser, newId } from '../services/CommentsService'
 import { detectClashes, describeElement } from '../services/ClashService'
 
@@ -845,6 +928,15 @@ export default {
 			unifyResult: null,
 			unifyError: '',
 			notice: '',
+			deckOpen: false,
+			deckLoading: false,
+			deckError: '',
+			deckBoards: [],
+			deckStacks: [],
+			deckLinked: false,
+			deckSending: false,
+			deckResult: null,
+			deckForm: { boardId: null, stackId: null, userId: '', due: '', title: '', selected: [] },
 			creditsOpen: false,
 			credits: [
 				{ name: 'IfcOpenShell', url: 'https://ifcopenshell.org', license: 'LGPL-3.0', what: 'creditsIfcOpenShell' },
@@ -885,6 +977,7 @@ export default {
 		}
 		// Esc: primero cancela el punto a medias, después cierra la herramienta (y no cierra el visor)
 		this._onKeydown = (event) => {
+			if (event.key === 'Escape' && this.deckOpen) { this.closeDeck(); event.stopPropagation(); return }
 			if (event.key === 'Escape' && this.creditsOpen) { this.creditsOpen = false; event.stopPropagation(); return }
 			if (event.key === 'Escape' && this.tourStep !== null) { this.endTour(); event.stopPropagation(); return }
 			if (event.key === 'Escape' && this.exporting) {
@@ -987,6 +1080,9 @@ export default {
 			const map = {}
 			for (const c of this.comments) { if (c.clashKey) { map[c.clashKey] = c } }
 			return map
+		},
+		deckUsers() {
+			return this.deckBoards.find((b) => b.id === this.deckForm.boardId)?.users || []
 		},
 		visibleComments() {
 			return this.comments.filter((c) => this.showResolved || !c.resolved)
@@ -1419,6 +1515,95 @@ export default {
 					this.$set(this.draft, 'camera', three.getCameraState())
 					this.$set(this.draft, 'thumbnail', three.captureThumbnail())
 				}, 950)
+			}
+		},
+
+		// --- Enviar comentarios a Deck ---------------------------------------
+
+		async openDeck() {
+			this.deckOpen = true
+			this.deckError = ''
+			this.deckResult = null
+			this.deckLoading = true
+			try {
+				this.deckBoards = await listBoards()
+				const link = this.commentsService?.deck || null
+				const fileName = this.fileInfo?.basename || this.file?.basename || ''
+				this.deckForm = {
+					boardId: this.deckBoards[0]?.id ?? null,
+					stackId: null,
+					userId: '',
+					due: '',
+					title: `${t('deckCardPrefix')} ${fileName}`.trim(),
+					selected: this.comments.map((c) => c.id),
+				}
+				this.deckLinked = false
+				if (link) {
+					const card = await getCard(link)
+					if (card && this.deckBoards.some((b) => b.id === link.boardId)) {
+						this.deckLinked = true
+						this.deckForm.boardId = link.boardId
+						this.deckForm.title = card.title || this.deckForm.title
+						this.deckForm.due = card.duedate ? String(card.duedate).slice(0, 10) : ''
+						this.deckForm.userId = card.assignedUsers?.[0]?.participant?.uid || ''
+						this.deckStacks = [{ id: card.stackId, title: '' }]
+						this.deckForm.stackId = card.stackId
+					}
+				}
+				if (!this.deckLinked) { await this.onDeckBoard() }
+				else { this.deckStacks = await listStacks(this.deckForm.boardId) }
+			} catch (error) {
+				console.error('Deck no disponible', error)
+				this.deckError = error.status === 404 ? t('deckUnavailable') : `${t('deckError')} (${error.status ? 'HTTP ' + error.status : error.message})`
+			} finally {
+				this.deckLoading = false
+			}
+		},
+
+		async onDeckBoard() {
+			if (this.deckForm.boardId == null) { this.deckStacks = []; return }
+			const board = this.deckBoards.find((b) => b.id === this.deckForm.boardId)
+			let stacks = board?.stacks || []
+			if (stacks.length === 0) { stacks = await listStacks(this.deckForm.boardId) }
+			this.deckStacks = stacks
+			this.deckForm.stackId = stacks[0]?.id ?? null
+			if (!this.deckUsers.some((u) => u.id === this.deckForm.userId)) { this.deckForm.userId = '' }
+		},
+
+		closeDeck() {
+			this.deckOpen = false
+		},
+
+		async sendToDeck() {
+			this.deckSending = true
+			this.deckError = ''
+			try {
+				const chosen = this.comments.filter((c) => this.deckForm.selected.includes(c.id))
+				const fileId = this.fileInfo?.fileid || this.fileInfo?.id
+				const fileUrl = fileId ? `${window.location.origin}${window.OC?.generateUrl?.('/f/{id}', { id: fileId }) || ''}` : ''
+				const description = buildDescription({
+					comments: chosen,
+					fileName: this.fileInfo?.basename || this.file?.basename || '',
+					fileUrl,
+					t,
+				})
+				const link = this.commentsService?.deck || null
+				const result = await sendCard({
+					link: this.deckLinked ? link : null,
+					boardId: this.deckForm.boardId,
+					stackId: this.deckForm.stackId,
+					title: this.deckForm.title.trim(),
+					description,
+					due: this.deckForm.due,
+					userId: this.deckForm.userId,
+				})
+				await this.commentsService.saveDeckLink({ boardId: result.boardId, stackId: result.stackId, cardId: result.cardId })
+				this.deckResult = { url: cardUrl(result), existed: result.existed, count: chosen.length }
+			} catch (error) {
+				console.error('Error enviando a Deck', error)
+				this.deckError = `${t('deckError')} (${error.status ? 'HTTP ' + error.status : error.message})`
+			} finally {
+				this.deckSending = false
 			}
 		},
 
@@ -1969,7 +2154,17 @@ export default {
 	cursor: pointer;
 }
 .ifcviewer-layout .credits-button:hover { color: #e53935; }
-.credits-card { max-height: 85%; overflow: auto; }
+.credits-card, .deck-card { max-height: 85%; overflow: auto; }
+.deck-field { display: block; margin: 8px 0; }
+.deck-field span { display: block; font-size: .85em; opacity: .75; margin-bottom: 2px; }
+.deck-field select, .deck-field input { width: 100%; box-sizing: border-box; }
+.deck-mode { margin: 8px 0; font-size: .92em; }
+.deck-mode label { display: block; }
+.deck-soon { opacity: .5; }
+.deck-comments { max-height: 160px; overflow: auto; margin: 8px 0; padding: 4px 6px; border: 1px solid var(--ifc-border, rgba(128,128,128,.4)); border-radius: 6px; }
+.deck-comments .tool-check { display: flex; gap: 6px; align-items: flex-start; margin: 4px 0; }
+.deck-done { color: #43a047; font-weight: 600; }
+.deck-open { color: var(--ifc-accent); font-weight: 600; align-self: center; }
 .credits-list { margin: 8px 0 12px; padding: 0; list-style: none; }
 .credits-list li { margin: 0 0 8px; line-height: 1.35; }
 .credits-list a { color: var(--ifc-accent); font-weight: 600; }

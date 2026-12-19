@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0
+
+- Comentarios → Deck: botón «Enviar a Deck» en el panel de comentarios. Se elige tablero, lista, responsable, fecha límite y qué comentarios incluir; se crea UNA tarjeta cuya descripción es una lista de tareas en markdown (`- [ ]`, y `- [x]` para los resueltos) con enlace al modelo.
+- El enlace con la tarjeta se guarda junto a los comentarios: al volver a enviar se actualiza la misma tarjeta en lugar de crear otra.
+- Solo sentido visor → Deck (la lectura inversa y las capturas por comentario quedan para una segunda fase).
+
 ## 0.16.0
 
 - Icono de guardado de «IFC unificado» más minimalista: círculo con marca en trazo fino, en verde.

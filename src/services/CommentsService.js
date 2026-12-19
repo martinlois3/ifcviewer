@@ -26,6 +26,8 @@ export default class CommentsService {
 		this.needsLegacyCleanup = false
 		// Todos los registros del archivo, incluidas las lápidas de los borrados (deleted: true)
 		this.all = []
+		// Enlace con la tarjeta de Deck (tablero, columna y tarjeta) del conjunto de comentarios
+		this.deck = null
 	}
 
 	headers(extra = {}) {
@@ -37,6 +39,7 @@ export default class CommentsService {
 		if (response.status === 404) { return null }
 		if (!response.ok) { throw httpError(response.status) }
 		const data = await response.json()
+		if (url === this.url && data?.deck && typeof data.deck === 'object') { this.deck = data.deck }
 		return Array.isArray(data?.comments) ? data.comments : []
 	}
 
@@ -55,6 +58,12 @@ export default class CommentsService {
 		return this.all.filter((c) => !c.deleted)
 	}
 
+	// Guarda (o borra, con null) el enlace con la tarjeta de Deck
+	async saveDeckLink(deck) {
+		this.deck = deck
+		return this.save(this.all.filter((c) => !c.deleted))
+	}
+
 	// Guarda la lista. Antes de escribir se vuelve a leer el archivo y se funde con lo que haya,
 	// de modo que los comentarios que otra persona añadió a la vez no se pierden.
 	async save(next) {
@@ -68,7 +77,7 @@ export default class CommentsService {
 			method: 'PUT',
 			credentials: 'same-origin',
 			headers: this.headers({ 'Content-Type': 'application/json' }),
-			body: JSON.stringify({ version: VERSION, comments: merged }),
+			body: JSON.stringify({ version: VERSION, comments: merged, ...(this.deck ? { deck: this.deck } : {}) }),
 		})
 		if (!response.ok) { throw httpError(response.status) }
 		this.all = merged
