@@ -2,6 +2,7 @@
 // o, en enlaces públicos, el del navegador. Si no está aquí, se usa inglés.
 const messages = {
 	en: {
+		outOfMemory: 'not enough browser memory; federate fewer or lighter files.',
 		federate: 'Federate IFC files',
 		federateHint: 'Choose two or more IFC files from this folder to view them together.',
 		federateName: 'Name of the federation',
@@ -103,6 +104,7 @@ const messages = {
 		darkTheme: 'Switch to dark theme',
 	},
 	es: {
+		outOfMemory: 'memoria del navegador insuficiente; federa menos archivos o más ligeros.',
 		federate: 'Federar archivos IFC',
 		federateHint: 'Elige dos o más IFC de esta carpeta para verlos juntos.',
 		federateName: 'Nombre de la federación',
@@ -204,6 +206,7 @@ const messages = {
 		darkTheme: 'Cambiar a tema oscuro',
 	},
 	gl: {
+		outOfMemory: 'memoria do navegador insuficiente; federa menos ficheiros ou máis lixeiros.',
 		federate: 'Federar ficheiros IFC',
 		federateHint: 'Escolle dous ou máis IFC deste cartafol para velos xuntos.',
 		federateName: 'Nome da federación',

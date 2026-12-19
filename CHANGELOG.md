@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1
+
+- Carga más ligera: las geometrías repetidas comparten una sola malla y se libera cada geometría de WASM al copiarla (menos memoria y tiempo; evita "out of memory" al federar varios IFC grandes). Si aun así falta memoria, el aviso indica el archivo.
+
 ## 0.10.0
 
 - Federación de IFC: varios archivos IFC se abren juntos desde un archivo `.ifcfed` (JSON con la lista de IFC de la misma carpeta). El árbol muestra un nodo por archivo; Visibilidad gana la pestaña "Archivos" (ocultar/aislar por disciplina) y las plantas de distintos archivos con el mismo nombre se agrupan.

@@ -34,7 +34,10 @@ export default class GeometryBuilder {
 		)
 
 		geometry.setIndex(
-			Array.from(indexArray),
+			new THREE.BufferAttribute(
+				Uint32Array.from(indexArray),
+				1,
+			),
 		)
 
 		geometry.computeVertexNormals()

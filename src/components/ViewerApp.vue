@@ -768,6 +768,7 @@ export default {
 			}))
 			if (entries.length === 0) { throw new Error('Federación vacía') }
 			return this.viewer.openFederation(entries, definition.name || stem(base.pathname), (index, total, entry) => {
+				this._loadingEntry = entry.name
 				this.status = `${t('loadingFile')} ${index + 1} / ${total}: ${entry.name}`
 				this.percent = null
 			})
@@ -1224,7 +1225,9 @@ export default {
 		fail(error) {
 			console.error('Error cargando IFC', error)
 			this.failed = true
-			this.status = t('loadError')
+			this.status = this._loadingEntry && /memory/i.test(String(error?.message ?? error))
+				? `${t('loadError')} (${this._loadingEntry}): ${t('outOfMemory')}`
+				: t('loadError')
 		},
 
 		onTreeNodeSelected(node) {

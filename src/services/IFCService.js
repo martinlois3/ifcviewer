@@ -113,6 +113,8 @@ export default class IFCService {
                         meta,
                 )
 
+                const geometryCache = new Map()
+
                 this.webIfc.streamAllMeshes(
                         model.getID(),
                         (mesh) => {
@@ -124,25 +126,32 @@ export default class IFCService {
                                         const placedGeometry = mesh.geometries.get(
                                                 i,
                                         )
-                                const geometry = this.webIfc.getGeometry(
-                                        model.getID(),
-                                        placedGeometry.geometryExpressID,
-                                )
+                                // Las geometrías repetidas (mismo geometryExpressID) comparten una sola malla: ahorra
+                                // memoria y tiempo, y se libera cada geometría de WASM en cuanto se copia.
+                                let bufferGeometry = geometryCache.get(placedGeometry.geometryExpressID)
+                                if (!bufferGeometry) {
+                                        const geometry = this.webIfc.getGeometry(
+                                                model.getID(),
+                                                placedGeometry.geometryExpressID,
+                                        )
 
-                                const vertexArray = this.webIfc.getVertexArray(
-                                        geometry.GetVertexData(),
-                                        geometry.GetVertexDataSize(),
-                                )
+                                        const vertexArray = this.webIfc.getVertexArray(
+                                                geometry.GetVertexData(),
+                                                geometry.GetVertexDataSize(),
+                                        )
 
-                                const indexArray = this.webIfc.getIndexArray(
-                                        geometry.GetIndexData(),
-                                        geometry.GetIndexDataSize(),
-                                )
+                                        const indexArray = this.webIfc.getIndexArray(
+                                                geometry.GetIndexData(),
+                                                geometry.GetIndexDataSize(),
+                                        )
 
-                                const bufferGeometry = this.geometryBuilder.build(
-                                        vertexArray,
-                                        indexArray,
-                                )
+                                        bufferGeometry = this.geometryBuilder.build(
+                                                vertexArray,
+                                                indexArray,
+                                        )
+                                        geometryCache.set(placedGeometry.geometryExpressID, bufferGeometry)
+                                        geometry.delete?.()
+                                }
 
                                 const material = this.getMaterial(
                                         placedGeometry.color,
