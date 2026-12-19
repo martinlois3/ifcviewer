@@ -770,8 +770,10 @@ export default {
 		this._sourceUrl = source
 		this.loadSource(source)
 			.then((model) => {
-				window.ifcModel = model
-				window.ifcModels = []
+				const tPost = performance.now()
+				// Registro global por modelID (único por instancia de web-ifc); no se vacía porque Nextcloud
+				// Viewer puede montar a la vez varios visores (archivos vecinos).
+				window.ifcModels ??= []
 				model.members().forEach((member) => { window.ifcModels[member.modelID] = member })
 				this.federated = model.members().length > 1
 				this.fedMembers = model.members().map((m) => ({ modelID: m.modelID, name: m.name }))
@@ -783,6 +785,7 @@ export default {
 				this.visLists = index.lists
 				if (this.federated) { this.visTab = 'file' }
 				this.status = null
+				console.debug('ifcviewer tiempos post-carga', Math.round(performance.now() - tPost))
 				this.$emit('update:loaded', true)
 			})
 			.catch((error) => {
@@ -1006,7 +1009,7 @@ export default {
 			this.status = `${t('exporting')} 0 / ${ids.length} (${t('exportEsc')})`
 			try {
 				const table = await elementsTable({
-					model: window.ifcModel,
+					model: this.viewer.model,
 					ids,
 					records,
 					containerNames,
@@ -1064,7 +1067,7 @@ export default {
 
 		async runClashes() {
 			const three = this.viewer?.three
-			const model = window.ifcModel
+			const model = this.viewer?.model
 			if (!three || !model || this.clashRunning) { return }
 			this.clashRunning = true
 			this.clashError = ''
@@ -1284,7 +1287,7 @@ export default {
 			const three = this.viewer.three
 			this.cancelPlacing()
 			let line = null
-			try { line = window.ifcModel?.getLine(expressID) } catch { /* sin datos del elemento */ }
+			try { line = this.viewer?.model?.getLine(expressID) } catch { /* sin datos del elemento */ }
 			this.draft = {
 				point,
 				expressID,
@@ -1509,7 +1512,7 @@ export default {
 			this.propsOpen = true
 			if (compactScreen()) { this.treeOpen = false }
 			try {
-				const view = await buildPropertyView(window.ifcModels[entity.modelID ?? window.ifcModel.modelID] || window.ifcModel, entity, t)
+				const view = await buildPropertyView(window.ifcModels[entity.modelID ?? this.viewer.model.modelID] || this.viewer.model, entity, t)
 				// Si mientras tanto se eligió otro elemento, esta respuesta ya no vale
 				if (this.selectedEntity === entity) { this.propertyView = view }
 			} catch (error) {
@@ -1535,7 +1538,7 @@ export default {
 		onTreeNodeSelected(node) {
 			this.selectedTreeNode = node
 			if (node.virtual) { this.viewer.three.clearSelection(); return }
-			this.showProperties(window.ifcModel.getProperties(node.expressID))
+			this.showProperties(this.viewer.model.getProperties(node.expressID))
 			// Un elemento concreto se resalta y la cámara se acerca a él; plantas y demás contenedores no
 			const three = this.viewer.three
 			if (!node.children?.length && three.isPickable(node.expressID)) {

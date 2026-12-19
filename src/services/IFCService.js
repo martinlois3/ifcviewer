@@ -49,6 +49,13 @@ export default class IFCService {
                 )
         }
 
+        // Solo descarga (sin procesar); permite ir descargando mientras se procesa otro archivo
+        async download(url) {
+                const response = await fetch(url, { credentials: 'same-origin' })
+                if (!response.ok) { throw new Error(`HTTP ${response.status}`) }
+                return response.arrayBuffer()
+        }
+
         async loadFromUrl(
                 url,
                 meta = {},
@@ -103,6 +110,7 @@ export default class IFCService {
 		        buffer,
 		)
 
+                const t0 = performance.now()
                 const modelID = this.api.OpenModel(
                         data,
                 )
@@ -113,6 +121,9 @@ export default class IFCService {
                         meta,
                 )
 
+                const t1 = performance.now()
+                let tGeom = 0
+                let nMeshes = 0
                 const geometryCache = new Map()
 
                 this.webIfc.streamAllMeshes(
@@ -130,6 +141,7 @@ export default class IFCService {
                                 // memoria y tiempo, y se libera cada geometría de WASM en cuanto se copia.
                                 let bufferGeometry = geometryCache.get(placedGeometry.geometryExpressID)
                                 if (!bufferGeometry) {
+                                        const tg = performance.now()
                                         const geometry = this.webIfc.getGeometry(
                                                 model.getID(),
                                                 placedGeometry.geometryExpressID,
@@ -151,7 +163,9 @@ export default class IFCService {
                                         )
                                         geometryCache.set(placedGeometry.geometryExpressID, bufferGeometry)
                                         geometry.delete?.()
+                                        tGeom += performance.now() - tg
                                 }
+                                nMeshes++
 
                                 const material = this.getMaterial(
                                         placedGeometry.color,
@@ -205,6 +219,7 @@ export default class IFCService {
 				}
                         },
                 )
+                console.debug('ifcviewer tiempos', meta.name, { abrir: Math.round(t1 - t0), mallas: Math.round(performance.now() - t1), geometrias: Math.round(tGeom), piezas: nMeshes, unicas: geometryCache.size })
                 this.three.fitCamera()
                 if (!meta.skipNorth) { this.three.setNorth(this.readTrueNorth(modelID)) }
                 return model

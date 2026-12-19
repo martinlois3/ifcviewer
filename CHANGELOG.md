@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0
+
+- Federaciones más rápidas: los IFC se descargan por adelantado (hasta tres por delante) mientras se procesa el anterior, en vez de uno detrás de otro. En una prueba con cuatro IFC del tamaño de los reales (11,5, 6, 6 y 4,4 MB) la apertura bajó de ~21 s a ~4 s en un servidor de pruebas lento; la mejora depende de cuánto tarde la descarga en tu servidor. El procesado de la geometría no cambia, así que no se pierde información.
+- Arreglo: el modelo abierto ya no se guarda en una variable global compartida. Nextcloud Viewer puede montar a la vez los visores de archivos vecinos y el último en terminar sustituía el modelo de la federación (fallos en colisiones, propiedades o comentarios según el orden de carga).
+- Mediciones de tiempo de carga con `console.debug` ("ifcviewer tiempos").
+
 ## 0.11.5
 
 - Arreglo: los dos elementos de una colisión quedaban atenuados junto con el resto del modelo (por eso se veían translúcidos y, con el contorno, "rayados"). Ahora se muestran sólidos, naranja y turquesa, sin atenuar.
