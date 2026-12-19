@@ -82,24 +82,12 @@ export default class ViewerController {
 
                 const models = []
                 const tStart = performance.now()
-                // Las descargas van por delante del procesado: mientras se procesa un IFC ya se están
-                // descargando los siguientes (hasta 3 por delante, para no acumular demasiada memoria).
-                const AHEAD = 3
-                const pending = new Map()
-                const prefetch = (index) => {
-                        if (index >= entries.length || pending.has(index)) { return }
-                        const promise = this.ifc.download(entries[index].url)
-                        promise.catch(() => {}) // el error se informa cuando le toque su turno
-                        pending.set(index, promise)
-                }
+                // Uno a uno: cada IFC aparece en cuanto se carga, con su porcentaje de descarga
                 for (let i = 0; i < entries.length; i++) {
                         onStep?.(i, entries.length, entries[i])
                         const ti = performance.now()
-                        for (let k = 0; k <= AHEAD; k++) { prefetch(i + k) }
                         const meta = { name: entries[i].name, discipline: entries[i].discipline, skipNorth: i > 0 }
-                        const buffer = await pending.get(i)
-                        pending.delete(i)
-                        models.push(await this.ifc.open(buffer, meta))
+                        models.push(await this.ifc.open(entries[i].url, meta))
                         console.debug('ifcviewer tiempos total archivo', entries[i].name, Math.round(performance.now() - ti))
                 }
                 const tTree = performance.now()

@@ -49,13 +49,6 @@ export default class IFCService {
                 )
         }
 
-        // Solo descarga (sin procesar); permite ir descargando mientras se procesa otro archivo
-        async download(url) {
-                const response = await fetch(url, { credentials: 'same-origin' })
-                if (!response.ok) { throw new Error(`HTTP ${response.status}`) }
-                return response.arrayBuffer()
-        }
-
         async loadFromUrl(
                 url,
                 meta = {},

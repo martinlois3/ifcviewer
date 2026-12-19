@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.1
+
+- Se retira la descarga adelantada de 0.12.0: los IFC de una federación vuelven a cargarse uno a uno, cada uno con su porcentaje de descarga y apareciendo en cuanto está listo. Se mantiene el arreglo del modelo por instancia.
+
 ## 0.12.0
 
 - Federaciones más rápidas: los IFC se descargan por adelantado (hasta tres por delante) mientras se procesa el anterior, en vez de uno detrás de otro. En una prueba con cuatro IFC del tamaño de los reales (11,5, 6, 6 y 4,4 MB) la apertura bajó de ~21 s a ~4 s en un servidor de pruebas lento; la mejora depende de cuánto tarde la descarga en tu servidor. El procesado de la geometría no cambia, así que no se pierde información.
