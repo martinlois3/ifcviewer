@@ -370,6 +370,11 @@
 						{{ t('clashExport') }}
 					</button>
 				</div>
+				<div v-if="hasMarks" class="tool-actions">
+					<button type="button" @click="togglePins">
+						{{ pinsHidden ? t('pinsShow') : t('pinsHide') }}
+					</button>
+				</div>
 				<p v-if="clashRunning" class="tool-hint">
 					{{ t('clashAnalyzing') }}… {{ clashProgress }}
 				</p>
@@ -450,6 +455,11 @@
 					<p v-else class="tool-hint">
 						{{ t('commentReadOnly') }}
 					</p>
+				<div v-if="hasMarks" class="tool-actions">
+					<button type="button" @click="togglePins">
+						{{ pinsHidden ? t('pinsShow') : t('pinsHide') }}
+					</button>
+				</div>
 					<label v-if="resolvedCommentsCount > 0" class="tool-check">
 						<input v-model="showResolved" type="checkbox" @change="refreshPins">
 						{{ t('commentShowResolved') }} ({{ resolvedCommentsCount }})
@@ -648,6 +658,7 @@ export default {
 			federated: false,
 			fedMembers: [],
 			clashes: [],
+			pinsHidden: false,
 			clashA: '',
 			clashB: '',
 			clashTol: 10,
@@ -792,6 +803,9 @@ export default {
 	computed: {
 		visTabsShown() {
 			return this.federated ? [{ id: 'file', label: 'byFile' }, ...this.visTabs] : this.visTabs
+		},
+		hasMarks() {
+			return this.clashes.length > 0 || this.comments.length > 0 || this.activeClashId !== null
 		},
 		commentsByClash() {
 			const map = {}
@@ -1060,6 +1074,7 @@ export default {
 			three.clearSelection()
 			this.isolateClashFiles()
 			this.refreshClashPins()
+			this.showPins()
 			this._clashControl = { cancelled: false }
 			try {
 				const result = await detectClashes({
@@ -1093,6 +1108,25 @@ export default {
 			} finally {
 				this.clashRunning = false
 			}
+		},
+
+		// Quita chinchetas y resaltado para ver el modelo limpio, sin perder colisiones ni comentarios
+		togglePins() {
+			const three = this.viewer?.three
+			if (!three) { return }
+			this.pinsHidden = !this.pinsHidden
+			three.setPinsVisible(!this.pinsHidden)
+			if (this.pinsHidden) {
+				three.clearSelection()
+				this.activeClashId = null
+				this.activeCommentId = null
+			}
+		},
+
+		showPins() {
+			if (!this.pinsHidden) { return }
+			this.pinsHidden = false
+			this.viewer?.three.setPinsVisible(true)
 		},
 
 		// Con dos archivos elegidos, el resto de archivos se oculta (se pueden volver a mostrar en Visibilidad)
@@ -1140,6 +1174,7 @@ export default {
 		},
 
 		goToClash(clash) {
+			this.showPins()
 			this.activeClashId = clash.id
 			this.viewer?.three.showClash(clash.a, clash.b, clash.point, clash.extent)
 			this.refreshClashPins()
@@ -1323,6 +1358,7 @@ export default {
 		},
 
 		goToComment(comment) {
+			this.showPins()
 			this.activeCommentId = comment.id
 			this.viewer?.three.setCameraState(comment.camera)
 			this.refreshPins()

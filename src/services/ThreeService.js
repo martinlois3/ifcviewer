@@ -341,6 +341,7 @@ export default class ThreeService {
 		if (!this.pinLayer) {
 			this.pinLayer = document.createElement('div')
 			this.pinLayer.className = 'ifc-pin-layer' + (this.commentMode ? ' placing' : '')
+			if (this.pinsVisible === false) { this.pinLayer.style.display = 'none' }
 			this.container.appendChild(this.pinLayer)
 		}
 		this.pinSets ??= {}
@@ -357,6 +358,12 @@ export default class ThreeService {
 			this.pinLayer.appendChild(button)
 			return { element: button, point: new THREE.Vector3(...item.point) }
 		})
+	}
+
+	// Muestra u oculta todas las chinchetas (comentarios y colisiones)
+	setPinsVisible(visible) {
+		this.pinsVisible = visible
+		if (this.pinLayer) { this.pinLayer.style.display = visible ? '' : 'none' }
 	}
 
 	updatePins() {
@@ -391,7 +398,7 @@ export default class ThreeService {
 	outlineMaterial(color) {
 		const material = new THREE.ShaderMaterial({
 			uniforms: { color: { value: new THREE.Color(color) } },
-			vertexShader: 'void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); mv.xyz += n * (-mv.z) * 0.007; gl_Position = projectionMatrix * mv; }',
+			vertexShader: 'void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); mv.xyz += n * (-mv.z) * 0.004; gl_Position = projectionMatrix * mv; }',
 			fragmentShader: 'uniform vec3 color; void main(){ gl_FragColor = vec4(color, 1.0); }',
 			side: THREE.BackSide,
 		})
@@ -757,11 +764,9 @@ export default class ThreeService {
         this.selectedExpressID = expressID
         this.clearClashHighlight()
 
-        const outline = this.outlineMaterial(this.theme === 'light' ? 0x1b1b1b : 0xffffff)
         for (const currentMesh of meshes) {
             currentMesh.userData.originalMaterial = currentMesh.material
             currentMesh.material = this.highlightMaterial
-            this.addOutline(currentMesh, outline)
         }
         // El resto del modelo se atenúa para que el elemento destaque
         this.setDimmed(true)

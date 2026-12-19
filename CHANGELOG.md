@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.3
+
+- Se retira el contorno más grueso de la 0.11.2 (parecía una separación de la geometría): la selección vuelve a no tener contorno y el de las colisiones vuelve a su grosor anterior.
+- Botón "Ocultar marcas y resaltado" en los paneles de Colisiones y Comentarios: quita las chinchetas y el resaltado para ver el modelo limpio, sin perder la lista; "Mostrar marcas" las recupera, y se muestran solas al elegir una colisión o comentario o al detectar de nuevo.
+
 ## 0.11.2
 
 - Contorno más grueso en los elementos de una colisión y también en el elemento seleccionado (blanco en tema oscuro, negro en claro).
