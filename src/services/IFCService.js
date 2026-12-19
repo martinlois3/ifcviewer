@@ -128,11 +128,20 @@ export default class IFCService {
                 let nMeshes = 0
                 const geometryCache = new Map()
 
+                let restore = null
+                let coordTries = 0
                 this.webIfc.streamAllMeshes(
                         model.getID(),
                         (mesh) => {
-                                const coord = this.api.GetCoordinationMatrix(modelID)
-                                const restore = new THREE.Matrix4().fromArray(coord).invert()
+                                // La matriz de coordinación la fija web-ifc con la primera geometría y después no cambia:
+                                // se consulta solo hasta obtenerla (o unas pocas veces si es la identidad)
+                                if (!restore && coordTries < 20) {
+                                        coordTries++
+                                        const coord = this.api.GetCoordinationMatrix(modelID)
+                                        if (!coord.every((v, k) => v === (k % 5 === 0 ? 1 : 0))) {
+                                                restore = new THREE.Matrix4().fromArray(coord).invert()
+                                        }
+                                }
                                 for (
                                         let i = 0;
                                         i < mesh.geometries.size();
@@ -211,7 +220,8 @@ export default class IFCService {
 
 				threeMesh.matrix.copy(
 				        matrix,
-				).premultiply(restore)
+				)
+				if (restore) { threeMesh.matrix.premultiply(restore) }
 
 				threeMesh.updateMatrixWorld(
 				        true,
@@ -244,7 +254,7 @@ export default class IFCService {
                 } catch { /* unidad por defecto: metros */ }
                 const ids = this.api.GetLineIDsWithType(modelID, IFCCARTESIANPOINT)
                 const total = ids.size()
-                const step = Math.max(1, Math.floor(total / 20000))
+                const step = Math.max(1, Math.floor(total / 1500))
                 let sampled = 0
                 let farCount = 0
                 let sx = 0
@@ -258,7 +268,7 @@ export default class IFCService {
                                 if (Math.max(Math.abs(x), Math.abs(y)) >= FAR) { farCount++; sx += x; sy += y }
                         } catch { /* punto ilegible */ }
                 }
-                const far = farCount >= Math.max(10, sampled * 0.02)
+                const far = farCount >= Math.max(5, sampled * 0.02)
                 let crs = ''
                 try {
                         const crsIds = this.api.GetLineIDsWithType(modelID, IFCPROJECTEDCRS)

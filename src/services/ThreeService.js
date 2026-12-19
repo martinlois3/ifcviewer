@@ -163,6 +163,7 @@ export default class ThreeService {
 	}
 
 	addMesh(mesh) {
+		this.invalidate(3000)
 		this.scene.add(mesh)
 	}
 
@@ -173,6 +174,7 @@ export default class ThreeService {
 		this.camera.aspect = width / height
 		this.camera.updateProjectionMatrix()
 		this.renderer.setSize(width, height)
+		this.invalidate()
 	}
 
 	removeMesh(mesh) {
@@ -183,14 +185,55 @@ export default class ThreeService {
 		this.renderer.render(this.scene,this.camera)
 	}
 
+	// Pide que se dibuje durante los próximos `ms` milisegundos (por defecto, algo más de un segundo)
+	invalidate(ms = 1500) {
+		this._renderUntil = Math.max(this._renderUntil ?? 0, performance.now() + ms)
+	}
+
+	// Un visor oculto (Nextcloud Viewer monta también los de los archivos vecinos) no debe dibujar
+	isActiveView() {
+		const now = performance.now()
+		if (now - (this._activeCheckedAt ?? -1e9) > 250) {
+			this._activeCheckedAt = now
+			const canvas = this.renderer?.domElement
+			this._active = !!canvas && canvas.isConnected && !canvas.closest('[inert]') && canvas.getClientRects().length > 0
+		}
+		return this._active !== false
+	}
+
 	animate() {
 		this.animationId = requestAnimationFrame(() => this.animate())
+		if (!this.isActiveView()) { return }
+		const moving = !!this.tween
 		this.stepTween()
 		if (this.controls) {this.controls.update()}
-		this.render()
-		if (this.onFrame) {this.onFrame(this.northOnScreen())}
-		this.updateMeasureLabels()
-		this.updatePins()
+		const now = performance.now()
+		// Solo se dibuja si ha habido actividad reciente (entrada del usuario, animación, carga...);
+		// en reposo se refresca a ~2 fps por si algún cambio asíncrono no avisó
+		if (moving || now < (this._renderUntil ?? 0) || now - (this._lastRender ?? 0) > 500) {
+			this._lastRender = now
+			this.render()
+			if (this.onFrame) {this.onFrame(this.northOnScreen())}
+			this.updateMeasureLabels()
+			this.updatePins()
+		}
+	}
+
+	attachActivityListeners() {
+		if (this._activityHandler) { return }
+		this._activityHandler = () => this.invalidate()
+		for (const name of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'keyup', 'click', 'input', 'change', 'touchstart', 'touchmove']) {
+			document.addEventListener(name, this._activityHandler, { capture: true, passive: true })
+		}
+		this.controls?.addEventListener('change', this._activityHandler)
+	}
+
+	detachActivityListeners() {
+		if (!this._activityHandler) { return }
+		for (const name of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'keyup', 'click', 'input', 'change', 'touchstart', 'touchmove']) {
+			document.removeEventListener(name, this._activityHandler, { capture: true })
+		}
+		this._activityHandler = null
 	}
 
 	// --- Medición ---------------------------------------------------------
@@ -686,6 +729,7 @@ export default class ThreeService {
 
 	start() {
 		this.init()
+		this.attachActivityListeners()
 		this.animate()
 	}
 
@@ -792,6 +836,7 @@ export default class ThreeService {
 	}
 
 	dispose() {
+		this.detachActivityListeners()
 		if (this.animationId) {cancelAnimationFrame(this.animationId)}
 		if (this.resizeObserver) {this.resizeObserver.disconnect()}
 		if (this.controls) {this.controls.dispose()}

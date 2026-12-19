@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.2
+
+- Unificar IFC: si ya existe `Nombre (unificado).ifc` se crea `Nombre (unificado) (1).ifc`, `(2)`... en lugar de dar error.
+- Rendimiento: el visor solo dibuja cuando hay actividad (ratón, teclado, animaciones, carga) y ~2 veces por segundo en reposo; un visor oculto (los de los archivos vecinos que monta Nextcloud Viewer) no dibuja nunca.
+- Carga: la comprobación de origen lejano muestrea menos puntos y la matriz de coordinación se consulta una sola vez por modelo.
+
 ## 0.15.1
 
 - Tutorial: al terminar se devuelve explícitamente el control al visor (foco y controles activos) y el cuadro ya no se declara modal.

@@ -72,9 +72,10 @@ class UnifyController extends Controller {
 		}
 
 		$stem = pathinfo($definition->getName(), PATHINFO_FILENAME);
+		// Nunca se sobrescribe: si ya existe se añade " (1)", " (2)"...
 		$outputName = $stem . ' (unificado).ifc';
-		if ($parent->nodeExists($outputName)) {
-			return new JSONResponse(['ok' => false, 'error' => 'exists', 'name' => $outputName], Http::STATUS_CONFLICT);
+		for ($n = 1; $parent->nodeExists($outputName); $n++) {
+			$outputName = $stem . ' (unificado) (' . $n . ').ifc';
 		}
 
 		// Un solo proceso a la vez: la fusión usa un núcleo entero
