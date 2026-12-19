@@ -376,13 +376,41 @@ export default class ThreeService {
 		}
 	}
 
-	// Resalta dos elementos a la vez (una colisión) y acerca la cámara al punto de contacto
+	// Resalta dos elementos a la vez (una colisión): relleno de distinto color y contorno,
+	// y acerca la cámara al punto de contacto. El resto del modelo queda atenuado.
 	showClash(idA, idB, point, size = 0) {
 		this.clearSelection()
-		const meshes = [...(this.meshesByExpressID.get(idA) ?? []), ...(this.meshesByExpressID.get(idB) ?? [])]
-		for (const mesh of meshes) {
-			mesh.userData.originalMaterial = mesh.material
-			mesh.material = this.highlightMaterial
+		const sides = [
+			{ id: idA, fill: 0xff6d00, line: 0xffc107 },
+			{ id: idB, fill: 0x00acc1, line: 0x4dffea },
+		]
+		const meshes = []
+		this.clashHulls = []
+		this.clashMaterials = []
+		for (const side of sides) {
+			const fill = this.highlightMaterial.clone()
+			fill.color.set(side.fill)
+			fill.emissive.set(side.fill).multiplyScalar(0.3)
+			this.clashMaterials.push(fill)
+			const hullMaterial = new THREE.ShaderMaterial({
+				uniforms: { color: { value: new THREE.Color(side.line) } },
+				vertexShader: 'void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); mv.xyz += n * (-mv.z) * 0.004; gl_Position = projectionMatrix * mv; }',
+				fragmentShader: 'uniform vec3 color; void main(){ gl_FragColor = vec4(color, 1.0); }',
+				side: THREE.BackSide,
+			})
+			this.clashMaterials.push(hullMaterial)
+			for (const mesh of this.meshesByExpressID.get(side.id) ?? []) {
+				mesh.userData.originalMaterial = mesh.material
+				mesh.material = fill
+				meshes.push(mesh)
+				const hull = new THREE.Mesh(mesh.geometry, hullMaterial)
+				hull.matrixAutoUpdate = false
+				hull.raycast = () => {}
+				hull.userData.hull = true
+				mesh.add(hull)
+				hull.updateMatrixWorld(true)
+				this.clashHulls.push(hull)
+			}
 		}
 		this.selectedMesh = meshes
 		this.selectedExpressID = idA
@@ -392,6 +420,13 @@ export default class ThreeService {
 		const box = new THREE.Box3(center.clone().subScalar(half), center.clone().addScalar(half))
 		const dir = this.camera.position.clone().sub(this.controls.target)
 		this.flyTo(center, dir, Math.max(this.frameDistance(box, dir), 1.2))
+	}
+
+	clearClashHighlight() {
+		for (const hull of this.clashHulls ?? []) { hull.parent?.remove(hull) }
+		for (const material of this.clashMaterials ?? []) { material.dispose() }
+		this.clashHulls = null
+		this.clashMaterials = null
 	}
 
 	getCameraState() {
@@ -647,6 +682,7 @@ export default class ThreeService {
 	}
 
 	clearSelection() {
+		this.clearClashHighlight()
 		if (this.selectedMesh) {
 			for (const previousMesh of this.selectedMesh) {
 				previousMesh.material = previousMesh.userData.originalMaterial

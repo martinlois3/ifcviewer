@@ -3,6 +3,9 @@
 const messages = {
 	en: {
 		outOfMemory: 'not enough browser memory; federate fewer or lighter files.',
+		clashCommented: 'Commented',
+		clashResolved: 'Resolved',
+		clashViewComment: 'View comment',
 		clashes: 'Clash detection',
 		clashHint: 'Finds elements from different files that intersect. Hidden elements are ignored.',
 		clashRun: 'Detect clashes',
@@ -136,6 +139,9 @@ const messages = {
 	},
 	es: {
 		outOfMemory: 'memoria del navegador insuficiente; federa menos archivos o más ligeros.',
+		clashCommented: 'Comentada',
+		clashResolved: 'Resuelta',
+		clashViewComment: 'Ver comentario',
 		clashes: 'Detección de colisiones',
 		clashHint: 'Busca elementos de archivos distintos que se cortan. Se ignoran los elementos ocultos.',
 		clashRun: 'Detectar colisiones',
@@ -269,6 +275,9 @@ const messages = {
 	},
 	gl: {
 		outOfMemory: 'memoria do navegador insuficiente; federa menos ficheiros ou máis lixeiros.',
+		clashCommented: 'Comentada',
+		clashResolved: 'Resolta',
+		clashViewComment: 'Ver comentario',
 		clashes: 'Detección de colisións',
 		clashHint: 'Busca elementos de arquivos distintos que se cortan. Ignóranse os elementos agochados.',
 		clashRun: 'Detectar colisións',

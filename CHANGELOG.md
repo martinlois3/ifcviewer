@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.1
+
+- Colisiones: una colisión ya comentada se marca como "Comentada" (o "Resuelta" si su comentario está resuelto) y su botón pasa a "Ver comentario". El vínculo es por la pareja de GlobalId, así que sobrevive entre sesiones.
+- Al comparar solo dos archivos, el resto de archivos se oculta (se pueden volver a mostrar en Visibilidad) y se muestra la primera colisión; el resto del modelo queda atenuado.
+- Resaltado de colisión mejorado: cada elemento con su color (naranja y turquesa, con el mismo punto de color en el listado) y un contorno que lo rodea.
+- Arreglo: "Mostrar todo" también restablece el filtro por archivo.
+
 ## 0.11.0
 
 - Detección de colisiones en federaciones: botón nuevo en la columna de herramientas (solo con varios IFC). Compara archivos distintos (todos entre sí, o un archivo contra otro) con una tolerancia en mm; descarta primero por cajas envolventes y comprueba después la intersección real de triángulos (three-mesh-bvh). Se ignoran los elementos ocultos y IfcSpace/IfcOpeningElement/IfcAnnotation.

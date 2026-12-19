@@ -389,16 +389,22 @@
 						</button>
 						<div class="comment-body">
 							<div class="comment-element">
-								{{ clash.A.name || clash.A.type }} <span class="clash-file">· {{ clash.A.file }}</span>
+								<span class="clash-dot clash-dot-a" /> {{ clash.A.name || clash.A.type }} <span class="clash-file">· {{ clash.A.file }}</span>
 							</div>
 							<div class="comment-element">
-								{{ clash.B.name || clash.B.type }} <span class="clash-file">· {{ clash.B.file }}</span>
+								<span class="clash-dot clash-dot-b" /> {{ clash.B.name || clash.B.type }} <span class="clash-file">· {{ clash.B.file }}</span>
+							</div>
+							<div v-if="clashComment(clash)" class="clash-state" :class="{ resolved: clashComment(clash).resolved }">
+								{{ clashComment(clash).resolved ? t('clashResolved') : t('clashCommented') }}
 							</div>
 							<div class="comment-meta">
 								{{ clash.A.type }} × {{ clash.B.type }} · {{ t('clashOverlap') }} {{ Math.round(clash.overlap * 1000) }} mm
 							</div>
 							<div v-if="commentsEnabled && canEditComments" class="comment-actions">
-								<button type="button" @click="commentClash(clash)">
+								<button v-if="clashComment(clash)" type="button" @click="openClashComment(clash)">
+									{{ t('clashViewComment') }}
+								</button>
+								<button v-else type="button" @click="commentClash(clash)">
 									{{ t('clashComment') }}
 								</button>
 							</div>
@@ -787,6 +793,11 @@ export default {
 		visTabsShown() {
 			return this.federated ? [{ id: 'file', label: 'byFile' }, ...this.visTabs] : this.visTabs
 		},
+		commentsByClash() {
+			const map = {}
+			for (const c of this.comments) { if (c.clashKey) { map[c.clashKey] = c } }
+			return map
+		},
 		visibleComments() {
 			return this.comments.filter((c) => this.showResolved || !c.resolved)
 		},
@@ -1043,6 +1054,7 @@ export default {
 			this.clashes = []
 			this.activeClashId = null
 			three.clearSelection()
+			this.isolateClashFiles()
 			this.refreshClashPins()
 			this._clashControl = { cancelled: false }
 			try {
@@ -1057,13 +1069,18 @@ export default {
 				const list = result.clashes.map((c) => {
 					const A = describeElement(model, c.a)
 					const B = describeElement(model, c.b)
-					return { ...c, A, B }
+					return { ...c, A, B, key: [A.globalId, B.globalId].sort().join('|') }
 				})
 				list.sort((p, q) => (p.A.file + p.B.file + p.A.type).localeCompare(q.A.file + q.B.file + q.A.type, undefined, { numeric: true }))
 				list.forEach((c, i) => { c.n = i + 1 })
 				this.clashes = list.map((c) => Object.freeze(c))
 				this.clashSummary = `${list.length > 0 ? list.length : 0} ${t('clashFound')} · ${result.candidates} ${t('clashChecked')}`
 					+ (result.cancelled ? ` · ${t('clashStopped')}` : '')
+				if (list.length > 0 && this.clashPairs()?.length === 1 && this.clashA !== '' && this.clashB !== '') {
+					// Con solo dos disciplinas se muestra ya la primera colisión
+					this.refreshClashPins()
+					this.goToClash(this.clashes[0])
+				}
 				if (list.length === 0 && !result.cancelled) { this.clashSummary = `${t('clashNone')} (${result.candidates} ${t('clashChecked')})` }
 				this.refreshClashPins()
 			} catch (error) {
@@ -1072,6 +1089,31 @@ export default {
 			} finally {
 				this.clashRunning = false
 			}
+		},
+
+		// Con dos archivos elegidos, el resto de archivos se oculta (se pueden volver a mostrar en Visibilidad)
+		isolateClashFiles() {
+			if (this.clashA === '' || this.clashB === '' || this.clashA === this.clashB) { return }
+			const keep = new Set([this.clashA, this.clashB])
+			this.hiddenKeys = {
+				...this.hiddenKeys,
+				file: this.fedMembers.filter((m) => !keep.has(m.modelID)).map((m) => m.name),
+			}
+			this.ghost = false
+			this.applyVisibility()
+		},
+
+		// Comentario asociado a una colisión (misma pareja de GlobalId), si existe
+		clashComment(clash) {
+			return this.commentsByClash[clash.key] || null
+		},
+
+		openClashComment(clash) {
+			const comment = this.clashComment(clash)
+			if (!comment) { return }
+			this.activeTool = null
+			this.toggleTool('comments')
+			this.goToComment(comment)
 		},
 
 		stopClashes() {
@@ -1130,6 +1172,7 @@ export default {
 					elementName: `${clash.A.name || clash.A.type} × ${clash.B.name || clash.B.type}`,
 					camera: three.getCameraState(),
 					thumbnail: three.captureThumbnail(),
+					clashKey: clash.key,
 					text: `${t('clashCommentText')} ${clash.A.file} (${clash.A.name || clash.A.type}, ${clash.A.globalId}) × ${clash.B.file} (${clash.B.name || clash.B.type}, ${clash.B.globalId})`,
 				}
 				this.activeTool = null
@@ -1218,6 +1261,7 @@ export default {
 			const now = new Date().toISOString()
 			const comment = {
 				id: newId(),
+				...(this.draft.clashKey ? { clashKey: this.draft.clashKey } : {}),
 				author: user.name,
 				authorId: user.id,
 				created: now,
@@ -1363,7 +1407,7 @@ export default {
 		},
 
 		showAll() {
-			this.hiddenKeys = { container: [], type: [], system: [] }
+			this.hiddenKeys = { container: [], type: [], system: [], file: [] }
 			this.manualHidden = []
 			this.isolated = null
 			this.applyVisibility()
@@ -1665,6 +1709,11 @@ export default {
 }
 .ifcviewer-layout .clash-open { width: 26px; }
 .comment-num.clash-num { position: static; background: #d32f2f; }
+.clash-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 2px; }
+.clash-dot-a { background: #ff6d00; }
+.clash-dot-b { background: #00acc1; }
+.clash-state { display: inline-block; margin: 2px 0; padding: 0 6px; border-radius: 8px; background: #ff6d00; color: #fff; font-size: .75em; font-weight: 600; }
+.clash-state.resolved { background: #4caf50; }
 .clash-file { color: var(--ifc-muted); font-weight: 400; }
 
 .ifcviewer-layout .tool-panel-federation {
