@@ -486,6 +486,15 @@
 						rows="3"
 						:placeholder="t('commentPlaceholder')"
 						@keydown.ctrl.enter="saveDraft" />
+					<div class="inc-draft-row">
+						<select v-model="draft.type" :aria-label="t('incType')">
+							<option v-for="ty in incConfig.types" :key="ty.id" :value="ty.id">{{ ty.label }}</option>
+						</select>
+						<select v-model="draft.priority" :aria-label="t('incPriority')">
+							<option value="">{{ t('incNoPriority') }}</option>
+							<option v-for="p in incConfig.priorities" :key="p.id" :value="p.id">{{ p.label }}</option>
+						</select>
+					</div>
 					<div class="tool-actions">
 						<button type="button" :disabled="!draft.text.trim() || savingComment" @click="saveDraft">
 							{{ t('save') }}
@@ -522,7 +531,14 @@
 						<button v-if="deckLinkedCount > 0" type="button" :disabled="deckSyncing" @click="syncDeck(false)">
 							{{ t('deckSync') }}
 						</button>
+						<button type="button" @click="configOpen = true">
+							{{ t('incLists') }}
+						</button>
 					</div>
+					<select v-if="comments.length > 0" v-model="filterStatus" class="inc-filter" :aria-label="t('incStatus')" @change="refreshPins">
+						<option value="">{{ t('incAllStatuses') }}</option>
+						<option v-for="st in incConfig.statuses" :key="st.id" :value="st.id">{{ st.label }}</option>
+					</select>
 					<label v-if="resolvedCommentsCount > 0" class="tool-check">
 						<input v-model="showResolved" type="checkbox" @change="refreshPins">
 						{{ t('commentShowResolved') }} ({{ resolvedCommentsCount }})
@@ -555,14 +571,33 @@
 								<div v-if="comment.elementName" class="comment-element">
 									{{ comment.elementName }}
 								</div>
+								<div class="inc-badges">
+									<span class="inc-badge" :class="{ done: comment.resolved }">{{ incStatusLabel(comment) }}</span>
+									<span v-if="comment.priority" class="inc-badge prio" :class="'prio-' + comment.priority">{{ incPriorityLabel(comment) }}</span>
+									<span class="inc-badge">{{ incTypeLabel(comment) }}</span>
+									<span v-if="comment.assignedName || comment.assignedTo" class="inc-badge">@ {{ comment.assignedName || comment.assignedTo }}</span>
+									<span v-if="comment.dueDate" class="inc-badge">{{ comment.dueDate }}</span>
+									<span v-for="l in (comment.labels || [])" :key="l" class="inc-badge label">{{ l }}</span>
+								</div>
 								<p class="comment-content">
 									{{ comment.text }}
 								</p>
-								<div v-if="canEditComments" class="comment-actions">
-									<button type="button" :disabled="savingComment" @click="toggleResolved(comment)">
+								<CommentDetails
+									v-if="expandedId === comment.id"
+									:comment="comment"
+									:config="incConfig"
+									:can-edit="canEditComments"
+									:saving="savingComment"
+									@update="updateComment(comment, $event)"
+									@reply="replyComment(comment, $event)" />
+								<div class="comment-actions">
+									<button v-if="canEditComments" type="button" :disabled="savingComment" @click="toggleResolved(comment)">
 										{{ comment.resolved ? t('commentReopen') : t('commentResolve') }}
 									</button>
-									<button type="button" :disabled="savingComment" @click="removeComment(comment)">
+									<button type="button" @click="expandedId = expandedId === comment.id ? null : comment.id">
+										{{ expandedId === comment.id ? t('incHide') : t('incDetails') }}<template v-if="(comment.replies || []).length"> ({{ comment.replies.length }})</template>
+									</button>
+									<button v-if="canEditComments" type="button" :disabled="savingComment" @click="removeComment(comment)">
 										{{ t('delete') }}
 									</button>
 								</div>
@@ -672,6 +707,7 @@
 			</svg>
 		</button>
 
+		<IncidentConfig v-if="configOpen" :config="incConfig" @close="configOpen = false" @save="saveIncConfig" />
 		<div v-if="deckOpen" class="ifcviewer-modal" role="dialog" :aria-label="t('deckTitle')" @click.self="closeDeck">
 			<div class="ifcviewer-modal-card deck-card">
 				<h3>{{ t('deckTitle') }}</h3>
@@ -817,6 +853,8 @@
 <script>
 import ViewerController from '../ViewerController'
 import SpatialTreeNode from './SpatialTreeNode.vue'
+import CommentDetails from './CommentDetails.vue'
+import IncidentConfig from './IncidentConfig.vue'
 import { t } from '../i18n'
 import { initialTheme, saveTheme } from '../services/theme'
 import { buildPropertyView } from '../services/PropertiesService'
@@ -825,6 +863,7 @@ import { elementsTable, saveCsv, saveCsvToFolder, selectionTable } from '../serv
 import { buildDescription, cardUrl, getCard, listBoards, listStacks, checksByNumber, sendCard, setCheckbox } from '../services/DeckService'
 import CommentsService, { currentUser, newId } from '../services/CommentsService'
 import { detectClashes, describeElement } from '../services/ClashService'
+import { effectiveConfig, firstDone, firstOpen, isDone, labelOf, statusOf, statusPatch, typeOf } from '../services/IncidentModel'
 
 const SQUARE = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1"/>`
 const CUBE = '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/>'
@@ -847,7 +886,7 @@ const compactScreen = () => window.matchMedia('(max-width: 899px), (max-height: 
 
 export default {
 	name: 'ViewerApp',
-	components: { SpatialTreeNode },
+	components: { SpatialTreeNode, CommentDetails, IncidentConfig },
 
 	props: {
 		fileInfo: { type: Object, default: null },
@@ -942,6 +981,10 @@ export default {
 			unifyResult: null,
 			unifyError: '',
 			notice: '',
+			incConfig: effectiveConfig(null),
+			expandedId: null,
+			configOpen: false,
+			filterStatus: '',
 			deckOpen: false,
 			deckLoading: false,
 			deckError: '',
@@ -1110,7 +1153,7 @@ export default {
 			return this.deckBoards.find((b) => b.id === this.deckForm.boardId)?.users || []
 		},
 		visibleComments() {
-			return this.comments.filter((c) => this.showResolved || !c.resolved)
+			return this.comments.filter((c) => (this.filterStatus ? statusOf(c) === this.filterStatus : (this.showResolved || !c.resolved)))
 		},
 		openCommentsCount() {
 			return this.comments.filter((c) => !c.resolved).length
@@ -1529,6 +1572,8 @@ export default {
 				camera: three.getCameraState(),
 				thumbnail: already ? three.captureThumbnail() : null,
 				clashKey: clash.key,
+				type: 'clash',
+				priority: '',
 				text: `${t('clashCommentText')} ${clash.A.file} (${clash.A.name || clash.A.type}, ${clash.A.globalId}) × ${clash.B.file} (${clash.B.name || clash.B.type}, ${clash.B.globalId})`,
 			}
 			this.draft = draft
@@ -1677,9 +1722,9 @@ export default {
 				}
 				let changed = 0
 				const next = this.comments.map((c) => {
-					if (want.has(c.id) && !!c.resolved !== want.get(c.id)) {
+					if (want.has(c.id) && isDone(this.incConfig, c) !== want.get(c.id)) {
 						changed++
-						return { ...c, resolved: want.get(c.id), updated: now }
+						return { ...c, ...statusPatch(this.incConfig, want.get(c.id) ? firstDone(this.incConfig) : firstOpen(this.incConfig)) }
 					}
 					return c
 				})
@@ -1716,6 +1761,7 @@ export default {
 			this.commentsService = new CommentsService(this._sourceUrl)
 			try {
 				this.comments = await this.commentsService.load()
+				this.incConfig = effectiveConfig(this.commentsService.config)
 				this.commentsEnabled = true
 				this.refreshPins()
 				this.deckTick++
@@ -1775,6 +1821,8 @@ export default {
 				camera: three.getCameraState(),
 				thumbnail: three.captureThumbnail(),
 				text: '',
+				type: 'issue',
+				priority: '',
 			}
 			this.$nextTick(() => this.$refs.draftText?.focus())
 		},
@@ -1796,6 +1844,14 @@ export default {
 				updated: now,
 				text: this.draft.text.trim(),
 				resolved: false,
+				status: firstOpen(this.incConfig),
+				type: this.draft.type || (this.draft.clashKey ? 'clash' : 'issue'),
+				priority: this.draft.priority || '',
+				assignedTo: '',
+				assignedName: '',
+				dueDate: '',
+				labels: [],
+				replies: [],
 				point: this.draft.point,
 				camera: this.draft.camera,
 				expressID: this.draft.expressID,
@@ -1811,13 +1867,51 @@ export default {
 		},
 
 		async toggleResolved(comment) {
-			const now = new Date().toISOString()
-			const next = this.comments.map((c) => (c.id === comment.id ? { ...c, resolved: !c.resolved, updated: now } : c))
+			const done = isDone(this.incConfig, comment)
+			const patch = statusPatch(this.incConfig, done ? firstOpen(this.incConfig) : firstDone(this.incConfig))
+			const next = this.comments.map((c) => (c.id === comment.id ? { ...c, ...patch } : c))
 			if (await this.persistComments(next)) {
 				this.refreshPins()
-				await this.pushCheckbox(comment.id, !comment.resolved)
+				await this.pushCheckbox(comment.id, !done)
 			}
 		},
+
+		// Cambia campos de una incidencia (estado, prioridad, tipo, responsable, fecha, etiquetas)
+		async updateComment(comment, changes) {
+			let patch = { ...changes, updated: new Date().toISOString() }
+			if (changes.status) { patch = { ...patch, ...statusPatch(this.incConfig, changes.status) } }
+			const wasDone = isDone(this.incConfig, comment)
+			const next = this.comments.map((c) => (c.id === comment.id ? { ...c, ...patch } : c))
+			if (await this.persistComments(next)) {
+				this.refreshPins()
+				if (changes.status && wasDone !== !!patch.resolved) { await this.pushCheckbox(comment.id, !!patch.resolved) }
+			}
+		},
+
+		async replyComment(comment, text) {
+			const user = currentUser()
+			const now = new Date().toISOString()
+			const reply = { id: newId(), author: user.name, authorId: user.id, created: now, text }
+			const next = this.comments.map((c) => (c.id === comment.id ? { ...c, replies: [...(c.replies || []), reply], updated: now } : c))
+			await this.persistComments(next)
+		},
+
+		async saveIncConfig(config) {
+			try {
+				await this.commentsService.saveConfig(config)
+				this.incConfig = effectiveConfig(this.commentsService.config)
+				this.configOpen = false
+				this.refreshPins()
+			} catch (error) {
+				console.error('Error guardando las listas', error)
+				this.commentsError = `${t('commentSaveError')} (${error.status ? 'HTTP ' + error.status : error.message})`
+				this.configOpen = false
+			}
+		},
+
+		incStatusLabel(comment) { return labelOf(this.incConfig.statuses, statusOf(comment)) },
+		incTypeLabel(comment) { return labelOf(this.incConfig.types, typeOf(comment)) },
+		incPriorityLabel(comment) { return labelOf(this.incConfig.priorities, comment.priority) },
 
 		async removeComment(comment) {
 			if (!window.confirm(t('commentDeleteConfirm'))) { return }
@@ -2282,6 +2376,16 @@ export default {
 .ifcviewer-layout a.deck-open:hover { filter: brightness(1.1); }
 .ifcviewer-layout .deck-close { display: block; width: 100%; }
 .ifcviewer-layout .tool-actions button.deck-primary:not(:disabled) { background: var(--ifc-accent); border-color: var(--ifc-accent); color: var(--ifc-accent-text); font-weight: 600; }
+.inc-badges { display: flex; flex-wrap: wrap; gap: 3px; margin: 3px 0; }
+.inc-badge { padding: 0 7px; border-radius: 8px; border: 1px solid var(--ifc-border); font-size: .72em; }
+.inc-badge.done { background: #43a047; border-color: #43a047; color: #fff; }
+.inc-badge.prio-high { background: #e53935; border-color: #e53935; color: #fff; }
+.inc-badge.prio-medium { background: #fb8c00; border-color: #fb8c00; color: #fff; }
+.inc-badge.prio-low { background: #1e88e5; border-color: #1e88e5; color: #fff; }
+.inc-badge.label { opacity: .8; font-style: italic; }
+.inc-draft-row { display: flex; gap: 6px; margin: 6px 0; }
+.inc-draft-row select { flex: 1; min-width: 0; }
+.inc-filter { width: 100%; box-sizing: border-box; margin: 4px 0; }
 .comment-deck { display: inline-block; margin: 2px 0; padding: 1px 7px; border-radius: 8px; background: #0082c9; color: #fff; font-size: .75em; font-weight: 600; }
 .credits-list { margin: 8px 0 12px; padding: 0; list-style: none; }
 .credits-list li { margin: 0 0 8px; line-height: 1.35; }
@@ -2620,7 +2724,7 @@ export default {
 .comment-element { font-size: .8em; font-weight: 600; overflow-wrap: anywhere; }
 .comment-content { margin: 2px 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.comment-actions { display: flex; gap: 4px; }
+.comment-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 
 .ifcviewer-layout .comment-actions button {
 	min-height: 0;

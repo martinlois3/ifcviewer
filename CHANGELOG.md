@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.0
+
+- Incidencias: los comentarios pasan a ser incidencias con flujo de trabajo, con los mismos campos que los «topics» de BCF 2.1: estado (Abierta, En curso, Resuelta, Cerrada), prioridad (alta, media, baja), tipo (incidencia, colisión, solicitud, tarea, información), responsable (usuario de Nextcloud, con búsqueda), fecha límite, etiquetas e hilo de respuestas. Se ven como etiquetas de colores en la lista y se editan en «Detalles».
+- «Listas…»: estados, tipos, prioridades y etiquetas editables por archivo (se guardan en el `.comentarios.json`); cada estado indica si cuenta como resuelto. «Restaurar valores por defecto» vuelve a las listas traducidas.
+- Filtro por estado en el panel. Los comentarios anteriores siguen funcionando (resuelto = estado Resuelta).
+- Resolver/Reabrir, la sincronización con Deck y las chinchetas usan el estado.
+- Nuevo servicio `IncidentModel` (base del futuro exportador/importador BCF).
+
 ## 0.17.2
 
 - Deck: corregida la sincronización cuando se marcan casillas en Deck. El editor de Deck reescribe el markdown de la descripción (viñetas `*`, números con barra `1\.`, saltos de línea de Windows) y el visor no las reconocía. Ahora se aceptan esos formatos; si no se encuentra la lista de casillas, el botón «Actualizar desde Deck» lo avisa en vez de decir que todo está al día.

@@ -28,6 +28,9 @@ export default class CommentsService {
 		this.all = []
 		// Tarjetas de Deck enviadas: [{boardId, stackId, cardId, ids: [id de comentario por línea]}]
 		this.decks = []
+		// Listas personalizadas (estados, tipos, prioridades, etiquetas); null = valores por defecto
+		this.config = null
+		this.configDirty = false
 	}
 
 	headers(extra = {}) {
@@ -40,6 +43,7 @@ export default class CommentsService {
 		if (!response.ok) { throw httpError(response.status) }
 		const data = await response.json()
 		if (url === this.url) {
+			if (data?.config && typeof data.config === 'object' && !this.configDirty) { this.config = data.config }
 			if (Array.isArray(data?.decks)) { this.decks = data.decks }
 			else if (data?.deck && typeof data.deck === 'object') { this.decks = [{ ...data.deck, ids: null }] }
 		}
@@ -61,6 +65,13 @@ export default class CommentsService {
 		return this.all.filter((c) => !c.deleted)
 	}
 
+	// Guarda las listas personalizadas (estados, tipos, prioridades, etiquetas)
+	async saveConfig(config) {
+		this.config = config
+		this.configDirty = true
+		return this.save(this.all.filter((c) => !c.deleted))
+	}
+
 	// Guarda la lista de tarjetas de Deck enlazadas
 	async saveDecks(decks) {
 		this.decks = decks
@@ -77,18 +88,21 @@ export default class CommentsService {
 		const local = [...next, ...tombstones, ...this.all.filter((c) => c.deleted)]
 		// fetchAll() sustituye this.decks por lo que hay en el archivo: se funde con lo local (gana lo local)
 		const localDecks = this.decks
+		const localConfig = this.config
 		const merged = mergeComments(await this.fetchAll(), local)
 		const byCard = new Map(this.decks.map((d) => [d.cardId, d]))
 		for (const d of localDecks) { byCard.set(d.cardId, d) }
 		this.decks = [...byCard.values()]
+		if (this.configDirty) { this.config = localConfig }
 		const response = await fetch(this.url, {
 			method: 'PUT',
 			credentials: 'same-origin',
 			headers: this.headers({ 'Content-Type': 'application/json' }),
-			body: JSON.stringify({ version: VERSION, comments: merged, ...(this.decks.length ? { decks: this.decks } : {}) }),
+			body: JSON.stringify({ version: VERSION, comments: merged, ...(this.decks.length ? { decks: this.decks } : {}), ...(this.config ? { config: this.config } : {}) }),
 		})
 		if (!response.ok) { throw httpError(response.status) }
 		this.all = merged
+		this.configDirty = false
 		if (this.needsLegacyCleanup) {
 			// Si no hay permiso para borrarlo no pasa nada: se vuelve a fundir sin duplicar (mismos id)
 			await fetch(this.legacyUrl, { method: 'DELETE', credentials: 'same-origin', headers: this.headers() }).catch(() => {})
