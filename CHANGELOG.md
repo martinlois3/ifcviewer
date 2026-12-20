@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.0
+
+- Exportar BCF: el botón «Exportar BCF» del panel de comentarios genera un archivo `.bcf` (BCF 2.1, estándar abierto de buildingSMART) junto al IFC, sin sobrescribir (« (2)»…). Cada incidencia es un tema con estado, tipo, prioridad, etiquetas, responsable, fecha límite, descripción, respuestas como comentarios, punto de vista de cámara (en coordenadas IFC), elementos afectados por `IfcGuid` (en colisiones, los dos) y captura PNG. Si no se puede guardar en la carpeta (enlace público), se descarga.
+- Nuevo escritor ZIP mínimo sin dependencias nuevas.
+
 ## 0.18.0
 
 - Incidencias: los comentarios pasan a ser incidencias con flujo de trabajo, con los mismos campos que los «topics» de BCF 2.1: estado (Abierta, En curso, Resuelta, Cerrada), prioridad (alta, media, baja), tipo (incidencia, colisión, solicitud, tarea, información), responsable (usuario de Nextcloud, con búsqueda), fecha límite, etiquetas e hilo de respuestas. Se ven como etiquetas de colores en la lista y se editan en «Detalles».

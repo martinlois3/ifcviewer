@@ -535,6 +535,11 @@
 							{{ t('incLists') }}
 						</button>
 					</div>
+					<div v-if="comments.length > 0" class="tool-actions">
+						<button type="button" :disabled="bcfBusy" :title="t('bcfExportHint')" @click="exportBcf">
+							{{ t('bcfExport') }}
+						</button>
+					</div>
 					<select v-if="comments.length > 0" v-model="filterStatus" class="inc-filter" :aria-label="t('incStatus')" @change="refreshPins">
 						<option value="">{{ t('incAllStatuses') }}</option>
 						<option v-for="st in incConfig.statuses" :key="st.id" :value="st.id">{{ st.label }}</option>
@@ -859,7 +864,8 @@ import { t } from '../i18n'
 import { initialTheme, saveTheme } from '../services/theme'
 import { buildPropertyView } from '../services/PropertiesService'
 import { buildVisibilityIndex, classLabel } from '../services/VisibilityService'
-import { elementsTable, saveCsv, saveCsvToFolder, selectionTable } from '../services/ExportService'
+import { download, elementsTable, saveBlobToFolder, saveCsv, saveCsvToFolder, selectionTable } from '../services/ExportService'
+import { buildBcf } from '../services/BcfService'
 import { buildDescription, cardUrl, getCard, listBoards, listStacks, checksByNumber, sendCard, setCheckbox } from '../services/DeckService'
 import CommentsService, { currentUser, newId } from '../services/CommentsService'
 import { detectClashes, describeElement } from '../services/ClashService'
@@ -986,6 +992,7 @@ export default {
 			configOpen: false,
 			filterStatus: '',
 			deckOpen: false,
+			bcfBusy: false,
 			deckLoading: false,
 			deckError: '',
 			deckBoards: [],
@@ -1568,6 +1575,7 @@ export default {
 				point: clash.point,
 				expressID: clash.a,
 				globalId: clash.A.globalId,
+				globalIds: [clash.A.globalId, clash.B.globalId].filter(Boolean),
 				elementName: `${clash.A.name || clash.A.type} × ${clash.B.name || clash.B.type}`,
 				camera: three.getCameraState(),
 				thumbnail: already ? three.captureThumbnail() : null,
@@ -1593,6 +1601,48 @@ export default {
 		deckOtherCard(commentId) {
 			this.deckTick // eslint-disable-line no-unused-expressions
 			return (this.commentsService?.decks || []).some((d) => Array.isArray(d.ids) && d.ids.includes(commentId))
+		},
+
+		sourceFileName() {
+			try { return decodeURIComponent(new URL(this._sourceUrl, window.location.href).pathname.split('/').pop()) } catch { return '' }
+		},
+
+		// Exporta las incidencias a BCF 2.1 (.bcf) junto al IFC; si no se puede guardar en la carpeta, lo descarga
+		async exportBcf() {
+			this.bcfBusy = true
+			try {
+				const fileId = this.fileInfo?.fileid || this.fileInfo?.id
+				const fileUrl = fileId && !this.publicSource ? `${window.location.origin}${window.OC?.generateUrl?.('/f/{id}', { id: fileId }) || ''}` : ''
+				const user = window.OC?.getCurrentUser?.()
+				const members = this.viewer?.model?.members?.() ?? []
+				const files = (members.length && members.every((m) => m.name) ? members.map((m) => m.name) : [this.fileInfo?.basename || this.file?.basename || this.sourceFileName() || 'model.ifc']).map((name) => ({ name }))
+				const blob = await buildBcf({
+					comments: this.comments,
+					config: this.incConfig,
+					files,
+					projectName: this.exportBaseName('').replace(/ - $/, ''),
+					projectId: this.fileInfo?.fileid ? String(this.fileInfo.fileid) : files.map((f) => f.name).join('|'),
+					fileUrl,
+					me: user ? { id: user.uid, email: user.email || '' } : null,
+					fallbackTitle: t('bcfIssue'),
+				})
+				const base = this.exportBaseName('BCF')
+				let saved = null
+				if (!this.publicSource && this._sourceUrl) {
+					try { saved = await saveBlobToFolder(this._sourceUrl, blob, base, 'bcf', 'application/octet-stream') } catch (error) { console.warn('ifcviewer: BCF a la carpeta', error) }
+				}
+				if (saved) {
+					this.showNotice(`${t('bcfSavedFolder')}: ${saved}`)
+				} else {
+					download(`${base}.bcf`, blob)
+					this.showNotice(t('bcfDownloaded'))
+				}
+			} catch (error) {
+				console.error('ifcviewer: BCF', error)
+				this.showNotice(`${t('bcfError')}: ${error.message || error}`)
+			} finally {
+				this.bcfBusy = false
+			}
 		},
 
 		async openDeck() {
