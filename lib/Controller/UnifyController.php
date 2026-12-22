@@ -91,7 +91,7 @@ class UnifyController extends Controller {
 			$total = 0;
 			foreach ($models as $model) {
 				$relative = is_array($model) ? (string)($model['path'] ?? '') : '';
-				$node = $this->resolve($parent, $relative);
+				$node = $this->resolve($parent, $relative, $home);
 				if (!$node instanceof File) {
 					return $this->fail('missingModel', Http::STATUS_NOT_FOUND, ['file' => $relative]);
 				}
@@ -155,13 +155,19 @@ class UnifyController extends Controller {
 		}
 	}
 
-	/** Resuelve una ruta relativa a la carpeta de la federación (admite "../" y subcarpetas). */
-	private function resolve(Folder $base, string $relative): mixed {
+	/**
+	 * Resuelve una ruta relativa a la carpeta de la federación (admite "../" y subcarpetas),
+	 * sin salir nunca de la carpeta personal del usuario: un .ifcfed manipulado no puede
+	 * alcanzar archivos de otros usuarios.
+	 */
+	private function resolve(Folder $base, string $relative, Folder $home): mixed {
+		$homePath = rtrim($home->getPath(), '/') . '/';
+		$inside = static fn (string $path): bool => str_starts_with(rtrim($path, '/') . '/', $homePath);
 		$node = $base;
 		$up = preg_match('#^(?:\.\./)+#', str_replace('\\', '/', $relative), $lead) ? substr_count($lead[0], '../') : 0;
 		for ($i = 0; $i < $up; $i++) {
 			$node = $node->getParent();
-			if (!$node instanceof Folder) {
+			if (!$node instanceof Folder || !$inside($node->getPath())) {
 				return null;
 			}
 		}
@@ -172,7 +178,8 @@ class UnifyController extends Controller {
 					$tail[] = $segment;
 				}
 			}
-			return $node->get(implode('/', $tail));
+			$found = $node->get(implode('/', $tail));
+			return $inside($found->getPath()) ? $found : null;
 		} catch (\Throwable) {
 			return null;
 		}
