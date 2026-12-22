@@ -81,3 +81,5 @@ Third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICE
 ## Support
 
 Suggestions and bug reports: [GitHub issues](https://github.com/martinlois3/ifcviewer/issues) or martin.lois@ingenierosvigo.com.
+
+If this app is useful to you, you can [support it on Liberapay](https://liberapay.com/martinlois).
