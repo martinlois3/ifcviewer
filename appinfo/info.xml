@@ -15,7 +15,7 @@ Open IFC building models directly from Nextcloud Files. Models are processed in 
 - Spatial tree, properties by discipline, visibility filters, section planes and measurements
 - Federation of several IFC files and clash detection
 - Issues with camera snapshots, status, priority and assignee, optionally sent to Deck
-- CSV export and a public viewer page for link shares
+- CSV export and a public viewer page for link shares, with optional comments from visitors
 - Interface in English, Spanish and Galician
 
 Optional: saving a federation as a single IFC file requires Python with IfcOpenShell on the server (see the README).
@@ -28,7 +28,7 @@ Abre modelos IFC de construcción directamente desde Archivos de Nextcloud. Los 
 - Árbol espacial, propiedades por disciplina, filtros de visibilidad, planos de corte y medición
 - Federación de varios IFC y detección de colisiones
 - Incidencias con captura de cámara, estado, prioridad y responsable, con envío opcional a Deck
-- Exportación a CSV y página pública para archivos compartidos por enlace
+- Exportación a CSV y página pública para archivos compartidos por enlace, con comentarios opcionales de los visitantes
 - Interfaz en inglés, español y gallego
 
 Opcional: guardar una federación como un solo IFC requiere Python con IfcOpenShell en el servidor (ver el README).
@@ -36,7 +36,7 @@ Opcional: guardar una federación como un solo IFC requiere Python con IfcOpenSh
 Al instalarse, la app añade los tipos de archivo .ifc y .ifcfed a config/mimetypemapping.json.
     ]]></description>
 
-    <version>0.19.0</version>
+    <version>0.20.0</version>
     <licence>AGPL-3.0-or-later</licence>
     <author homepage="https://github.com/martinlois3">Martin Lois</author>
 

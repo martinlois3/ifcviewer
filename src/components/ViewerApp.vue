@@ -157,7 +157,7 @@
 				</div>
 			</section>
 
-			<section v-if="federated && !publicSource" class="dropdown dropdown-file" :class="{ open: fileOpen }">
+			<section v-if="federated && !isPublicLink" class="dropdown dropdown-file" :class="{ open: fileOpen }">
 				<button
 					type="button"
 					class="dropdown-toggle"
@@ -314,7 +314,7 @@
 		</button>
 
 		<button
-			v-if="spatialTree && !publicSource"
+			v-if="spatialTree && !isPublicLink"
 			type="button"
 			class="tool-button tool-federation"
 			:class="{ active: activeTool === 'federation' }"
@@ -330,7 +330,7 @@
 		</button>
 
 		<button
-			v-if="spatialTree && federated && !publicSource"
+			v-if="spatialTree && federated && !isPublicLink"
 			type="button"
 			class="tool-button tool-clashes"
 			:class="{ active: activeTool === 'clashes' }"
@@ -479,6 +479,14 @@
 					<p v-if="draft.elementName" class="tool-hint">
 						{{ draft.elementName }}
 					</p>
+					<input
+						v-if="isPublicLink"
+						v-model="visitorName"
+						type="text"
+						class="comment-text"
+						maxlength="60"
+						:placeholder="t('commentYourName')"
+						:aria-label="t('commentYourName')">
 					<textarea
 						ref="draftText"
 						v-model="draft.text"
@@ -487,7 +495,7 @@
 						:placeholder="t('commentPlaceholder')"
 						@keydown.ctrl.enter="saveDraft" />
 					<div class="inc-draft-row">
-						<select v-model="draft.type" :aria-label="t('incType')">
+						<select v-if="!isPublicLink" v-model="draft.type" :aria-label="t('incType')">
 							<option v-for="ty in incConfig.types" :key="ty.id" :value="ty.id">{{ ty.label }}</option>
 						</select>
 						<select v-model="draft.priority" :aria-label="t('incPriority')">
@@ -496,19 +504,22 @@
 						</select>
 					</div>
 					<div class="tool-actions">
-						<button type="button" :disabled="!draft.text.trim() || savingComment" @click="saveDraft">
+						<button type="button" :disabled="!draft.text.trim() || (isPublicLink && !visitorName.trim()) || savingComment" @click="saveDraft">
 							{{ t('save') }}
 						</button>
 						<button type="button" @click="cancelDraft">
 							{{ t('cancel') }}
 						</button>
 					</div>
+					<p v-if="commentsError" class="tool-hint comment-error">
+						{{ commentsError }}
+					</p>
 				</template>
 				<template v-else>
 					<p v-if="placingComment" class="tool-hint">
 						{{ t('commentPlace') }}
 					</p>
-					<div v-if="canEditComments" class="tool-actions">
+					<div v-if="canEditComments || canAddPublicComment" class="tool-actions">
 						<button v-if="!placingComment" type="button" @click="startPlacing">
 							{{ t('commentAdd') }}
 						</button>
@@ -518,6 +529,13 @@
 					</div>
 					<p v-else class="tool-hint">
 						{{ t('commentReadOnly') }}
+					</p>
+					<label v-if="canEditComments" class="tool-check">
+						<input type="checkbox" :checked="publicCommentsAllowed" :disabled="savingComment" @change="togglePublicComments">
+						{{ t('commentPublicAllow') }}
+					</label>
+					<p v-if="canEditComments && publicCommentsAllowed" class="tool-hint">
+						{{ t('commentPublicHint') }}
 					</p>
 				<div v-if="hasMarks" class="tool-actions">
 					<button type="button" @click="togglePins">
@@ -564,6 +582,9 @@
 							<div class="comment-body">
 								<div class="comment-meta">
 									{{ comment.author }} · {{ formatDate(comment.created) }}
+								</div>
+								<div v-if="comment.public && !isPublicLink" class="comment-public">
+									{{ t('commentFromLink') }}
 								</div>
 								<div v-if="deckOtherCard(comment.id)" class="comment-deck">
 									Deck
@@ -862,6 +883,7 @@ import { buildVisibilityIndex, classLabel } from '../services/VisibilityService'
 import { elementsTable, saveCsv, saveCsvToFolder, selectionTable } from '../services/ExportService'
 import { buildDescription, cardUrl, getCard, listBoards, listStacks, checksByNumber, sendCard, setCheckbox } from '../services/DeckService'
 import CommentsService, { currentUser, newId } from '../services/CommentsService'
+import PublicCommentsService, { parsePublicSource, saveVisitorName, visitorName } from '../services/PublicCommentsService'
 import { detectClashes, describeElement } from '../services/ClashService'
 import { effectiveConfig, firstDone, firstOpen, isDone, labelOf, statusOf, statusPatch, typeOf } from '../services/IncidentModel'
 
@@ -955,6 +977,10 @@ export default {
 			commentsError: '',
 			commentsEnabled: false,
 			canEditComments: true,
+			isPublicLink: false,
+			canAddPublicComment: false,
+			publicCommentsAllowed: false,
+			visitorName: visitorName(),
 			placingComment: false,
 			draft: null,
 			savingComment: false,
@@ -1083,6 +1109,8 @@ export default {
 		}
 
 		this._sourceUrl = source
+		// Enlace público: la página propia, la de compartir de Nextcloud o cualquier visita sin sesión
+		this.isPublicLink = !!this.publicSource || /\/public\.php\//.test(source) || !window.OC?.getCurrentUser?.()?.uid
 		// Nextcloud Viewer monta también los visores de los archivos vecinos (con `inert`): no se carga el
 		// modelo hasta que el visor es el activo, para no llenar la memoria de WebAssembly con IFC que
 		// nadie está mirando.
@@ -1330,7 +1358,7 @@ export default {
 		// Guarda el CSV junto al IFC (carpeta de Nextcloud); si no se puede, lo descarga
 		async saveTable(table, baseName) {
 			let saved = null
-			if (!this.publicSource && this._sourceUrl) {
+			if (!this.isPublicLink && this._sourceUrl) {
 				try { saved = await saveCsvToFolder(this._sourceUrl, table, baseName) } catch (error) { console.warn('ifcviewer: CSV a la carpeta', error) }
 			}
 			if (saved) {
@@ -1754,14 +1782,15 @@ export default {
 		// --- Comentarios -----------------------------------------------------
 
 		async initComments() {
-			// En el enlace público no hay acceso al archivo de comentarios
-			if (this.publicSource || !this._sourceUrl) { return }
+			if (!this._sourceUrl) { return }
+			if (this.isPublicLink) { await this.initPublicComments(); return }
 			const permissions = this.fileInfo?.permissions
 			this.canEditComments = typeof permissions === 'string' ? /[WNV]/.test(permissions) : true
 			this.commentsService = new CommentsService(this._sourceUrl)
 			try {
 				this.comments = await this.commentsService.load()
 				this.incConfig = effectiveConfig(this.commentsService.config)
+				this.publicCommentsAllowed = this.commentsService.publicComments
 				this.commentsEnabled = true
 				this.refreshPins()
 				this.deckTick++
@@ -1769,6 +1798,66 @@ export default {
 			} catch (error) {
 				console.error('Comentarios no disponibles', error)
 				// Sin acceso WebDAV al archivo no se ofrece la herramienta
+			}
+		},
+
+		async initPublicComments() {
+			this.canEditComments = false
+			const share = parsePublicSource(this._sourceUrl)
+			if (!share) { return }
+			this.publicService = new PublicCommentsService(share)
+			try {
+				const { enabled, comments } = await this.publicService.load()
+				if (!enabled) { return }
+				this.comments = comments
+				this.incConfig = effectiveConfig(this.publicService.config)
+				this.canAddPublicComment = true
+				this.commentsEnabled = true
+				this.refreshPins()
+			} catch (error) {
+				console.info('Comentarios no disponibles en este enlace', error)
+			}
+		},
+
+		async togglePublicComments(event) {
+			const enabled = event.target.checked
+			this.savingComment = true
+			this.commentsError = ''
+			try {
+				this.comments = await this.commentsService.savePublicComments(enabled)
+				this.publicCommentsAllowed = enabled
+			} catch (error) {
+				console.error('No se pudo cambiar el permiso de comentarios públicos', error)
+				event.target.checked = !enabled
+				this.publicCommentsAllowed = !enabled
+				this.commentsService.publicComments = !enabled
+				this.commentsError = `${t('commentSaveError')} (${error.status ? 'HTTP ' + error.status : error.message})`
+			} finally {
+				this.savingComment = false
+			}
+		},
+
+		async savePublicDraft() {
+			const author = this.visitorName.trim()
+			if (!author) { return }
+			this.savingComment = true
+			this.commentsError = ''
+			try {
+				const { point, camera, expressID, globalId, elementName, thumbnail, priority } = this.draft
+				const comment = await this.publicService.add({
+					author, text: this.draft.text.trim(), priority: priority || '', point, camera,
+					expressID: expressID || 0, globalId: globalId || '', elementName: elementName || '', thumbnail: thumbnail || '',
+				})
+				saveVisitorName(author)
+				this.comments = [...this.comments, comment]
+				this.draft = null
+				this.activeCommentId = comment.id
+				this.refreshPins()
+			} catch (error) {
+				console.error('Error enviando el comentario', error)
+				this.commentsError = error.status === 429 ? t('commentTooMany') : `${t('commentPublicError')} (${error.status ? 'HTTP ' + error.status : error.message})`
+			} finally {
+				this.savingComment = false
 			}
 		},
 
@@ -1833,6 +1922,7 @@ export default {
 
 		async saveDraft() {
 			if (!this.draft || !this.draft.text.trim()) { return }
+			if (this.isPublicLink) { await this.savePublicDraft(); return }
 			const user = currentUser()
 			const now = new Date().toISOString()
 			const comment = {
@@ -2381,7 +2471,8 @@ export default {
 .inc-badge.done { background: #43a047; border-color: #43a047; color: #fff; }
 .inc-badge.prio-high { background: #e53935; border-color: #e53935; color: #fff; }
 .inc-badge.prio-medium { background: #fb8c00; border-color: #fb8c00; color: #fff; }
-.inc-badge.prio-low { background: #1e88e5; border-color: #1e88e5; color: #fff; }
+.inc-badge.prio-low { background: #fdd835; border-color: #fdd835; color: #222; }
+.comment-public { font-size: .72em; font-weight: 600; opacity: .8; }
 .inc-badge.label { opacity: .8; font-style: italic; }
 .inc-draft-row { display: flex; gap: 6px; margin: 6px 0; }
 .inc-draft-row select { flex: 1; min-width: 0; }

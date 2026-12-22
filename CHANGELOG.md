@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0
+
+- Comentarios desde enlaces públicos sin contraseña, activables por modelo. El visitante solo ve los comentarios hechos desde enlaces (con sus respuestas).
+- En enlaces públicos no se ofrece federar, unificar ni detectar colisiones.
+- Prioridad: baja en amarillo, media en naranja y alta en rojo.
+
 ## 0.19.0
 
 - Los tipos de archivo `.ifc` y `.ifcfed` se registran solos al instalar o actualizar la app (y se retiran al desinstalarla).

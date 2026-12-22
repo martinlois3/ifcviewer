@@ -31,6 +31,9 @@ export default class CommentsService {
 		// Listas personalizadas (estados, tipos, prioridades, etiquetas); null = valores por defecto
 		this.config = null
 		this.configDirty = false
+		// ¿Se admiten comentarios desde enlaces públicos para este modelo?
+		this.publicComments = false
+		this.publicDirty = false
 	}
 
 	headers(extra = {}) {
@@ -44,6 +47,7 @@ export default class CommentsService {
 		const data = await response.json()
 		if (url === this.url) {
 			if (data?.config && typeof data.config === 'object' && !this.configDirty) { this.config = data.config }
+			if (!this.publicDirty) { this.publicComments = data?.publicComments === true }
 			if (Array.isArray(data?.decks)) { this.decks = data.decks }
 			else if (data?.deck && typeof data.deck === 'object') { this.decks = [{ ...data.deck, ids: null }] }
 		}
@@ -72,6 +76,17 @@ export default class CommentsService {
 		return this.save(this.all.filter((c) => !c.deleted))
 	}
 
+	// Activa o desactiva los comentarios desde enlaces públicos
+	async savePublicComments(enabled) {
+		this.publicComments = enabled
+		this.publicDirty = true
+		try {
+			return await this.save(this.all.filter((c) => !c.deleted))
+		} finally {
+			this.publicDirty = false
+		}
+	}
+
 	// Guarda la lista de tarjetas de Deck enlazadas
 	async saveDecks(decks) {
 		this.decks = decks
@@ -98,7 +113,7 @@ export default class CommentsService {
 			method: 'PUT',
 			credentials: 'same-origin',
 			headers: this.headers({ 'Content-Type': 'application/json' }),
-			body: JSON.stringify({ version: VERSION, comments: merged, ...(this.decks.length ? { decks: this.decks } : {}), ...(this.config ? { config: this.config } : {}) }),
+			body: JSON.stringify({ version: VERSION, comments: merged, ...(this.decks.length ? { decks: this.decks } : {}), ...(this.config ? { config: this.config } : {}), ...(this.publicComments ? { publicComments: true } : {}) }),
 		})
 		if (!response.ok) { throw httpError(response.status) }
 		this.all = merged

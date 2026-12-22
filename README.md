@@ -11,6 +11,7 @@ A Nextcloud app to view and coordinate IFC building models directly from Files. 
 - Send issues to Nextcloud Deck as a task list
 - CSV export of element properties and clashes
 - Public viewer page for IFC files shared by link without password
+- Optional comments from link visitors, enabled per model in the comments panel
 - Light and dark theme; English, Spanish and Galician
 
 ## Requirements
