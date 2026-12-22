@@ -2380,6 +2380,19 @@ export default {
 	--ifc-border: color-mix(in srgb, var(--ifc-accent) 30%, #3c3c3c);
 	color-scheme: dark;
 	background: #202020;
+	--color-main-text: var(--ifc-text);
+	--color-text-light: var(--ifc-text);
+	--color-text-lighter: var(--ifc-muted);
+	--color-text-maxcontrast: var(--ifc-muted);
+	--color-main-background: var(--ifc-surface);
+	--color-background-hover: color-mix(in srgb, var(--ifc-text) 8%, var(--ifc-surface));
+	--color-background-dark: color-mix(in srgb, var(--ifc-text) 8%, var(--ifc-surface));
+	--color-background-darker: color-mix(in srgb, var(--ifc-text) 14%, var(--ifc-surface));
+	--color-border: var(--ifc-border);
+	--color-border-dark: var(--ifc-border);
+	--color-border-maxcontrast: var(--ifc-muted);
+	--icon-triangle-s-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f0f0f0' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+	color: var(--ifc-text);
 }
 
 .ifcviewer-layout.theme-light {
@@ -2391,6 +2404,29 @@ export default {
 	--ifc-border: color-mix(in srgb, var(--ifc-accent) 25%, #dcdfe3);
 	color-scheme: light;
 	background: #eef1f4;
+	--color-main-text: var(--ifc-text);
+	--color-text-light: var(--ifc-text);
+	--color-text-lighter: var(--ifc-muted);
+	--color-text-maxcontrast: var(--ifc-muted);
+	--color-main-background: var(--ifc-surface);
+	--color-background-hover: color-mix(in srgb, var(--ifc-text) 8%, var(--ifc-surface));
+	--color-background-dark: color-mix(in srgb, var(--ifc-text) 8%, var(--ifc-surface));
+	--color-background-darker: color-mix(in srgb, var(--ifc-text) 14%, var(--ifc-surface));
+	--color-border: var(--ifc-border);
+	--color-border-dark: var(--ifc-border);
+	--color-border-maxcontrast: var(--ifc-muted);
+	--icon-triangle-s-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%231f2328' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+	color: var(--ifc-text);
+}
+
+.ifcviewer-layout :deep(h2),
+.ifcviewer-layout :deep(h3),
+.ifcviewer-layout :deep(h4) {
+	color: var(--ifc-text);
+}
+
+.ifcviewer-layout.theme-dark .ifcviewer-modal-card :deep(a) {
+	color: color-mix(in srgb, var(--ifc-accent) 55%, #fff);
 }
 
 .ifcviewer-root {
@@ -3342,7 +3378,7 @@ export default {
 	padding: 16px 18px;
 	border: 1px solid var(--ifc-border);
 	border-radius: 12px;
-	background: var(--ifc-panel, #2b2b2b);
+	background: var(--ifc-surface);
 	color: var(--ifc-text);
 	box-shadow: 0 8px 30px rgba(0, 0, 0, .4);
 }

@@ -36,7 +36,7 @@ Opcional: guardar una federación como un solo IFC requiere Python con IfcOpenSh
 Al instalarse, la app añade los tipos de archivo .ifc y .ifcfed a config/mimetypemapping.json.
     ]]></description>
 
-    <version>0.21.0</version>
+    <version>0.21.1</version>
     <licence>AGPL-3.0-or-later</licence>
     <author mail="martin.lois@ingenierosvigo.com" homepage="https://github.com/martinlois3">Martin Lois</author>
 

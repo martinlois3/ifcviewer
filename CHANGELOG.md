@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.1
+
+- Corregidos los colores cuando el tema del visor (claro u oscuro) no coincide con el de Nextcloud: títulos, desplegables y ventanas emergentes.
+
 ## 0.21.0
 
 - Seguridad: los comentarios se guardan en la base de datos y ya no en un archivo junto al modelo, que se podía descargar al compartir una carpeta por enlace. Los archivos antiguos se importan al abrir el modelo (o todos con `occ ifcviewer:import-comments`) y van a la papelera. En los enlaces públicos no hay comentarios hasta que el modelo se haya importado.
