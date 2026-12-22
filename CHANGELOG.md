@@ -4,6 +4,9 @@
 
 - Exportar BCF: el botón «Exportar BCF» del panel de comentarios genera un archivo `.bcf` (BCF 2.1, estándar abierto de buildingSMART) junto al IFC, sin sobrescribir (« (2)»…). Cada incidencia es un tema con estado, tipo, prioridad, etiquetas, responsable, fecha límite, descripción, respuestas como comentarios, punto de vista de cámara (en coordenadas IFC), elementos afectados por `IfcGuid` (en colisiones, los dos) y captura PNG. Si no se puede guardar en la carpeta (enlace público), se descarga.
 - Nuevo escritor ZIP mínimo sin dependencias nuevas.
+## 0.18.1
+
+- Seguridad: al unificar una federación, las rutas del `.ifcfed` (con «../») ya no pueden salir de la carpeta personal del usuario. Antes, un `.ifcfed` manipulado podía alcanzar IFC de otros usuarios.
 
 ## 0.18.0
 
