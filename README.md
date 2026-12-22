@@ -16,7 +16,7 @@ A Nextcloud app to view and coordinate IFC building models directly from Files. 
 
 ## Requirements
 
-- Nextcloud 33 with the bundled Viewer app
+- Nextcloud 33 to 35 with the bundled Viewer app
 - A browser with WebGL and WebAssembly. Very large federations are limited by browser memory.
 
 ## Installation
