@@ -98,17 +98,22 @@ export async function elementsTable({ model, ids, records, containerNames, t, on
 // Guarda el CSV en la misma carpeta de Nextcloud que el archivo abierto (WebDAV), sin sobrescribir:
 // si el nombre existe añade " (2)", " (3)"... Devuelve el nombre guardado o null si no es posible.
 export async function saveCsvToFolder(sourceUrl, table, baseName) {
+	return saveBlobToFolder(sourceUrl, new Blob([toCsv(table)], { type: 'text/csv;charset=utf-8' }), baseName, 'csv', 'text/csv;charset=utf-8')
+}
+
+// Guarda un archivo en la misma carpeta de Nextcloud que el modelo, sin sobrescribir (" (2)", " (3)"…).
+// Devuelve el nombre usado, o null si no se puede (por ejemplo, en la página pública).
+export async function saveBlobToFolder(sourceUrl, blob, baseName, extension, mime) {
 	const base = new URL(sourceUrl, window.location.href)
 	if (!/\/remote\.php\/dav\/files\//.test(base.pathname)) { return null }
 	const folder = new URL('./', base)
-	const body = new Blob([toCsv(table)], { type: 'text/csv;charset=utf-8' })
 	for (let n = 1; n <= 50; n++) {
-		const name = n === 1 ? `${baseName}.csv` : `${baseName} (${n}).csv`
+		const name = n === 1 ? `${baseName}.${extension}` : `${baseName} (${n}).${extension}`
 		const response = await fetch(new URL(encodeURIComponent(name), folder).href, {
 			method: 'PUT',
 			credentials: 'same-origin',
-			headers: { requesttoken: window.OC?.requestToken || '', 'Content-Type': 'text/csv;charset=utf-8', 'If-None-Match': '*' },
-			body,
+			headers: { requesttoken: window.OC?.requestToken || '', 'Content-Type': mime, 'If-None-Match': '*' },
+			body: blob,
 		})
 		if (response.status === 412) { continue }
 		if (!response.ok) { throw new Error(`HTTP ${response.status}`) }

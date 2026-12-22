@@ -1,11 +1,12 @@
 {
   "name": "ifcviewer",
-  "version": "0.21.1",
+  "version": "0.22.0",
   "description": "IFC Viewer for Nextcloud",
   "private": true,
   "scripts": {
     "build:dev": "cross-env NODE_ENV=development webpack --config $(pwd)/.webpack.common.mjs",
-    "build:prod": "cross-env NODE_ENV=production webpack --progress --config $(pwd)/.webpack.common.mjs"
+    "build:prod": "cross-env NODE_ENV=production webpack --progress --config $(pwd)/.webpack.common.mjs",
+    "test": "node --import ./tests/register.mjs --test tests/*.test.mjs"
   },
   "devDependencies": {
     "@babel/core": "^7.26.0",

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0
+
+- Exportar las incidencias a BCF 2.1 (`.bcf`), con estado, prioridad, respuestas, vista de cámara, elementos afectados y captura. Se guarda junto al modelo sin sobrescribir.
+
 ## 0.21.1
 
 - Corregidos los colores cuando el tema del visor (claro u oscuro) no coincide con el de Nextcloud: títulos, desplegables y ventanas emergentes.
