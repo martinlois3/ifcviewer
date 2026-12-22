@@ -47,6 +47,7 @@ Al instalarse, la app añade los tipos de archivo .ifc y .ifcfed a config/mimety
     <website>https://github.com/martinlois3/ifcviewer</website>
     <bugs>https://github.com/martinlois3/ifcviewer/issues</bugs>
     <repository type="git">https://github.com/martinlois3/ifcviewer.git</repository>
+    <donation title="Ko-fi" type="other">https://ko-fi.com/martinlois</donation>
 
     <dependencies>
         <nextcloud min-version="33" max-version="33"/>

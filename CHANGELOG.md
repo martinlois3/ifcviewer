@@ -4,6 +4,8 @@
 
 - Comentarios desde enlaces públicos sin contraseña, activables por modelo. El visitante solo ve los comentarios hechos desde enlaces (con sus respuestas).
 - En enlaces públicos no se ofrece federar, unificar ni detectar colisiones.
+- Notificación de Nextcloud al recibir un comentario desde un enlace público.
+- Enlace de apoyo al proyecto (Ko-fi).
 - Prioridad: baja en amarillo, media en naranja y alta en rojo.
 
 ## 0.19.0

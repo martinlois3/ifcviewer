@@ -11,7 +11,7 @@ A Nextcloud app to view and coordinate IFC building models directly from Files. 
 - Send issues to Nextcloud Deck as a task list
 - CSV export of element properties and clashes
 - Public viewer page for IFC files shared by link without password
-- Optional comments from link visitors, enabled per model in the comments panel
+- Optional comments from link visitors, enabled per model in the comments panel, with a Nextcloud notification for each new one
 - Light and dark theme; English, Spanish and Galician
 
 ## Requirements
@@ -77,3 +77,7 @@ Report bugs and ideas in the [issue tracker](https://github.com/martinlois3/ifcv
 Copyright © Martin Lois. Licensed under the [GNU AGPL v3 or later](LICENSE).
 
 Third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## Support
+
+If this app is useful to you, you can [buy me a coffee](https://ko-fi.com/martinlois).

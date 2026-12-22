@@ -24,6 +24,7 @@ class Application extends App implements IBootstrap {
             LoadViewer::class,
             LoadViewerListener::class
         );
+        $context->registerNotifierService(\OCA\IfcViewer\Notification\Notifier::class);
     }
 
     public function boot(IBootContext $context): void {

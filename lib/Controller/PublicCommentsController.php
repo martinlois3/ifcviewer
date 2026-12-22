@@ -17,9 +17,11 @@ use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\IRequest;
 use OCP\ITempManager;
+use OCP\Notification\IManager as INotificationManager;
 use OCP\Share\Exceptions\ShareNotFound;
 use OCP\Share\IManager;
 use OCP\Share\IShare;
+use Psr\Log\LoggerInterface;
 
 /**
  * Comentarios desde un enlace público sin contraseña. Solo funcionan si quien gestiona el modelo
@@ -37,6 +39,8 @@ class PublicCommentsController extends Controller {
 		IRequest $request,
 		private IManager $shareManager,
 		private ITempManager $tempManager,
+		private INotificationManager $notificationManager,
+		private LoggerInterface $logger,
 	) {
 		parent::__construct('ifcviewer', $request);
 	}
@@ -146,10 +150,30 @@ class PublicCommentsController extends Controller {
 			$comments[] = $comment;
 			$data['comments'] = $comments;
 			$sidecar->putContent(json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+			$this->notify($token, $model, $comment);
 			return new JSONResponse(['comment' => $this->visible($comment)], Http::STATUS_CREATED);
 		} finally {
 			flock($lock, LOCK_UN);
 			fclose($lock);
+		}
+	}
+
+	/** Avisa a quien creó el enlace y al propietario del archivo. Un fallo aquí no anula el comentario. */
+	private function notify(string $token, File $model, array $comment): void {
+		try {
+			$share = $this->shareManager->getShareByToken($token);
+			foreach (array_unique([$share->getSharedBy(), $share->getShareOwner()]) as $user) {
+				$notification = $this->notificationManager->createNotification();
+				$notification->setApp('ifcviewer')
+					->setUser($user)
+					->setDateTime(new \DateTime())
+					->setObject('comment', $comment['id'])
+					->setSubject('public_comment', ['author' => $comment['author'], 'file' => $model->getName(), 'fileId' => $model->getId()])
+					->setMessage('text', ['text' => mb_substr($comment['text'], 0, 200)]);
+				$this->notificationManager->notify($notification);
+			}
+		} catch (\Throwable $e) {
+			$this->logger->warning('No se pudo notificar el comentario público', ['app' => 'ifcviewer', 'exception' => $e]);
 		}
 	}
 
