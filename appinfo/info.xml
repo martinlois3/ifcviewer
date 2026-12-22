@@ -38,7 +38,7 @@ Al instalarse, la app añade los tipos de archivo .ifc y .ifcfed a config/mimety
 
     <version>0.20.0</version>
     <licence>AGPL-3.0-or-later</licence>
-    <author homepage="https://github.com/martinlois3">Martin Lois</author>
+    <author mail="martin.lois@ingenierosvigo.com" homepage="https://github.com/martinlois3">Martin Lois</author>
 
     <namespace>IfcViewer</namespace>
 
