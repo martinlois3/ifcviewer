@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.1
+
+- Seguridad: al unificar una federación, las rutas del `.ifcfed` (con «../») ya no pueden salir de la carpeta personal del usuario. Antes, un `.ifcfed` manipulado podía alcanzar IFC de otros usuarios.
+
 ## 0.18.0
 
 - Incidencias: los comentarios pasan a ser incidencias con flujo de trabajo, con los mismos campos que los «topics» de BCF 2.1: estado (Abierta, En curso, Resuelta, Cerrada), prioridad (alta, media, baja), tipo (incidencia, colisión, solicitud, tarea, información), responsable (usuario de Nextcloud, con búsqueda), fecha límite, etiquetas e hilo de respuestas. Se ven como etiquetas de colores en la lista y se editan en «Detalles».
