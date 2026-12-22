@@ -54,8 +54,9 @@ class PublicCommentsController extends Controller {
 		if ($model instanceof JSONResponse) {
 			return $model;
 		}
-		$data = $this->store->load($model, false)['data'];
-		if ($data === null || ($data['publicComments'] ?? false) !== true) {
+		// Un visitante nunca importa archivos antiguos: hasta que lo haga un usuario, no hay comentarios
+		['revision' => $revision, 'data' => $data] = $this->store->load($model, false);
+		if ($revision === 0 || $data === null || ($data['publicComments'] ?? false) !== true) {
 			return new JSONResponse(['enabled' => false, 'comments' => []]);
 		}
 		$comments = [];
@@ -132,8 +133,8 @@ class PublicCommentsController extends Controller {
 
 		// Si otra persona guarda a la vez, se vuelve a leer y se reintenta
 		for ($attempt = 0; $attempt < 5; $attempt++) {
-			['revision' => $revision, 'data' => $data] = $this->store->load($model);
-			if ($data === null || ($data['publicComments'] ?? false) !== true) {
+			['revision' => $revision, 'data' => $data] = $this->store->load($model, false);
+			if ($revision === 0 || $data === null || ($data['publicComments'] ?? false) !== true) {
 				return $this->fail(Http::STATUS_FORBIDDEN);
 			}
 			$comments = is_array($data['comments'] ?? null) ? $data['comments'] : [];
