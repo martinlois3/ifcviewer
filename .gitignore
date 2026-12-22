@@ -177,3 +177,8 @@ debugtest.js
 *.orig
 *.swp
 *.swo
+# Signing keys and release archives
+*.key
+*.csr
+*.crt
+*.tar.gz

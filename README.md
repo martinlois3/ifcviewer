@@ -1,135 +1,78 @@
 # IFC Viewer
 
-Native IFC Viewer for Nextcloud.
+A Nextcloud app to view and coordinate IFC building models directly from Files. Models are processed in the browser.
 
-IFC Viewer is an open-source Nextcloud application that enables native visualization of Industry Foundation Classes (IFC) models directly within the Files application.
+## Features
 
-The project aims to provide a modern, high-performance BIM viewer tightly integrated with the Nextcloud ecosystem while remaining fully open source and easy to extend.
+- Spatial tree with search, properties grouped by discipline, visibility filters by storey, type and system
+- Section planes, distance measurement, preset views and north compass
+- Federation of several IFC files (`.ifcfed`) and clash detection between them
+- Issues with camera snapshots, status, priority, type, assignee, due date, labels and replies
+- Send issues to Nextcloud Deck as a task list
+- CSV export of element properties and clashes
+- Public viewer page for IFC files shared by link without password
+- Light and dark theme; English, Spanish and Galician
 
----
+## Requirements
 
-## Project objectives
+- Nextcloud 33 with the bundled Viewer app
+- A browser with WebGL and WebAssembly. Very large federations are limited by browser memory.
 
-The main goals of the project are:
+## Installation
 
-- Native integration with Nextcloud.
-- High-performance visualization of IFC models.
-- Selection and inspection of BIM elements.
-- Scalable architecture for future features.
-- Maintainable and well-documented codebase.
-- Fully open-source development.
+Copy the app into `apps/ifcviewer` (the built JavaScript is included) and enable it:
 
----
-
-## Project status
-
-**Current status:** Functional IFC Geometry Viewer
-
-The application can currently:
-
-- Open IFC files from Nextcloud Files.
-- Load IFC geometry using WebIFC.
-- Generate Three.js geometries from IFC data.
-- Render IFC models inside the Nextcloud Viewer.
-- Automatically fit the camera to loaded models.
-- Navigate the model using orbit, pan and zoom controls.
-
-The viewer is now capable of displaying real IFC models end-to-end.
-
-Current development focuses on improving rendering quality, model interaction and BIM-specific functionality.
-
----
-
-## Planned features
-
-Implemented:
-
-- IFC model visualization.
-- Orbit, pan and zoom navigation.
-- Automatic camera fitting.
-
-Planned:
-
-- BIM element selection.
-- Property inspection.
-- Visibility control.
-- Section planes.
-- Measurement tools.
-- Performance optimization for large models.
-- Support for multiple IFC entities and materials.
-
----
-
-## Technology stack
-
-- Nextcloud App Framework
-- Vue.js
-- Three.js
-- WebIFC
-- Webpack
-- JavaScript (ES6)
-
-The project follows an open-source and modular architecture designed for future BIM extensions.
-
----
-
-## Repository structure
-
-```
-docs/
-├── ai/
-├── architecture/
-├── decisions/
-└── implementation/
-
-CHANGELOG.md
-LICENSE
-README.md
-VERSION
+```bash
+sudo -u www-data php occ app:enable ifcviewer
 ```
 
-Project documentation will grow alongside the implementation.
+### File types
 
----
+On installation the app adds these entries to `config/mimetypemapping.json`, keeping any existing ones, and updates the files already stored:
 
-## Documentation
+| Extension | MIME type |
+|---|---|
+| `.ifc` | `application/x-step` |
+| `.ifcfed` | `application/x-ifcfed` |
 
-Technical documentation is organized inside the `docs/` directory.
+If the config folder is read-only, add them by hand and run `occ files:scan --all`. Removing the app removes the entries.
 
-- `docs/architecture/` – Project architecture and repository organization.
-- `docs/decisions/` – Architecture Decision Records (ADRs).
-- `docs/implementation/` – Implementation notes and development progress.
-- `docs/ai/` – AI collaboration documents.
+### Optional: save a federation as a single IFC
 
-Each directory has a single responsibility and serves as the official reference for its respective area.
+This needs Python 3 with IfcOpenShell on the server:
 
----
+```bash
+sudo python3 -m venv /opt/ifcviewer-venv
+sudo /opt/ifcviewer-venv/bin/pip install ifcopenshell==0.9.0.post1 ifcpatch==0.9.0
+```
 
-## Roadmap
+To use another location:
 
-Completed milestones:
+```bash
+sudo -u www-data php occ config:app:set ifcviewer python --value=/path/to/python
+```
 
-- **v0.1.0 — Repository Foundation**
-- **v0.2.0 — Core Architecture**
-- **v0.3.0 — Application Skeleton**
-- **v0.4.0 — First IFC Rendering**
+The rest of the app works without it.
 
-Current milestone:
+## Privacy
 
-- **v0.5.0 — BIM Interaction**
+Model files stay on your Nextcloud server and are processed in your browser. The app does not send data to external services.
 
----
+## Development
 
-## Contributing
+```bash
+npm ci
+npm run build:prod
+```
 
-Contributions are welcome.
+Property groups are configured in `src/config/properties.json` (see `docs/properties-config.md`).
 
-Before submitting code, contributors are encouraged to review the project documentation and follow the established development workflow.
+## Support and contributions
 
----
+Report bugs and ideas in the [issue tracker](https://github.com/martinlois3/ifcviewer/issues). Pull requests are welcome.
 
 ## License
 
-This project is licensed under the MIT License.
+Copyright © Martin Lois. Licensed under the [GNU AGPL v3 or later](LICENSE).
 
-See the `LICENSE` file for details.
+Third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

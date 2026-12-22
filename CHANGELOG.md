@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.0
+
+- Los tipos de archivo `.ifc` y `.ifcfed` se registran solos al instalar o actualizar la app (y se retiran al desinstalarla).
+- Licencia unificada: AGPL-3.0-or-later.
+- `info.xml` preparado para la app store: descripciones en inglés, español y gallego, y enlaces al repositorio y a la lista de incidencias.
+- README actualizado y aviso de licencias de terceros.
+
 ## 0.18.1
 
 - Seguridad: al unificar una federación, las rutas del `.ifcfed` (con «../») ya no pueden salir de la carpeta personal del usuario. Antes, un `.ifcfed` manipulado podía alcanzar IFC de otros usuarios.

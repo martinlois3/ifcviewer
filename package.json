@@ -1,6 +1,6 @@
 {
   "name": "ifcviewer",
-  "version": "0.0.1",
+  "version": "0.19.0",
   "description": "IFC Viewer for Nextcloud",
   "private": true,
   "scripts": {
@@ -28,5 +28,6 @@
     "three": "^0.185.0",
     "three-mesh-bvh": "^0.9.18",
     "web-ifc": "^0.0.77"
-  }
+  },
+  "license": "AGPL-3.0-or-later"
 }
