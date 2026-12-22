@@ -1797,7 +1797,7 @@ export default {
 				this.syncDeck(true)
 			} catch (error) {
 				console.error('Comentarios no disponibles', error)
-				// Sin acceso WebDAV al archivo no se ofrece la herramienta
+				// Sin acceso a los comentarios no se ofrece la herramienta
 			}
 		},
 

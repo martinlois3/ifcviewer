@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.0
+
+- Seguridad: los comentarios se guardan en la base de datos y ya no en un archivo junto al modelo, que se podía descargar al compartir una carpeta por enlace. Los archivos antiguos se importan al abrir el modelo (o todos con `occ ifcviewer:import-comments`) y van a la papelera.
+- Los comentarios se conservan al mover o renombrar el modelo.
+
 ## 0.20.0
 
 - Comentarios desde enlaces públicos sin contraseña, activables por modelo. El visitante solo ve los comentarios hechos desde enlaces (con sus respuestas).

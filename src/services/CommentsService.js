@@ -1,5 +1,5 @@
-// Comentarios del modelo: se guardan en un archivo JSON junto al IFC (nombre.ifc.comentarios.json)
-// mediante WebDAV, con la sesión del usuario de Nextcloud.
+// Comentarios del modelo: se guardan en la base de datos de Nextcloud a través de la app, con la
+// sesión del usuario.
 
 const VERSION = 1
 
@@ -19,11 +19,15 @@ export function newId() {
 export default class CommentsService {
 
 	constructor(sourceUrl) {
-		// Archivo oculto (empieza por punto) junto al IFC; `legacyUrl` es el nombre visible de la 0.9.0
-		const cut = sourceUrl.lastIndexOf('/') + 1
-		this.url = `${sourceUrl.slice(0, cut)}.${sourceUrl.slice(cut)}.comentarios.json`
-		this.legacyUrl = `${sourceUrl}.comentarios.json`
-		this.needsLegacyCleanup = false
+		const url = new URL(sourceUrl, window.location.href)
+		const match = url.pathname.match(/\/remote\.php\/(?:dav\/files\/[^/]+|webdav)(\/.+)$/)
+		if (!match) { throw new Error('Origen sin comentarios') }
+		const path = match[1].split('/').map(decodeURIComponent).join('/')
+		const route = '/apps/ifcviewer/api/comments'
+		const base = window.OC?.generateUrl ? window.OC.generateUrl(route) : `/index.php${route}`
+		this.url = `${base}?path=${encodeURIComponent(path)}`
+		// Versión leída; el servidor rechaza el guardado si otra persona escribió entretanto
+		this.revision = 0
 		// Todos los registros del archivo, incluidas las lápidas de los borrados (deleted: true)
 		this.all = []
 		// Tarjetas de Deck enviadas: [{boardId, stackId, cardId, ids: [id de comentario por línea]}]
@@ -40,27 +44,16 @@ export default class CommentsService {
 		return { requesttoken: requestToken(), 'X-Requested-With': 'XMLHttpRequest', ...extra }
 	}
 
-	async fetchFrom(url) {
-		const response = await fetch(url, { credentials: 'same-origin', headers: this.headers(), cache: 'no-store' })
-		if (response.status === 404) { return null }
-		if (!response.ok) { throw httpError(response.status) }
-		const data = await response.json()
-		if (url === this.url) {
-			if (data?.config && typeof data.config === 'object' && !this.configDirty) { this.config = data.config }
-			if (!this.publicDirty) { this.publicComments = data?.publicComments === true }
-			if (Array.isArray(data?.decks)) { this.decks = data.decks }
-			else if (data?.deck && typeof data.deck === 'object') { this.decks = [{ ...data.deck, ids: null }] }
-		}
-		return Array.isArray(data?.comments) ? data.comments : []
-	}
-
 	async fetchAll() {
-		const hidden = await this.fetchFrom(this.url)
-		// Un archivo visible de la 0.9.0 se funde y se retira en el siguiente guardado
-		const legacy = await this.fetchFrom(this.legacyUrl)
-		this.needsLegacyCleanup = legacy !== null
-		if (legacy === null) { return hidden ?? [] }
-		return mergeComments(hidden ?? [], legacy)
+		const response = await fetch(this.url, { credentials: 'same-origin', headers: this.headers(), cache: 'no-store' })
+		if (!response.ok) { throw httpError(response.status) }
+		const { revision, data } = await response.json()
+		this.revision = revision
+		if (data?.config && typeof data.config === 'object' && !this.configDirty) { this.config = data.config }
+		if (!this.publicDirty) { this.publicComments = data?.publicComments === true }
+		if (Array.isArray(data?.decks)) { this.decks = data.decks }
+		else if (data?.deck && typeof data.deck === 'object') { this.decks = [{ ...data.deck, ids: null }] }
+		return Array.isArray(data?.comments) ? data.comments : []
 	}
 
 	// Devuelve los comentarios visibles (vacío si todavía no existe el archivo)
@@ -93,15 +86,15 @@ export default class CommentsService {
 		return this.save(this.all.filter((c) => !c.deleted))
 	}
 
-	// Guarda la lista. Antes de escribir se vuelve a leer el archivo y se funde con lo que haya,
+	// Guarda la lista. Antes de escribir se vuelve a leer y se funde con lo que haya,
 	// de modo que los comentarios que otra persona añadió a la vez no se pierden.
-	async save(next) {
+	async save(next, attempt = 0) {
 		const now = new Date().toISOString()
 		const tombstones = this.all
 			.filter((c) => !c.deleted && !next.some((n) => n.id === c.id))
 			.map((c) => ({ id: c.id, created: c.created, deleted: true, updated: now }))
 		const local = [...next, ...tombstones, ...this.all.filter((c) => c.deleted)]
-		// fetchAll() sustituye this.decks por lo que hay en el archivo: se funde con lo local (gana lo local)
+		// fetchAll() sustituye this.decks por lo guardado: se funde con lo local (gana lo local)
 		const localDecks = this.decks
 		const localConfig = this.config
 		const merged = mergeComments(await this.fetchAll(), local)
@@ -109,20 +102,18 @@ export default class CommentsService {
 		for (const d of localDecks) { byCard.set(d.cardId, d) }
 		this.decks = [...byCard.values()]
 		if (this.configDirty) { this.config = localConfig }
+		const data = { version: VERSION, comments: merged, ...(this.decks.length ? { decks: this.decks } : {}), ...(this.config ? { config: this.config } : {}), ...(this.publicComments ? { publicComments: true } : {}) }
 		const response = await fetch(this.url, {
 			method: 'PUT',
 			credentials: 'same-origin',
 			headers: this.headers({ 'Content-Type': 'application/json' }),
-			body: JSON.stringify({ version: VERSION, comments: merged, ...(this.decks.length ? { decks: this.decks } : {}), ...(this.config ? { config: this.config } : {}), ...(this.publicComments ? { publicComments: true } : {}) }),
+			body: JSON.stringify({ revision: this.revision, data }),
 		})
+		if (response.status === 409 && attempt < 4) { return this.save(next, attempt + 1) }
 		if (!response.ok) { throw httpError(response.status) }
+		this.revision = (await response.json()).revision
 		this.all = merged
 		this.configDirty = false
-		if (this.needsLegacyCleanup) {
-			// Si no hay permiso para borrarlo no pasa nada: se vuelve a fundir sin duplicar (mismos id)
-			await fetch(this.legacyUrl, { method: 'DELETE', credentials: 'same-origin', headers: this.headers() }).catch(() => {})
-			this.needsLegacyCleanup = false
-		}
 		return merged.filter((c) => !c.deleted)
 	}
 }

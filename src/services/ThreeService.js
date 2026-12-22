@@ -389,7 +389,7 @@ export default class ThreeService {
 		}
 		this.pinSets ??= {}
 		for (const old of this.pinSets[kind] ?? []) { old.element.remove() }
-		this.pinSets[kind] = list.map((item, index) => {
+		this.pinSets[kind] = list.filter((item) => Array.isArray(item.point)).map((item, index) => {
 			const button = document.createElement('button')
 			button.type = 'button'
 			button.className = 'ifc-pin' + (kind === 'clash' ? ' clash' : '') + (item.resolved ? ' resolved' : '') + (item.id === activeId ? ' active' : '')
